@@ -39,22 +39,30 @@ pub fn preference_for(cur: &Preferences, control: SettingControl) -> Preferences
         SettingControl::PanelSide(s) => cur.with(|n| n.panel_side = s),
         SettingControl::Density(d) => cur.with(|n| n.density = d),
         SettingControl::ClearFolder => cur.with(|n| n.default_folder = None),
-        _ => cur.with(|n| flip_switch(n, control)),
+        SettingControl::ConfirmPaste => flip(cur, |n| &mut n.confirm_paste),
+        SettingControl::DetectLinks => flip(cur, |n| &mut n.detect_links),
+        SettingControl::SmoothScroll => flip(cur, |n| &mut n.smooth_scroll),
+        SettingControl::Efficiency => flip(cur, |n| &mut n.efficiency),
+        SettingControl::RestHiddenTabs => flip(cur, |n| &mut n.rest_hidden_tabs),
+        SettingControl::NotifyWaiting => flip(cur, |n| &mut n.notify_waiting),
+        SettingControl::ProgramClipboard => flip(cur, |n| &mut n.program_clipboard),
+        SettingControl::UpdateOnStart => flip(cur, |n| &mut n.update_on_start),
+        SettingControl::KeepRemoteTasks => flip(cur, |n| &mut n.keep_remote_tasks),
+        SettingControl::Close
+        | SettingControl::Tab(_)
+        | SettingControl::StartupCommand
+        | SettingControl::HistoryLines
+        | SettingControl::DefaultFolder
+        | SettingControl::AddHost
+        | SettingControl::ExplorerMenu
+        | SettingControl::Keys(_)
+        | SettingControl::Fill => cur.clone(),
     }
 }
 
-fn flip_switch(next: &mut Preferences, control: SettingControl) {
-    let flag = match control {
-        SettingControl::ConfirmPaste => &mut next.confirm_paste,
-        SettingControl::DetectLinks => &mut next.detect_links,
-        SettingControl::SmoothScroll => &mut next.smooth_scroll,
-        SettingControl::Efficiency => &mut next.efficiency,
-        SettingControl::RestHiddenTabs => &mut next.rest_hidden_tabs,
-        SettingControl::NotifyWaiting => &mut next.notify_waiting,
-        SettingControl::ProgramClipboard => &mut next.program_clipboard,
-        SettingControl::UpdateOnStart => &mut next.update_on_start,
-        SettingControl::KeepRemoteTasks => &mut next.keep_remote_tasks,
-        _ => return,
-    };
-    *flag = !*flag;
+fn flip(cur: &Preferences, flag: fn(&mut Preferences) -> &mut bool) -> Preferences {
+    cur.with(|n| {
+        let field = flag(n);
+        *field = !*field;
+    })
 }
