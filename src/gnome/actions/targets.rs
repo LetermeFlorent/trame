@@ -119,7 +119,7 @@ pub fn run_on(
             state.desk.workspace.activate_tab(id);
         }
     }
-    state.changed();
+    state.relayout();
     match (act, target) {
         (Act::Edit(entry), _) => return Some(entry),
         (Act::Run(command), _) => state.run_command(exiting, command),

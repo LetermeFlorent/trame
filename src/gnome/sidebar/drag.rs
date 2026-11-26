@@ -80,7 +80,7 @@ fn dropped(ctx: &Rc<WindowCtx>, (from, id): Carried, to: Option<usize>) {
         let mut s = ctx.state.borrow_mut();
         let last = s.desk.workspace.instances.len().saturating_sub(1);
         if move_row(&mut s.desk.workspace, id, to.unwrap_or(last)) {
-            s.changed();
+            s.relayout();
         }
         drop(s);
         return refresh(ctx);

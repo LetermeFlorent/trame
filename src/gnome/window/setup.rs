@@ -52,7 +52,7 @@ fn open_initial_tabs(s: &mut WindowState, spec: OpenSpec) -> Result<(), String> 
         OpenSpec::Normal(saved, folder) => open_normal(s, saved.as_ref(), folder),
         OpenSpec::Torn(torn) => {
             let _ = s.desk.receive_tab(torn, None);
-            s.changed();
+            s.relayout();
             Ok(())
         }
         OpenSpec::Moved(moved) => {

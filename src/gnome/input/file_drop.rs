@@ -41,6 +41,6 @@ pub fn apply_file_drop(state: &mut WindowState, pane: Option<PaneId>, paths: &[&
     }
     let effects = state.desk.write_to_active(|_| text.into_bytes());
     state.apply(effects);
-    state.changed();
+    state.relayout();
     true
 }

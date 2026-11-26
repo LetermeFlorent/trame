@@ -60,7 +60,7 @@ fn live(weak: &Weak<WindowCtx>) -> Option<Rc<WindowCtx>> {
 fn moved(ctx: &Rc<WindowCtx>, view: &adw::TabView, id: SessionId, (pane, position): (PaneId, i32)) {
     let mut s = ctx.state.borrow_mut();
     if move_page(&mut s.desk.workspace, id, pane, position as usize) {
-        s.changed();
+        s.relayout();
     }
     drop(s);
     let (c, view) = (Rc::clone(ctx), view.clone());

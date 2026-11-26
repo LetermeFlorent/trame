@@ -73,7 +73,7 @@ pub fn handle_outcome(ctx: &Rc<WindowCtx>, outcome: CaptureOutcome) -> glib::Pro
     }
 }
 
-pub fn run_pending_action(ctx: &Rc<WindowCtx>) {
+pub fn raise_if_asked(ctx: &Rc<WindowCtx>) {
     let raise = std::mem::take(&mut ctx.state.borrow_mut().raise);
     if raise {
         ctx.window.present();

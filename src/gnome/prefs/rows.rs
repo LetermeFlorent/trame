@@ -12,23 +12,23 @@ use crate::gnome::state::prefs::preference_for;
 use crate::gnome::window::WindowCtx;
 use crate::gnome::window::timer::{refresh, settle_now};
 
-type Sync = Box<dyn Fn(&Preferences)>;
+type RowUpdate = Box<dyn Fn(&Preferences)>;
 pub type Read<T> = fn(&Preferences) -> T;
 pub type Write<T> = fn(&Preferences, T) -> Preferences;
 pub type Flag<'a> = (&'a str, SettingControl, fn(&Preferences) -> [bool; 2]);
 
-pub struct Rows {
+pub struct RowSync {
     pub ctx: Weak<WindowCtx>,
     pub dialog: glib::WeakRef<adw::PreferencesDialog>,
-    syncs: RefCell<Vec<Sync>>,
+    updates: RefCell<Vec<RowUpdate>>,
 }
 
-impl Rows {
+impl RowSync {
     pub fn new(ctx: &Rc<WindowCtx>, dialog: &adw::PreferencesDialog) -> Rc<Self> {
         Rc::new(Self {
             ctx: Rc::downgrade(ctx),
             dialog: dialog.downgrade(),
-            syncs: RefCell::new(Vec::new()),
+            updates: RefCell::new(Vec::new()),
         })
     }
 
@@ -66,21 +66,21 @@ impl Rows {
 
     pub fn sync(&self) {
         if let Some(prefs) = self.current() {
-            self.syncs.borrow().iter().for_each(|sync| sync(&prefs));
+            self.updates.borrow().iter().for_each(|sync| sync(&prefs));
         }
     }
 
     pub fn keep(&self, sync: impl Fn(&Preferences) + 'static) {
-        self.syncs.borrow_mut().push(Box::new(sync));
+        self.updates.borrow_mut().push(Box::new(sync));
     }
 
     pub fn clear(&self) {
-        self.syncs.borrow_mut().clear();
+        self.updates.borrow_mut().clear();
     }
 }
 
 pub fn switch(
-    rows: &Rc<Rows>,
+    rows: &Rc<RowSync>,
     title: &str,
     control: SettingControl,
     read: impl Fn(&Preferences) -> [bool; 2] + 'static,
@@ -89,7 +89,7 @@ pub fn switch(
 }
 
 pub fn toggle(
-    rows: &Rc<Rows>,
+    rows: &Rc<RowSync>,
     title: &str,
     read: impl Fn(&Preferences) -> [bool; 2] + 'static,
     flip: impl Fn(&Preferences) -> Preferences + 'static,
@@ -115,7 +115,7 @@ pub fn toggle(
 }
 
 pub fn spin(
-    rows: &Rc<Rows>,
+    rows: &Rc<RowSync>,
     title: &str,
     (min, max, step): (f64, f64, f64),
     (read, write): (Read<f64>, Write<f64>),

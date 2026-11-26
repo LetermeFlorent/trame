@@ -11,7 +11,7 @@ use trame::ui::{Hit, Motion};
 use trame::workspace::PaneId;
 use winit::keyboard::ModifiersState;
 
-use super::drop_scroll::{DropOutcome, apply_file_drop, drop_target, dropped_text};
+use super::file_drop::{DropOutcome, apply_file_drop, drop_target, dropped_text};
 use super::keys::{DecodedKey, takes_key};
 use super::scroll::{scroll_history, scroll_lines};
 use super::{CaptureOutcome, accel_of, handle_capture_key, run_shortcut};

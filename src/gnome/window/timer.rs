@@ -7,7 +7,7 @@ use trame::session::SessionEvent;
 
 use super::WindowCtx;
 use super::actions::configure_pane;
-use super::input::run_pending_action;
+use super::input::raise_if_asked;
 use crate::gnome::dialogs::confirm;
 
 const MIN_WAKE_WAIT: Duration = Duration::from_millis(4);
@@ -16,7 +16,7 @@ const SCALE_TOLERANCE: f32 = 0.01;
 
 pub fn refresh(ctx: &Rc<WindowCtx>) {
     sync_geometry(ctx);
-    run_pending_action(ctx);
+    raise_if_asked(ctx);
     sync_panes_and_chrome(ctx);
     confirm::sync(ctx);
     schedule_wake(ctx);

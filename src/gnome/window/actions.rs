@@ -85,7 +85,7 @@ fn focus_pane_session(weak: &Weak<WindowCtx>, id: SessionId) {
         return;
     }
     s.desk.workspace.activate_tab(id);
-    s.changed();
+    s.relayout();
     drop(s);
     refresh(&c);
 }

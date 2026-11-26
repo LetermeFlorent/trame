@@ -10,10 +10,6 @@ use trame::ui::{FrameInput, FrameLayout, Motion, UiMetrics};
 use super::WindowState;
 
 impl WindowState {
-    pub fn changed(&mut self) {
-        self.relayout();
-    }
-
     pub fn modal_open(&self) -> bool {
         self.picture_open || self.desk.closing.is_some()
     }

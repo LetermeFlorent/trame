@@ -69,7 +69,7 @@ impl WindowState {
         if !self.desk.settle_restore() {
             return false;
         }
-        self.changed();
+        self.relayout();
         true
     }
 

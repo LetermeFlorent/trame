@@ -34,6 +34,6 @@ pub fn carry_tab(
     source.apply(torn.effects);
     let id = target.desk.receive_tab(torn.value?, None);
     move_page(&mut target.desk.workspace, id, pane, position);
-    target.changed();
+    target.relayout();
     Some(id)
 }

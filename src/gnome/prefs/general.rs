@@ -10,14 +10,14 @@ use trame::preferences::{
 };
 use trame::ui::frame::SettingControl;
 
-use super::rows::{Flag, Rows, spin, switch};
+use super::rows::{Flag, RowSync, spin, switch};
 use super::{group, icon_button, page};
 use crate::gnome::dialogs::choose_folder;
 
 const TABS: (f64, f64, f64) = (MIN_INSTANCE_TABS as f64, MAX_INSTANCE_TABS as f64, 1.0);
 const LINES: (f64, f64, f64) = (MIN_HISTORY_LINES as f64, MAX_HISTORY_LINES as f64, 100.0);
 
-pub fn general(rows: &Rc<Rows>, strings: &Strings) -> adw::PreferencesPage {
+pub fn general(rows: &Rc<RowSync>, strings: &Strings) -> adw::PreferencesPage {
     let launch = Recall::ALL.map(|recall| {
         let label = match recall {
             Recall::Instances => strings.remember_instances,
@@ -39,7 +39,7 @@ pub fn general(rows: &Rc<Rows>, strings: &Strings) -> adw::PreferencesPage {
     )
 }
 
-pub fn terminals(rows: &Rc<Rows>, strings: &Strings) -> adw::PreferencesPage {
+pub fn terminals(rows: &Rc<RowSync>, strings: &Strings) -> adw::PreferencesPage {
     let launch = [
         command_row(rows, strings.startup_command).upcast(),
         spin(rows, strings.instance_tabs, TABS, (read_tabs, write_tabs)).upcast(),
@@ -88,7 +88,7 @@ pub(super) fn write_lines(p: &Preferences, value: f64) -> Preferences {
     p.with(|n| n.history_lines = value as usize)
 }
 
-fn command_row(rows: &Rc<Rows>, title: &str) -> adw::EntryRow {
+fn command_row(rows: &Rc<RowSync>, title: &str) -> adw::EntryRow {
     let row = adw::EntryRow::builder()
         .title(title)
         .show_apply_button(true)
@@ -108,7 +108,7 @@ fn command_row(rows: &Rc<Rows>, title: &str) -> adw::EntryRow {
     row
 }
 
-fn folder_row(rows: &Rc<Rows>, strings: &Strings) -> adw::ActionRow {
+fn folder_row(rows: &Rc<RowSync>, strings: &Strings) -> adw::ActionRow {
     let row = adw::ActionRow::builder()
         .title(strings.default_folder)
         .use_markup(false)
@@ -131,7 +131,7 @@ fn folder_row(rows: &Rc<Rows>, strings: &Strings) -> adw::ActionRow {
     row
 }
 
-fn pick_folder(rows: &Rc<Rows>) {
+fn pick_folder(rows: &Rc<RowSync>) {
     let Some(ctx) = rows.ctx.upgrade() else {
         return;
     };

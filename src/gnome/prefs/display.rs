@@ -6,10 +6,10 @@ use trame::locale::{LanguageChoice, Strings};
 use trame::preferences::Preferences;
 use trame::ui::frame::SettingControl;
 
-use super::rows::{Flag, Read, Rows, Write, spin, switch};
+use super::rows::{Flag, Read, RowSync, Write, spin, switch};
 use super::{group, page};
 
-pub fn display(rows: &Rc<Rows>, strings: &'static Strings) -> adw::PreferencesPage {
+pub fn display(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::PreferencesPage {
     let sizes = (
         f64::from(MIN_TERMINAL_FONT_SIZE),
         f64::from(MAX_TERMINAL_FONT_SIZE),
@@ -44,7 +44,7 @@ pub fn display(rows: &Rc<Rows>, strings: &'static Strings) -> adw::PreferencesPa
     )
 }
 
-pub fn system(rows: &Rc<Rows>, strings: &'static Strings) -> adw::PreferencesPage {
+pub fn system(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::PreferencesPage {
     let flags: [Flag; 4] = [
         (strings.efficiency_mode, SettingControl::Efficiency, |p| {
             [p.efficiency, true]
@@ -105,7 +105,7 @@ fn position<T: PartialEq>(all: &[T], current: &T) -> u32 {
 }
 
 pub fn combo(
-    rows: &Rc<Rows>,
+    rows: &Rc<RowSync>,
     title: &str,
     labels: &[&str],
     (read, write): (Read<u32>, Write<u32>),

@@ -50,7 +50,7 @@ impl WindowState {
             }
             k.notice = notice;
         }
-        self.changed();
+        self.relayout();
     }
 
     pub fn set_shortcuts(&mut self, shortcuts: Overrides) {

@@ -87,7 +87,7 @@ impl WindowState {
         match effect {
             Effect::Redraw | Effect::HostsChanged => {}
             Effect::Relayout => self.relayout(),
-            Effect::Changed => self.changed(),
+            Effect::Changed => self.relayout(),
             Effect::Rescale => self.apply_scale(),
             Effect::Animate => self.motion.animate_next(),
             Effect::Raise => self.raise = true,
@@ -109,7 +109,7 @@ impl WindowState {
         self.metrics = self.desk.preferences.ui_metrics(self.window_scale, 0.0);
         let font = self.desk.preferences.font_pixels(self.window_scale);
         self.text.set_terminal_font(font, DEFAULT_LINE_HEIGHT);
-        self.changed();
+        self.relayout();
     }
 
     pub fn set_preferences(&mut self, preferences: Preferences) {

@@ -62,14 +62,14 @@ impl WindowState {
         ))
     }
 
-    fn build(d: InitParts, g: InitGeom) -> Self {
+    fn build((desk, text, frame, motion): InitParts, (size, scale, metrics): InitGeom) -> Self {
         Self {
-            desk: d.0,
-            text: d.1,
-            metrics: g.2,
-            window_scale: g.1,
-            window_size: g.0,
-            frame_size: g.0,
+            desk,
+            text,
+            metrics,
+            window_scale: scale,
+            window_size: size,
+            frame_size: size,
             maximized: false,
             fullscreen: false,
             hidden: false,
@@ -77,8 +77,8 @@ impl WindowState {
             view_grids: HashMap::new(),
             keymap: None,
             labels: HashMap::new(),
-            frame: d.2,
-            motion: d.3,
+            frame,
+            motion,
             focused: true,
             pointer: None,
             wheel: 0.0,

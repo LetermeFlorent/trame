@@ -75,7 +75,7 @@ fn write_back(paned: &gtk::Paned, handle: Rc<Handle>) {
             inst.and_then(|inst| inst.root.node_mut(&handle.path))
         {
             set_share(flexes, pinned, handle.index, handle.share.get());
-            s.changed();
+            s.relayout();
         }
     });
 }

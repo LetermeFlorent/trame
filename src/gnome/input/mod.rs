@@ -1,5 +1,5 @@
 pub mod clipboard;
-pub mod drop_scroll;
+pub mod file_drop;
 mod keycodes;
 pub use keycodes::accel_of;
 pub mod keys;

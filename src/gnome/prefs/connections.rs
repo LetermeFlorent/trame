@@ -5,10 +5,10 @@ use trame::locale::Strings;
 use trame::ui::frame::SettingControl;
 
 use super::hosts::{OnHost, fill_saved, form_of, host_fields, row_of};
-use super::rows::{Rows, switch};
+use super::rows::{RowSync, switch};
 use super::{group, page as preferences_page};
 
-pub fn page(rows: &Rc<Rows>, strings: &'static Strings) -> adw::PreferencesPage {
+pub fn page(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::PreferencesPage {
     let list = gtk::ListBox::builder()
         .selection_mode(gtk::SelectionMode::None)
         .build();
@@ -43,7 +43,7 @@ pub fn page(rows: &Rc<Rows>, strings: &'static Strings) -> adw::PreferencesPage 
     )
 }
 
-fn forgetter(rows: &Weak<Rows>) -> OnHost {
+fn forgetter(rows: &Weak<RowSync>) -> OnHost {
     let rows = rows.clone();
     Rc::new(move |host| {
         let Some(rows) = rows.upgrade() else {
@@ -57,7 +57,7 @@ fn forgetter(rows: &Weak<Rows>) -> OnHost {
     })
 }
 
-fn adder(rows: &Rc<Rows>, fields: [adw::EntryRow; 4]) -> impl Fn(&adw::ButtonRow) + 'static {
+fn adder(rows: &Rc<RowSync>, fields: [adw::EntryRow; 4]) -> impl Fn(&adw::ButtonRow) + 'static {
     let rows = Rc::downgrade(rows);
     move |_| {
         let Some(rows) = rows.upgrade() else {

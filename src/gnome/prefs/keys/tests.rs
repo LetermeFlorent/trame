@@ -4,7 +4,7 @@ use trame::locale::Language;
 use trame::ui::frame::{KeyNotice, key_label};
 
 use super::capture::{notice_text, without};
-use super::keys_text;
+use super::{KeyLabels, keys_text};
 use crate::gnome::actions::tests::test_state;
 
 #[test]
@@ -13,9 +13,24 @@ fn keys_text_lists_combos_or_says_none() {
     let keymap = Keymap::new(Platform::Linux, &Overrides::default());
     let keys = keymap.keys(0);
     let first = key_label(&keys[0], strings.keys, Platform::Linux);
-    assert!(keys_text(&keys, (strings, Platform::Linux)).starts_with(&first));
+    assert!(
+        keys_text(
+            &keys,
+            KeyLabels {
+                strings,
+                platform: Platform::Linux
+            }
+        )
+        .starts_with(&first)
+    );
     assert_eq!(
-        keys_text(&[], (strings, Platform::Linux)),
+        keys_text(
+            &[],
+            KeyLabels {
+                strings,
+                platform: Platform::Linux
+            }
+        ),
         strings.keys.no_key
     );
 }

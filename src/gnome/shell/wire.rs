@@ -32,7 +32,7 @@ fn wire_rows(ctx: &Rc<WindowCtx>) {
         };
         let mut s = c.state.borrow_mut();
         s.desk.activate_instance(id);
-        s.changed();
+        s.relayout();
         drop(s);
         refresh(&c);
     });
@@ -67,7 +67,7 @@ fn wire_toggle(ctx: &Rc<WindowCtx>) {
         };
         let mut s = c.state.borrow_mut();
         s.desk.workspace.sidebar = mode;
-        s.changed();
+        s.relayout();
         drop(s);
         refresh(&c);
     });

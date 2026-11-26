@@ -60,7 +60,7 @@ fn wire_selection(ctx: &Rc<WindowCtx>, view: &adw::TabView) {
         };
         let mut s = c.state.borrow_mut();
         s.desk.workspace.activate_tab(id);
-        s.changed();
+        s.relayout();
         drop(s);
         refresh(&c);
     });

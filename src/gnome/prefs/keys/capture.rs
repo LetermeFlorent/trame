@@ -9,12 +9,12 @@ use trame::preferences::Preferences;
 use trame::ui::frame::{KeyNotice, ShortcutsView};
 use winit::keyboard::{Key, NamedKey};
 
-use super::super::rows::Rows;
+use super::super::rows::RowSync;
 use crate::gnome::input::keys::DecodedKey;
 
 const CAPTURE_WIDTH: i32 = 420;
 
-pub fn open(rows: &Rc<Rows>, strings: &'static Strings, action: usize) {
+pub fn open(rows: &Rc<RowSync>, strings: &'static Strings, action: usize) {
     let Some(ctx) = rows.ctx.upgrade() else {
         return;
     };
@@ -47,7 +47,7 @@ pub fn open(rows: &Rc<Rows>, strings: &'static Strings, action: usize) {
 }
 
 fn listener(
-    rows: &Rc<Rows>,
+    rows: &Rc<RowSync>,
     strings: &'static Strings,
     action: usize,
     (dialog, status): (&adw::Dialog, &adw::StatusPage),
@@ -75,7 +75,7 @@ fn listener(
     keys
 }
 
-fn take(rows: &Rows, action: usize, decoded: &DecodedKey) -> Option<ShortcutsView> {
+fn take(rows: &RowSync, action: usize, decoded: &DecodedKey) -> Option<ShortcutsView> {
     let ctx = rows.ctx.upgrade()?;
     let clear = decoded.key == Key::Named(NamedKey::Backspace) && decoded.modifiers.is_empty();
     let view = {

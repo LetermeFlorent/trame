@@ -5,7 +5,7 @@ use adw::prelude::*;
 use gtk::{gdk, gio};
 
 use super::session_at;
-use crate::gnome::input::drop_scroll::apply_file_drop;
+use crate::gnome::input::file_drop::apply_file_drop;
 use crate::gnome::window::WindowCtx;
 use crate::gnome::window::timer::refresh;
 

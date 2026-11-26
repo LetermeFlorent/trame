@@ -10,19 +10,19 @@ impl WindowState {
     pub fn edit(&mut self, target: EditTarget, edit: Edit) {
         let effects = self.desk.commit(target, edit);
         self.apply(effects);
-        self.changed();
+        self.relayout();
     }
 
     pub fn folder_picked(&mut self, target: FolderTarget, folder: PathBuf) {
         let effects = self.desk.folder_picked(target, folder);
         self.apply(effects);
-        self.changed();
+        self.relayout();
     }
 
     pub fn icon_picked(&mut self, id: InstanceId, image: u64) {
         let effects = self.desk.icon_picked(id, image);
         self.apply(effects);
-        self.changed();
+        self.relayout();
     }
 
     pub fn name_of(&self, target: EditTarget) -> String {

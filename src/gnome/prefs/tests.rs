@@ -5,7 +5,7 @@ use trame::locale::LanguageChoice;
 
 use super::display::{read_language, read_side, write_language, write_side};
 use super::general::{read_lines, read_tabs, write_lines, write_tabs};
-use super::instances::{Flag, numbering_state};
+use super::instances::{NumberingFlag, numbering_state};
 use crate::gnome::actions::tests::test_state;
 
 #[test]
@@ -52,8 +52,8 @@ fn numbering_rows_are_greyed_out_while_numbers_are_hidden() {
     let mut prefs = test_state().desk.preferences;
     prefs.numbering.shown = false;
     prefs.numbering.on_close = true;
-    let shown: Flag = |n| &mut n.shown;
-    let on_close: Flag = |n| &mut n.on_close;
+    let shown: NumberingFlag = |n| &mut n.shown;
+    let on_close: NumberingFlag = |n| &mut n.on_close;
     assert_eq!(numbering_state(&prefs, shown, true), [false, true]);
     assert_eq!(numbering_state(&prefs, on_close, false), [true, false]);
 }

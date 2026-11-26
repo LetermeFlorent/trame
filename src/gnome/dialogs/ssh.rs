@@ -11,7 +11,7 @@ use crate::gnome::prefs::hosts::{OnHost, fill_saved, form_of, host_fields, row_o
 use crate::gnome::window::WindowCtx;
 use crate::gnome::window::timer::{refresh, settle_now};
 
-struct Saved {
+struct SshDialog {
     ctx: Weak<WindowCtx>,
     dialog: adw::Dialog,
     list: gtk::ListBox,
@@ -33,7 +33,7 @@ pub fn open(ctx: &Rc<WindowCtx>, target: EditTarget) {
     page.add(&group(Some(strings.new_connection), &form));
     page.add(&group(None, &[connect.clone().upcast()]));
     let dialog = sheet(strings.ssh_connection, &page);
-    let saved = Rc::new(Saved {
+    let saved = Rc::new(SshDialog {
         ctx: Rc::downgrade(ctx),
         dialog: dialog.clone(),
         list,
@@ -56,7 +56,7 @@ pub fn open(ctx: &Rc<WindowCtx>, target: EditTarget) {
     dialog.present(Some(&ctx.window));
 }
 
-fn fill(saved: &Rc<Saved>) {
+fn fill(saved: &Rc<SshDialog>) {
     let Some(ctx) = saved.ctx.upgrade() else {
         return;
     };
@@ -78,7 +78,7 @@ fn fill(saved: &Rc<Saved>) {
     fill_saved(&saved.list, &hosts, strings, (Some(pick), forget));
 }
 
-fn connect_to(saved: &Saved, host: SshHost) {
+fn connect_to(saved: &SshDialog, host: SshHost) {
     let Some(ctx) = saved.ctx.upgrade() else {
         return;
     };
@@ -90,7 +90,7 @@ fn connect_to(saved: &Saved, host: SshHost) {
     });
 }
 
-fn forget_host(saved: &Rc<Saved>, host: SshHost) {
+fn forget_host(saved: &Rc<SshDialog>, host: SshHost) {
     let Some(ctx) = saved.ctx.upgrade() else {
         return;
     };
@@ -100,7 +100,7 @@ fn forget_host(saved: &Rc<Saved>, host: SshHost) {
     fill(saved);
 }
 
-fn submitter(saved: &Rc<Saved>, rows: [adw::EntryRow; 4]) -> impl Fn() + 'static {
+fn submitter(saved: &Rc<SshDialog>, rows: [adw::EntryRow; 4]) -> impl Fn() + 'static {
     let saved = Rc::downgrade(saved);
     move || {
         let Some(saved) = saved.upgrade() else {

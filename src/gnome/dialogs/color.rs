@@ -33,14 +33,14 @@ pub fn open(ctx: &Rc<WindowCtx>, target: EditTarget) {
     for swatch in once(None).chain(Swatch::ALL.map(Some)) {
         let tip = swatch.map_or(strings.remove.to_owned(), String::from);
         let button = chip(&state.desk.theme, swatch, swatch == selected, &tip);
-        let pick = picker(ctx, &dialog, target, swatch);
+        let pick = swatch_action(ctx, &dialog, target, swatch);
         button.connect_clicked(move |_| pick());
         flow.append(&button);
     }
     wire_fill(ctx, &fill, target);
     let add = icon_button("list-add-symbolic", strings.new_color);
     let shown = selected.map_or(state.desk.theme.accent, |c| state.desk.theme.swatch(c));
-    let choose = chooser(ctx, &dialog, target, None, shown);
+    let choose = custom_color_action(ctx, &dialog, target, None, shown);
     add.connect_clicked(move |_| choose());
     mine.set_header_suffix(Some(&add));
     let customs = state.desk.preferences.custom_colors.clone();
@@ -76,10 +76,10 @@ fn custom_row(
         .build();
     let selected = state.desk.color_of(target) == Some(color);
     row.add_prefix(&chip(theme, Some(color), selected, &name));
-    let pick = picker(ctx, dialog, target, Some(color));
+    let pick = swatch_action(ctx, dialog, target, Some(color));
     row.connect_activated(move |_| pick());
     let edit = icon_button("document-edit-symbolic", strings.edit_color);
-    let choose = chooser(ctx, dialog, target, Some(slot), theme.swatch(color));
+    let choose = custom_color_action(ctx, dialog, target, Some(slot), theme.swatch(color));
     edit.connect_clicked(move |_| choose());
     let forget = icon_button("user-trash-symbolic", strings.remove);
     let (weak, gone) = (Rc::downgrade(ctx), dialog.clone());
@@ -89,7 +89,7 @@ fn custom_row(
         commit(&c, |s| {
             let effects = s.desk.forget_custom_color(slot);
             s.apply(effects);
-            s.changed();
+            s.relayout();
         });
         open(&c, target);
     });
@@ -98,7 +98,7 @@ fn custom_row(
     row
 }
 
-fn picker(
+fn swatch_action(
     ctx: &Rc<WindowCtx>,
     dialog: &adw::Dialog,
     target: EditTarget,
@@ -109,7 +109,7 @@ fn picker(
     })
 }
 
-fn chooser(
+fn custom_color_action(
     ctx: &Rc<WindowCtx>,
     dialog: &adw::Dialog,
     target: EditTarget,

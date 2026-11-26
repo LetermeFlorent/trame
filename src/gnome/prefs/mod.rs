@@ -15,7 +15,7 @@ use gtk::{gio, glib};
 
 use crate::gnome::dialogs::confirm::on_return;
 use crate::gnome::window::WindowCtx;
-use rows::Rows;
+use rows::RowSync;
 
 pub fn install(ctx: &Rc<WindowCtx>) {
     let action = gio::SimpleAction::new("preferences", None);
@@ -45,7 +45,7 @@ fn open(ctx: &Rc<WindowCtx>, shown: Option<glib::GString>) {
         .title(strings.settings)
         .search_enabled(true)
         .build();
-    let rows = Rows::new(ctx, &dialog);
+    let rows = RowSync::new(ctx, &dialog);
     let pages = [
         general::general(&rows, strings),
         general::terminals(&rows, strings),
@@ -53,7 +53,7 @@ fn open(ctx: &Rc<WindowCtx>, shown: Option<glib::GString>) {
         display::system(&rows, strings),
         instances::page(&rows, strings),
         connections::page(&rows, strings),
-        keys::editable(&rows, (strings, platform)),
+        keys::editable(&rows, keys::KeyLabels { strings, platform }),
     ];
     pages.iter().for_each(|page| dialog.add(page));
     if let Some(name) = shown {
