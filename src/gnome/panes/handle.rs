@@ -12,8 +12,12 @@ struct Handle {
     share: Cell<f32>,
     applied: Cell<Option<i32>>,
     ctx: Weak<WindowCtx>,
-    path: Vec<usize>,
-    index: usize,
+    divider: Divider,
+}
+
+pub struct Divider {
+    pub path: Vec<usize>,
+    pub index: usize,
 }
 
 impl Handle {
@@ -22,13 +26,12 @@ impl Handle {
     }
 }
 
-pub fn track(ctx: &Rc<WindowCtx>, paned: &gtk::Paned, share: f32, path: Vec<usize>, index: usize) {
+pub fn track(ctx: &Rc<WindowCtx>, paned: &gtk::Paned, share: f32, divider: Divider) {
     let handle = Rc::new(Handle {
         share: Cell::new(share),
         applied: Cell::new(None),
         ctx: Rc::downgrade(ctx),
-        path,
-        index,
+        divider,
     });
     keep_share(paned, handle.clone());
     write_back(paned, handle);
@@ -70,9 +73,9 @@ fn write_back(paned: &gtk::Paned, handle: Rc<Handle>) {
         };
         let inst = s.desk.workspace.active_instance_mut();
         if let Some(Node::Split { flexes, pinned, .. }) =
-            inst.and_then(|inst| inst.root.node_mut(&handle.path))
+            inst.and_then(|inst| inst.root.node_mut(&handle.divider.path))
         {
-            set_share(flexes, pinned, handle.index, handle.share.get());
+            set_share(flexes, pinned, handle.divider.index, handle.share.get());
             s.relayout();
         }
     });

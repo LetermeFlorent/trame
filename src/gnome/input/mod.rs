@@ -61,10 +61,10 @@ pub fn run_shortcut(state: &mut WindowState, exiting: bool, cmd: Command) -> Cap
     match cmd {
         Command::Copy => CaptureOutcome::Copy,
         Command::Paste => CaptureOutcome::Paste,
-        Command::ScrollPageUp => scroll_active(state, 1, false, false),
-        Command::ScrollPageDown => scroll_active(state, -1, false, false),
-        Command::ScrollTop => scroll_active(state, 0, true, false),
-        Command::ScrollBottom => scroll_active(state, 0, false, true),
+        Command::ScrollPageUp => scroll_active(state, Scroll::Pages(1)),
+        Command::ScrollPageDown => scroll_active(state, Scroll::Pages(-1)),
+        Command::ScrollTop => scroll_active(state, Scroll::Top),
+        Command::ScrollBottom => scroll_active(state, Scroll::Bottom),
         other => {
             state.run_command(exiting, other);
             CaptureOutcome::Consumed
@@ -80,23 +80,33 @@ fn claims(state: &WindowState, command: Command) -> bool {
         .is_none_or(|s| takes_key(command, state.modifiers, &s.terminal()))
 }
 
-fn scroll_active(state: &mut WindowState, pages: isize, top: bool, bottom: bool) -> CaptureOutcome {
+enum Scroll {
+    Pages(isize),
+    Top,
+    Bottom,
+}
+
+fn scroll_active(state: &mut WindowState, scroll: Scroll) -> CaptureOutcome {
     let Some(session) = state.desk.sessions.active(&state.desk.workspace) else {
         return CaptureOutcome::Consumed;
     };
     let id = session.id();
     let mut terminal = session.terminal();
     let screen = terminal.screen_mut();
-    if top {
-        screen.scroll_display(screen.grid().history_len() as isize);
-        state.motion.stop_scroll(id);
-    } else if bottom {
-        screen.reset_display();
-        state.motion.stop_scroll(id);
-    } else {
-        let page = screen.rows().saturating_sub(1).max(1) as isize;
-        let smooth = state.desk.preferences.smooth_scroll;
-        scroll_history(&mut state.motion, id, screen, pages * page, smooth);
+    match scroll {
+        Scroll::Top => {
+            screen.scroll_display(screen.grid().history_len() as isize);
+            state.motion.stop_scroll(id);
+        }
+        Scroll::Bottom => {
+            screen.reset_display();
+            state.motion.stop_scroll(id);
+        }
+        Scroll::Pages(pages) => {
+            let page = screen.rows().saturating_sub(1).max(1) as isize;
+            let smooth = state.desk.preferences.smooth_scroll;
+            scroll_history(&mut state.motion, id, screen, pages * page, smooth);
+        }
     }
     CaptureOutcome::Consumed
 }

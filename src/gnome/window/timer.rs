@@ -89,7 +89,7 @@ fn sync_geometry(ctx: &WindowCtx) {
 fn sync_panes_and_chrome(ctx: &Rc<WindowCtx>) {
     ctx.shell.syncing.set(true);
     ctx.panes.borrow_mut().sync(ctx, &mut |id, view| {
-        configure_pane(id, view, &ctx.state, &ctx.picture, ctx);
+        configure_pane(ctx, id, view);
     });
     ctx.shell.syncing.set(false);
     let s = ctx.state.borrow();

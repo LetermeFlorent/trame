@@ -11,19 +11,12 @@ use super::WindowCtx;
 use super::timer::refresh;
 use crate::gnome::input::clipboard::{paste_primary, sync_primary};
 use crate::gnome::picture::PictureOverlay;
-use crate::gnome::state::WindowState;
 use crate::gnome::view::live::type_into;
 use crate::gnome::view::{BoundSession, TermView};
 
-pub fn configure_pane(
-    id: SessionId,
-    view: &TermView,
-    state_rc: &std::cell::RefCell<WindowState>,
-    picture: &PictureOverlay,
-    ctx: &Rc<WindowCtx>,
-) {
+pub fn configure_pane(ctx: &Rc<WindowCtx>, id: SessionId, view: &TermView) {
     let (terminal, cwd, label) = {
-        let s = state_rc.borrow();
+        let s = ctx.state.borrow();
         let Some(session) = s.desk.sessions.get(id) else {
             return;
         };
@@ -34,7 +27,7 @@ pub fn configure_pane(
         )
     };
     view.bind(build_bound(id, ctx, terminal, cwd));
-    wire_pane_callbacks(view, picture, ctx, label);
+    wire_pane_callbacks(view, &ctx.picture, ctx, label);
 }
 
 fn build_bound(

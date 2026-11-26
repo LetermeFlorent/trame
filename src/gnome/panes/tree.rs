@@ -4,7 +4,7 @@ use std::rc::Rc;
 use adw::prelude::*;
 use trame::workspace::{Axis, Node, PaneId};
 
-use super::handle::track;
+use super::handle::{Divider, track};
 use crate::gnome::tabs::Leaf;
 use crate::gnome::window::WindowCtx;
 
@@ -78,7 +78,8 @@ fn chain(
     let flex = |at: usize| split.flexes.get(at).copied().unwrap_or(EVEN_FLEX);
     let total: f32 = (index..split.children.len()).map(flex).sum();
     let share = flex(index) / total.max(f32::EPSILON);
-    track(ctx, &paned, share, split.path.clone(), index);
+    let path = split.path.clone();
+    track(ctx, &paned, share, Divider { path, index });
     paned.upcast()
 }
 
