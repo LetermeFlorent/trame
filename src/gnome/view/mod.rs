@@ -68,20 +68,12 @@ impl TermView {
         (m.width, m.height)
     }
 
-    pub fn on_exit(&self, exit: impl Fn() + 'static) {
-        self.imp().exit.replace(Some(Box::new(exit)));
-    }
-
     pub fn on_picture(&self, open: impl Fn(ImageSource, Option<PathBuf>) + 'static) {
         self.imp().picture.replace(Some(Box::new(open)));
     }
 
     pub fn on_overlay_ready(&self, ready: impl Fn(u64, Option<ReadyPixels>) + 'static) {
         self.imp().overlay_ready.replace(Some(Box::new(ready)));
-    }
-
-    pub fn on_theme(&self, changed: impl Fn(&Theme) + 'static) {
-        self.imp().theme_changed.replace(Some(Box::new(changed)));
     }
 
     pub fn on_primary_selection(&self, selected: impl Fn(String) + 'static) {
@@ -92,10 +84,6 @@ impl TermView {
 
     pub fn on_middle_click(&self, paste: impl Fn() + 'static) {
         self.imp().middle_click.replace(Some(Box::new(paste)));
-    }
-
-    pub fn current_theme(&self) -> Theme {
-        self.imp().theme.borrow().clone()
     }
 
     pub fn worker(&self) -> ImageWorker {
