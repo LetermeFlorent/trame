@@ -15,10 +15,10 @@ J'ai vérifié directement dans le code :
 
 Autres affirmations des propositions que j'ai vérifiées :
 
-- **Remise à zéro du mode souris.** Elle a bien lieu dans le thread lecteur (`src/session/threads.rs:66-72` : `shell_in_foreground` puis `forget_mouse`).
-- **`Sessions`.** `Sessions::new(EventLoopProxy, WindowId)` enveloppe `with_notifier(Notifier)` (`src/app/sessions/mod.rs:55-63`), donc la couture existe déjà.
-- **Raccourcis Linux.** Les raccourcis principaux sont en `Ctrl+Shift` (`src/input/shortcuts/defaults.rs:28`). Les accélérateurs GTK ne voleront donc pas Ctrl+C ou Ctrl+V au shell. Le risque soulevé par A est écarté.
-- **Types winit.** winit fuit dans 10 fichiers de `src/input/`.
+- La remise à zéro du mode souris a bien lieu dans le thread lecteur (`src/session/threads.rs:66-72` : `shell_in_foreground` puis `forget_mouse`).
+- `Sessions` : `Sessions::new(EventLoopProxy, WindowId)` enveloppe `with_notifier(Notifier)` (`src/app/sessions/mod.rs:55-63`), donc la couture existe déjà.
+- Raccourcis Linux : les raccourcis principaux sont en `Ctrl+Shift` (`src/input/shortcuts/defaults.rs:28`). Les accélérateurs GTK ne voleront donc pas Ctrl+C ou Ctrl+V au shell. Le risque soulevé par A est écarté.
+- Types winit : winit fuit dans 10 fichiers de `src/input/`.
 
 ## 1. Notes (sur 10)
 

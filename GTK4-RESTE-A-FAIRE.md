@@ -19,6 +19,8 @@ Branche : `gtk` (la ligne GNOME ; `master` reste la ligne Windows et classique).
 
 ### Détail de M1
 
+Ce que M1 a livré :
+
 - `src/gnome/` : `adw::Application`, `ApplicationWindow`, `HeaderBar` et `TermView`, un widget GTK maison dessiné avec Pango.
 - Le thème clair ou sombre suit `StyleManager` en direct.
 - Le clavier passe par `IMMulticontext`. Ctrl+Shift+V colle.
@@ -27,6 +29,8 @@ Branche : `gtk` (la ligne GNOME ; `master` reste la ligne Windows et classique).
 - La version GTK n'écrit jamais dans le dossier d'état, pour ne pas abîmer les sessions de la version classique.
 
 ### Détail de M2
+
+Les coutures posées en M2 :
 
 - `trame::display`
 - `trame::host` : persist, door, power, update, pending, quit. Les tests sont dans `tests/host/`.
@@ -38,15 +42,15 @@ Branche : `gtk` (la ligne GNOME ; `master` reste la ligne Windows et classique).
 
 Le contrôleur par fenêtre `trame::desk::Desk` (`src/desk/`) est neutre : ni winit, ni wgpu, ni ui. Ses méthodes renvoient une liste ordonnée d'`Effect`, que `Running::apply` exécute côté winit. Les tests sont dans `tests/desk/`.
 
-1. ✅ `Sessions` déplacé dans `trame::desk::sessions`, le `LinkCache` reste dans `Running`.
-2. ✅ Squelette de `Desk`, `Effect`, `Effects`, `Outcome`. Quit, update et restarts sont dans `Desk`.
-3. ✅ Préférences (store/apply) et hôtes SSH (store/forget).
-4. ✅ Onglets : ouvrir, démarrer, fermer, fin du shell, shells différés, dossier, SSH.
-5. ✅ Commandes clavier, écriture dans l'onglet actif, transfert d'onglets et d'instances entre fenêtres.
-6. ✅ Validation des éditions : nom, couleur, emblème, icône, couleurs perso, dossier, hôte.
-7. ✅ Sauvegarde et restauration, fermeture avec confirmation (`Closing`, `Question`), confirmation de collage (`62f61a7`).
-   - ⚠️ Cette étape compile, passe clippy sur les 3 OS, passe les 1106 tests et le smoke test, mais **elle n'a pas encore été relue**.
-8. ⬜ **À faire.** Partie système de `Desk` :
+1. Fait. `Sessions` déplacé dans `trame::desk::sessions`, le `LinkCache` reste dans `Running`.
+2. Fait. Squelette de `Desk`, `Effect`, `Effects`, `Outcome`. Quit, update et restarts sont dans `Desk`.
+3. Fait. Préférences (store/apply) et hôtes SSH (store/forget).
+4. Fait. Onglets : ouvrir, démarrer, fermer, fin du shell, shells différés, dossier, SSH.
+5. Fait. Commandes clavier, écriture dans l'onglet actif, transfert d'onglets et d'instances entre fenêtres.
+6. Fait. Validation des éditions : nom, couleur, emblème, icône, couleurs perso, dossier, hôte.
+7. Fait. Sauvegarde et restauration, fermeture avec confirmation (`Closing`, `Question`), confirmation de collage (`62f61a7`).
+   - Attention : cette étape compile, passe clippy sur les 3 OS, passe les 1106 tests et le smoke test, mais **elle n'a pas encore été relue**.
+8. À faire : partie système de `Desk` :
    - `src/desk/system.rs` : `tick`, `sync_rest`, `set_appearance`, `rests`, `hidden`.
    - `src/desk/output.rs` : `output(id, Seen)`, avec les réponses aux mots de passe SSH, plus `Effect::Clipboard(String)` pour OSC 52 et `Effect::Notify { title, body }` pour OSC 9/777.
    - `src/desk/deadline.rs` : `next_deadline`, le minimum de save, transcripts, secrets, redial et power, évalués dans cet ordre.
@@ -75,13 +79,15 @@ Le contrôleur par fenêtre `trame::desk::Desk` (`src/desk/`) est neutre : ni wi
 
 ## Points à ne pas oublier
 
-- **Séparation des branches.** `gtk` porte l'interface GNOME, `master` reste la ligne Windows et classique. Une éventuelle branche KDE viendra plus tard, hors de ce travail.
-- **`release.yml` reste classique.** Ses jobs Linux tournent sur ubuntu-22.04 avec `--no-default-features` : GTK 4.6 et libadwaita 1.1 y sont trop vieux, et même 24.04 (GTK 4.14, libadwaita 1.5) est sous le minimum 4.18 / 1.7. Pour livrer la build GNOME (M9), il faudra construire dans un conteneur `fedora:latest` ou sur une image avec libadwaita 1.7 au moins.
-- **`ci.yml`.** Windows et macOS sont inchangés. Le job `linux-gnome` tourne dans un conteneur `fedora:latest` (`gtk4-devel`, `libadwaita-devel`, vérifiés à 4.18 et 1.7 avant la compilation) avec fmt, clippy et tests sur les fonctionnalités par défaut. Le job `linux-classic` reste sur ubuntu-22.04 avec `--no-default-features`.
-- **API publique élargie en M2.** Beaucoup d'éléments internes de `trame::host::update` sont devenus `pub` (marqués `#[doc(hidden)]`) pour que les tests de `tests/host/` les atteignent.
-- **Fichiers encore trop longs.** `src/app/fleet.rs` et quelques autres dépassaient déjà 150 lignes avant le refactor.
-- **Ctrl+Shift+C** n'existe pas encore sous GTK, faute de sélection. Il arrive en M6.
-- **CI.** Elle ne se déclenche que sur `master` ou sur une PR. Pour la lancer sur la branche :
+À garder en tête pour la suite :
+
+- Séparation des branches : `gtk` porte l'interface GNOME, `master` reste la ligne Windows et classique. Une éventuelle branche KDE viendra plus tard, hors de ce travail.
+- `release.yml` reste classique : ses jobs Linux tournent sur ubuntu-22.04 avec `--no-default-features` : GTK 4.6 et libadwaita 1.1 y sont trop vieux, et même 24.04 (GTK 4.14, libadwaita 1.5) est sous le minimum 4.18 / 1.7. Pour livrer la build GNOME (M9), il faudra construire dans un conteneur `fedora:latest` ou sur une image avec libadwaita 1.7 au moins.
+- `ci.yml` : Windows et macOS sont inchangés. Le job `linux-gnome` tourne dans un conteneur `fedora:latest` (`gtk4-devel`, `libadwaita-devel`, vérifiés à 4.18 et 1.7 avant la compilation) avec fmt, clippy et tests sur les fonctionnalités par défaut. Le job `linux-classic` reste sur ubuntu-22.04 avec `--no-default-features`.
+- API publique élargie en M2 : beaucoup d'éléments internes de `trame::host::update` sont devenus `pub` (marqués `#[doc(hidden)]`) pour que les tests de `tests/host/` les atteignent.
+- Fichiers encore trop longs : `src/app/fleet.rs` et quelques autres dépassaient déjà 150 lignes avant le refactor.
+- Ctrl+Shift+C n'existe pas encore sous GTK, faute de sélection. Il arrive en M6.
+- La CI ne se déclenche que sur `master` ou sur une PR. Pour la lancer sur la branche :
 
 ```bash
 gh workflow run ci.yml --ref gtk
