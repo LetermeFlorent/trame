@@ -8,7 +8,7 @@ use trame::workspace::Numbering;
 use super::rows::{Rows, toggle};
 use super::{group, page as preferences_page};
 
-type Flag = fn(&mut Numbering) -> &mut bool;
+pub(super) type Flag = fn(&mut Numbering) -> &mut bool;
 
 pub fn page(rows: &Rc<Rows>, strings: &Strings) -> adw::PreferencesPage {
     let flags: [(&str, Flag); 3] = [
@@ -21,10 +21,7 @@ pub fn page(rows: &Rc<Rows>, strings: &Strings) -> adw::PreferencesPage {
         .enumerate()
         .map(|(index, (label, flag))| {
             let first = index == 0;
-            let read = move |p: &Preferences| {
-                let mut numbering = p.numbering;
-                [*flag(&mut numbering), first || numbering.shown]
-            };
+            let read = move |p: &Preferences| numbering_state(p, flag, first);
             let flip = move |p: &Preferences| p.with(|n| *flag(&mut n.numbering) ^= true);
             toggle(rows, label, read, flip).upcast()
         })
@@ -35,4 +32,9 @@ pub fn page(rows: &Rc<Rows>, strings: &Strings) -> adw::PreferencesPage {
         (strings.instances_section, "view-grid-symbolic"),
         &groups,
     )
+}
+
+pub(super) fn numbering_state(p: &Preferences, flag: Flag, first: bool) -> [bool; 2] {
+    let mut numbering = p.numbering;
+    [*flag(&mut numbering), first || numbering.shown]
 }

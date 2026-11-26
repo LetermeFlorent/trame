@@ -1,26 +1,15 @@
-use std::sync::Arc;
-
-use trame::desk::DeskSetup;
-use trame::host::persist::Slot;
-use trame::preferences::{Preferences, SshHost};
+use gtk::gdk;
+use trame::input::Command;
+use trame::preferences::SshHost;
 use trame::session::SessionId;
 use trame::term::Terminal;
-use trame::theme::Appearance;
-use trame::ui::frame::SettingControl;
+use trame::ui::frame::{KeyNotice, SettingControl, ShortcutsView};
+use trame::workspace::WindowSnapshot;
 
 use super::WindowState;
 use super::prefs::preference_for;
-
-fn test_state() -> WindowState {
-    let setup = DeskSetup {
-        preferences: Preferences::default(),
-        slot: Slot::new(None, 0),
-        notifier: Arc::new(|_| {}),
-        appearance: Appearance::Dark,
-        icon_dir: None,
-    };
-    WindowState::new(setup, (1180.0, 740.0), 1.0).unwrap()
-}
+use crate::gnome::actions::tests::test_state;
+use crate::gnome::input::keys::DecodedKey;
 
 #[test]
 fn working_mark_stops_on_ai_idle() {
@@ -80,4 +69,71 @@ fn grids_take_the_size_a_view_was_given() {
     state.relayout();
     state.view_grids.insert(id, (12, 34));
     assert_eq!(state.grids().size_of(id), (12, 34));
+}
+
+#[test]
+fn snapshot_rounds_the_logical_size_and_skips_hidden_or_empty_windows() {
+    let mut state = test_state();
+    state.window_size = (1181.0, 741.0);
+    state.window_scale = 2.0;
+    state.maximized = true;
+    let expected = WindowSnapshot {
+        width: 591,
+        height: 371,
+        maximized: true,
+    };
+    assert_eq!(state.snapshot(), Some(expected));
+    state.window_size = (0.4, 741.0);
+    assert_eq!(state.snapshot(), None);
+    state.window_size = (1181.0, 741.0);
+    state.hidden = true;
+    assert_eq!(state.snapshot(), None);
+}
+
+fn capture(state: &mut WindowState, keyval: gdk::Key, keycode: u32, mask: gdk::ModifierType) {
+    let decoded = DecodedKey::from_gdk(keyval, keycode, mask).unwrap();
+    state.modifiers = decoded.modifiers;
+    let is_esc = decoded.is_escape();
+    state.capture_shortcut(decoded.shortcut_input(), is_esc);
+}
+
+fn capturing(action: usize) -> Option<ShortcutsView> {
+    Some(ShortcutsView {
+        action: Some(action),
+        capturing: true,
+        ..ShortcutsView::default()
+    })
+}
+
+#[test]
+fn capture_shortcut_stops_on_escape_typing_and_taken_keys() {
+    let ctrl_shift = gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::SHIFT_MASK;
+    let mut state = test_state();
+    state.keys = capturing(1);
+    capture(&mut state, gdk::Key::Escape, 9, gdk::ModifierType::empty());
+    assert_eq!(
+        state.keys,
+        Some(ShortcutsView {
+            action: Some(1),
+            ..ShortcutsView::default()
+        })
+    );
+    state.keys = capturing(1);
+    capture(&mut state, gdk::Key::a, 38, gdk::ModifierType::empty());
+    assert_eq!(state.keys.unwrap().notice, Some(KeyNotice::Typing));
+    state.keys = capturing(1);
+    capture(&mut state, gdk::Key::T, 28, ctrl_shift);
+    assert_eq!(state.keys.unwrap().notice, Some(KeyNotice::Taken(0)));
+}
+
+#[test]
+fn capture_shortcut_adds_a_free_combo_to_the_action() {
+    let ctrl_shift = gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::SHIFT_MASK;
+    let mut state = test_state();
+    state.keys = capturing(1);
+    capture(&mut state, gdk::Key::F5, 71, ctrl_shift);
+    assert!(!state.keys.unwrap().capturing);
+    let decoded = DecodedKey::from_gdk(gdk::Key::F5, 71, ctrl_shift).unwrap();
+    let command = state.keymap().command_for(decoded.shortcut_input());
+    assert_eq!(command, Some(Command::CloseTab));
 }

@@ -4,6 +4,8 @@ use trame::display::PanelSide;
 use trame::locale::LanguageChoice;
 
 use super::display::{read_language, read_side, write_language, write_side};
+use super::general::{read_lines, read_tabs, write_lines, write_tabs};
+use super::instances::{Flag, numbering_state};
 use crate::gnome::actions::tests::test_state;
 
 #[test]
@@ -32,4 +34,26 @@ fn language_write_relabels_the_desk() {
         .unwrap();
     state.set_preferences(write_language(&state.desk.preferences, other as u32));
     assert!(!ptr::eq(before, state.desk.strings));
+}
+
+#[test]
+fn spin_rows_round_trip_tabs_and_history_lines() {
+    let prefs = test_state().desk.preferences;
+    let tabs = write_tabs(&prefs, 3.0);
+    assert_eq!(tabs.instance_tabs, 3);
+    assert_eq!(read_tabs(&tabs), 3.0);
+    let lines = write_lines(&prefs, 5000.0);
+    assert_eq!(lines.history_lines, 5000);
+    assert_eq!(read_lines(&lines), 5000.0);
+}
+
+#[test]
+fn numbering_rows_are_greyed_out_while_numbers_are_hidden() {
+    let mut prefs = test_state().desk.preferences;
+    prefs.numbering.shown = false;
+    prefs.numbering.on_close = true;
+    let shown: Flag = |n| &mut n.shown;
+    let on_close: Flag = |n| &mut n.on_close;
+    assert_eq!(numbering_state(&prefs, shown, true), [false, true]);
+    assert_eq!(numbering_state(&prefs, on_close, false), [true, false]);
 }

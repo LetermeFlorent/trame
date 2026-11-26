@@ -72,19 +72,19 @@ pub fn terminals(rows: &Rc<Rows>, strings: &Strings) -> adw::PreferencesPage {
     )
 }
 
-fn read_tabs(p: &Preferences) -> f64 {
+pub(super) fn read_tabs(p: &Preferences) -> f64 {
     f64::from(p.instance_tabs)
 }
 
-fn write_tabs(p: &Preferences, value: f64) -> Preferences {
+pub(super) fn write_tabs(p: &Preferences, value: f64) -> Preferences {
     p.with(|n| n.instance_tabs = value as u8)
 }
 
-fn read_lines(p: &Preferences) -> f64 {
+pub(super) fn read_lines(p: &Preferences) -> f64 {
     p.history_lines as f64
 }
 
-fn write_lines(p: &Preferences, value: f64) -> Preferences {
+pub(super) fn write_lines(p: &Preferences, value: f64) -> Preferences {
     p.with(|n| n.history_lines = value as usize)
 }
 

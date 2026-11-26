@@ -94,7 +94,7 @@ fn take(rows: &Rows, action: usize, decoded: &DecodedKey) -> Option<ShortcutsVie
     Some(view)
 }
 
-fn notice_text(strings: &Strings, notice: KeyNotice) -> String {
+pub(super) fn notice_text(strings: &Strings, notice: KeyNotice) -> String {
     match notice {
         KeyNotice::Taken(owner) => {
             let name = strings.keys.actions.get(owner).copied().unwrap_or_default();

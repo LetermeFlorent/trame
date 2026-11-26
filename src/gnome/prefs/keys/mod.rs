@@ -1,4 +1,6 @@
 mod capture;
+#[cfg(test)]
+mod tests;
 
 use std::cell::RefCell;
 use std::ops::Range;
