@@ -9,6 +9,7 @@ use trame::ui::{FrameInput, FrameLayout, SidebarMode};
 use trame::workspace::Instance;
 
 use super::WindowState;
+use super::queries::title_of;
 
 impl WindowState {
     pub fn relayout(&mut self) {
@@ -48,18 +49,10 @@ impl WindowState {
             .offer
             .as_ref()
             .map(|o| o.label(self.desk.strings));
-        let labels = &self.labels;
-        let ws = &self.desk.workspace;
-        let sessions = &self.desk.sessions;
-        let title = |id: SessionId| match ws.tab_name(id) {
-            Some(n) => n.to_owned(),
-            None => labels
-                .get(&id)
-                .cloned()
-                .unwrap_or_else(|| sessions.label(id)),
-        };
+        let (desk, labels) = (&self.desk, &self.labels);
+        let title = |id: SessionId| title_of(desk, labels, id);
         let input = FrameInput {
-            workspace: ws,
+            workspace: &desk.workspace,
             width: self.frame_size.0,
             height: self.frame_size.1,
             metrics: self.metrics,

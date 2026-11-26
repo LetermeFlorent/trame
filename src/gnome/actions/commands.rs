@@ -63,7 +63,7 @@ fn set_enabled(window: &adw::ApplicationWindow, enabled: bool) {
 }
 
 fn run(ctx: &Rc<WindowCtx>, command: Command) {
-    let exiting = ctx.fleet.upgrade().is_some_and(|f| f.borrow().exiting);
+    let exiting = ctx.exiting();
     let outcome = {
         let mut s = ctx.state.borrow_mut();
         if s.picture_open {

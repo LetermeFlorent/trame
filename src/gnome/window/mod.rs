@@ -45,6 +45,12 @@ pub struct WindowCtx {
     pub menu_tab: Cell<Option<SessionId>>,
 }
 
+impl WindowCtx {
+    pub fn exiting(&self) -> bool {
+        self.fleet.upgrade().is_some_and(|f| f.borrow().exiting)
+    }
+}
+
 pub struct BuildRequest<'a> {
     pub app: &'a adw::Application,
     pub fleet: &'a Weak<RefCell<Fleet>>,

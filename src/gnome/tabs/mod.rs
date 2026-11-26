@@ -15,7 +15,7 @@ use trame::workspace::PaneId;
 
 use super::actions::tab_menu;
 use super::window::WindowCtx;
-use super::window::timer::{refresh, settle_now};
+use super::window::timer::{commit, relayout};
 
 use pages::page_session;
 
@@ -58,11 +58,7 @@ fn wire_selection(ctx: &Rc<WindowCtx>, view: &adw::TabView) {
         let Some(id) = view.selected_page().as_ref().and_then(page_session) else {
             return;
         };
-        let mut s = c.state.borrow_mut();
-        s.desk.workspace.activate_tab(id);
-        s.relayout();
-        drop(s);
-        refresh(&c);
+        relayout(&c, |s| s.desk.workspace.activate_tab(id));
     });
 }
 
@@ -92,11 +88,9 @@ fn wire_close(ctx: &Rc<WindowCtx>, view: &adw::TabView) {
 }
 
 fn close_tab(ctx: &Rc<WindowCtx>, id: SessionId) {
-    let exiting = ctx.fleet.upgrade().is_some_and(|f| f.borrow().exiting);
-    let mut s = ctx.state.borrow_mut();
-    let effects = s.desk.close_tab(exiting, id);
-    s.apply(effects);
-    drop(s);
-    refresh(ctx);
-    settle_now(ctx);
+    let exiting = ctx.exiting();
+    commit(ctx, |s| {
+        let effects = s.desk.close_tab(exiting, id);
+        s.apply(effects);
+    });
 }

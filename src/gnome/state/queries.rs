@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use trame::desk::{Desk, Grids};
 use trame::host::power::Shown;
@@ -25,14 +25,7 @@ impl WindowState {
     }
 
     pub fn tab_title(&self, id: SessionId) -> String {
-        match self.desk.workspace.tab_name(id) {
-            Some(name) => name.to_owned(),
-            None => self
-                .labels
-                .get(&id)
-                .cloned()
-                .unwrap_or_else(|| self.desk.sessions.label(id)),
-        }
+        title_of(&self.desk, &self.labels, id)
     }
 
     pub fn grids(&self) -> Grids {
@@ -92,4 +85,14 @@ pub(super) fn initial_frame(
     let frame = FrameLayout::compute_with(text, &input, motion);
     motion.finish_layout();
     frame
+}
+
+pub(super) fn title_of(desk: &Desk, labels: &HashMap<SessionId, String>, id: SessionId) -> String {
+    match desk.workspace.tab_name(id) {
+        Some(name) => name.to_owned(),
+        None => labels
+            .get(&id)
+            .cloned()
+            .unwrap_or_else(|| desk.sessions.label(id)),
+    }
 }

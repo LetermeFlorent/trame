@@ -9,6 +9,7 @@ use super::WindowCtx;
 use super::actions::configure_pane;
 use super::input::raise_if_asked;
 use crate::gnome::dialogs::confirm;
+use crate::gnome::state::WindowState;
 
 const MIN_WAKE_WAIT: Duration = Duration::from_millis(4);
 const FRAME_TOLERANCE: f32 = 0.5;
@@ -22,6 +23,21 @@ pub fn refresh(ctx: &Rc<WindowCtx>) {
     schedule_wake(ctx);
 }
 
+pub fn commit(ctx: &Rc<WindowCtx>, change: impl FnOnce(&mut WindowState)) {
+    change(&mut ctx.state.borrow_mut());
+    refresh(ctx);
+    settle_now(ctx);
+}
+
+pub fn relayout(ctx: &Rc<WindowCtx>, change: impl FnOnce(&mut WindowState)) {
+    {
+        let mut s = ctx.state.borrow_mut();
+        change(&mut s);
+        s.relayout();
+    }
+    refresh(ctx);
+}
+
 pub fn settle_now(ctx: &Rc<WindowCtx>) {
     if let Some(fleet) = ctx.fleet.upgrade() {
         fleet.borrow_mut().settle(&ctx.app, Some(ctx.key));
@@ -29,7 +45,7 @@ pub fn settle_now(ctx: &Rc<WindowCtx>) {
 }
 
 pub fn on_session_event(ctx: &Rc<WindowCtx>, event: SessionEvent) {
-    let exiting = ctx.fleet.upgrade().is_some_and(|f| f.borrow().exiting);
+    let exiting = ctx.exiting();
     let output_id = ctx.state.borrow_mut().session_event(exiting, event);
     if let Some(id) = output_id {
         let s = ctx.state.borrow();

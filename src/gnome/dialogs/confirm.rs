@@ -7,7 +7,7 @@ use trame::desk::{Confirm, Question};
 use trame::locale::Strings;
 
 use crate::gnome::window::WindowCtx;
-use crate::gnome::window::timer::{refresh, settle_now};
+use crate::gnome::window::timer::commit;
 
 pub const CANCEL: &str = "cancel";
 pub const CONFIRM: &str = "confirm";
@@ -61,12 +61,10 @@ fn present(ctx: &Rc<WindowCtx>, q: &Question) {
             return;
         }
         c.shell.confirm.replace(None);
-        let mut s = c.state.borrow_mut();
-        let effects = s.desk.settle_closing(response == CONFIRM);
-        s.apply(effects);
-        drop(s);
-        refresh(&c);
-        settle_now(&c);
+        commit(&c, |s| {
+            let effects = s.desk.settle_closing(response == CONFIRM);
+            s.apply(effects);
+        });
     });
     ctx.shell.confirm.replace(Some(dialog.clone()));
     dialog.present(Some(&ctx.window));

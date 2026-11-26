@@ -11,7 +11,7 @@ use trame::locale::Strings;
 use trame::ui::{PanelSide, SidebarMode};
 
 pub use header::command_label;
-pub use notices::Notices;
+pub use notices::{Notices, sentence};
 pub use wire::wire;
 
 use super::sidebar::Sidebar;

@@ -44,11 +44,7 @@ pub fn paste_into_terminal(
     redraw: impl Fn() + 'static,
 ) {
     if let Some(text) = read_arboard_terminal() {
-        let mut s = state.borrow_mut();
-        let effects = s.desk.paste(text);
-        s.apply(effects);
-        drop(s);
-        redraw();
+        paste_text(state, text, &redraw);
         return;
     }
     let Some(display) = display else { return };
@@ -57,11 +53,7 @@ pub fn paste_into_terminal(
         .clipboard()
         .read_text_async(None::<&gio::Cancellable>, move |res| {
             if let Ok(Some(text)) = res {
-                let mut s = target.borrow_mut();
-                let effects = s.desk.paste(text.into());
-                s.apply(effects);
-                drop(s);
-                redraw();
+                paste_text(&target, text.into(), &redraw);
             }
         });
 }
@@ -77,13 +69,18 @@ pub fn paste_primary(
         .primary_clipboard()
         .read_text_async(None::<&gio::Cancellable>, move |res| {
             if let Ok(Some(text)) = res {
-                let mut s = target.borrow_mut();
-                let effects = s.desk.paste(text.into());
-                s.apply(effects);
-                drop(s);
-                redraw();
+                paste_text(&target, text.into(), &redraw);
             }
         });
+}
+
+fn paste_text(state: &RefCell<WindowState>, text: String, redraw: &impl Fn()) {
+    {
+        let mut s = state.borrow_mut();
+        let effects = s.desk.paste(text);
+        s.apply(effects);
+    }
+    redraw();
 }
 
 fn read_arboard_terminal() -> Option<String> {

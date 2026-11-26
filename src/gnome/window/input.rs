@@ -30,7 +30,7 @@ fn attach_keys(ctx: &Rc<WindowCtx>) {
         if c.window.visible_dialog().is_some() {
             return glib::Propagation::Proceed;
         }
-        let exiting = c.fleet.upgrade().is_some_and(|f| f.borrow().exiting);
+        let exiting = c.exiting();
         let outcome = handle_capture_key(&mut c.state.borrow_mut(), exiting, &decoded);
         handle_outcome(&c, outcome)
     });

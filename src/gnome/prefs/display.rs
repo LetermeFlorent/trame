@@ -87,8 +87,7 @@ pub(super) fn read_language(p: &Preferences) -> u32 {
 }
 
 pub(super) fn write_language(p: &Preferences, index: u32) -> Preferences {
-    let chosen = LanguageChoice::ALL.get(index as usize).copied();
-    p.with(|n| n.language = chosen.unwrap_or(n.language))
+    p.with(|n| n.language = chosen(&LanguageChoice::ALL, index, n.language))
 }
 
 pub(super) fn read_side(p: &Preferences) -> u32 {
@@ -96,8 +95,11 @@ pub(super) fn read_side(p: &Preferences) -> u32 {
 }
 
 pub(super) fn write_side(p: &Preferences, index: u32) -> Preferences {
-    let chosen = PanelSide::ALL.get(index as usize).copied();
-    p.with(|n| n.panel_side = chosen.unwrap_or(n.panel_side))
+    p.with(|n| n.panel_side = chosen(&PanelSide::ALL, index, n.panel_side))
+}
+
+fn chosen<T: Copy>(all: &[T], index: u32, current: T) -> T {
+    all.get(index as usize).copied().unwrap_or(current)
 }
 
 fn position<T: PartialEq>(all: &[T], current: &T) -> u32 {

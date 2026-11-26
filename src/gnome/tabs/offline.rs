@@ -6,7 +6,7 @@ use trame::locale::Strings;
 use trame::session::SessionId;
 
 use crate::gnome::window::WindowCtx;
-use crate::gnome::window::timer::{refresh, settle_now};
+use crate::gnome::window::timer::commit;
 
 pub const TERM: &str = "term";
 const OFFLINE: &str = "offline";
@@ -55,12 +55,10 @@ fn button(ctx: &Weak<WindowCtx>, id: SessionId, label: &str, act: Act) -> gtk::B
         let Some(c) = ctx.upgrade() else {
             return;
         };
-        let mut s = c.state.borrow_mut();
-        let effects = act(&mut s.desk, id);
-        s.apply(effects);
-        drop(s);
-        refresh(&c);
-        settle_now(&c);
+        commit(&c, |s| {
+            let effects = act(&mut s.desk, id);
+            s.apply(effects);
+        });
     });
     button
 }

@@ -45,41 +45,44 @@ pub const PANE_ACTS: [(&str, Act); 3] = [
 ];
 
 pub fn install_window(ctx: &Rc<WindowCtx>) {
+    let number = Some(glib::VariantTy::UINT32);
     for (name, act) in INSTANCE_ACTS {
-        let action = gio::SimpleAction::new(name, Some(glib::VariantTy::UINT32));
-        let weak = Rc::downgrade(ctx);
-        action.connect_activate(move |_, value| {
-            let id = value.and_then(u32::from_variant).map(InstanceId);
-            if let (Some(c), Some(id)) = (weak.upgrade(), id) {
-                dispatch(&c, EditTarget::Instance(id), act);
+        add_action(ctx, name, number, move |c, id| {
+            if let Some(id) = id {
+                dispatch(c, EditTarget::Instance(InstanceId(id)), act);
             }
         });
-        ctx.window.add_action(&action);
     }
     for (name, act) in PANE_ACTS {
-        let action = gio::SimpleAction::new(name, Some(glib::VariantTy::UINT32));
-        let weak = Rc::downgrade(ctx);
-        action.connect_activate(move |_, value| {
-            let pane = value.and_then(u32::from_variant).map(PaneId);
-            if let (Some(c), Some(pane)) = (weak.upgrade(), pane) {
-                on_pane(&c, pane, act);
+        add_action(ctx, name, number, move |c, pane| {
+            if let Some(pane) = pane {
+                on_pane(c, PaneId(pane), act);
             }
         });
-        ctx.window.add_action(&action);
     }
     for (name, act) in TAB_ACTS {
-        let action = gio::SimpleAction::new(name, None);
-        let weak = Rc::downgrade(ctx);
-        action.connect_activate(move |_, _| {
-            let Some(c) = weak.upgrade() else {
-                return;
-            };
+        add_action(ctx, name, None, move |c, _| {
             if let Some(id) = c.menu_tab.get() {
-                dispatch(&c, EditTarget::Tab(id), act);
+                dispatch(c, EditTarget::Tab(id), act);
             }
         });
-        ctx.window.add_action(&action);
     }
+}
+
+fn add_action(
+    ctx: &Rc<WindowCtx>,
+    name: &str,
+    ty: Option<&glib::VariantTy>,
+    run: impl Fn(&Rc<WindowCtx>, Option<u32>) + 'static,
+) {
+    let action = gio::SimpleAction::new(name, ty);
+    let weak = Rc::downgrade(ctx);
+    action.connect_activate(move |_, value| {
+        if let Some(c) = weak.upgrade() {
+            run(&c, value.and_then(u32::from_variant));
+        }
+    });
+    ctx.window.add_action(&action);
 }
 
 fn on_pane(ctx: &Rc<WindowCtx>, pane: PaneId, act: Act) {
@@ -94,7 +97,7 @@ fn on_pane(ctx: &Rc<WindowCtx>, pane: PaneId, act: Act) {
 }
 
 fn dispatch(ctx: &Rc<WindowCtx>, target: EditTarget, act: Act) {
-    let exiting = ctx.fleet.upgrade().is_some_and(|f| f.borrow().exiting);
+    let exiting = ctx.exiting();
     let shown = run_on(&mut ctx.state.borrow_mut(), exiting, target, act);
     refresh(ctx);
     settle_now(ctx);

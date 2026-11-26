@@ -4,7 +4,7 @@ use adw::prelude::*;
 use trame::locale::Strings;
 use trame::ui::frame::SettingControl;
 
-use super::hosts::{OnHost, fill_saved, form_of, host_fields, row_of};
+use super::hosts::{OnHost, fill_saved, host_fields, store_fields};
 use super::rows::{RowSync, switch};
 use super::{group, page as preferences_page};
 
@@ -66,14 +66,7 @@ fn adder(rows: &Rc<RowSync>, fields: [adw::EntryRow; 4]) -> impl Fn(&adw::Button
         let Some(ctx) = rows.ctx.upgrade() else {
             return;
         };
-        let texts = fields.each_ref().map(|row| row.text());
-        let mut entry = form_of(texts.each_ref().map(|t| t.as_str()));
-        let stored = ctx.state.borrow_mut().store_host(&mut entry);
-        if stored.is_none() {
-            if let Some(row) = row_of(&fields, entry.form.focus()) {
-                row.add_css_class("error");
-                row.grab_focus();
-            }
+        if store_fields(&ctx, &fields).is_none() {
             return;
         }
         fields.iter().for_each(|row| row.set_text(""));

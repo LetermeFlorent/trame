@@ -7,6 +7,7 @@ use trame::locale::Strings;
 use trame::preferences::{FormField, SshHost};
 
 use super::icon_button;
+use crate::gnome::window::WindowCtx;
 
 pub type OnHost = Rc<dyn Fn(SshHost)>;
 
@@ -67,7 +68,20 @@ pub fn form_of(texts: [&str; 4]) -> HostForm {
     entry
 }
 
-pub fn row_of(rows: &[adw::EntryRow; 4], field: FormField) -> Option<&adw::EntryRow> {
+fn row_of(rows: &[adw::EntryRow; 4], field: FormField) -> Option<&adw::EntryRow> {
     let index = FormField::ALL.iter().position(|f| *f == field)?;
     rows.get(index)
+}
+
+pub fn store_fields(ctx: &WindowCtx, fields: &[adw::EntryRow; 4]) -> Option<SshHost> {
+    let texts = fields.each_ref().map(|row| row.text());
+    let mut entry = form_of(texts.each_ref().map(|t| t.as_str()));
+    let stored = ctx.state.borrow_mut().store_host(&mut entry);
+    if stored.is_none()
+        && let Some(row) = row_of(fields, entry.form.focus())
+    {
+        row.add_css_class("error");
+        row.grab_focus();
+    }
+    stored
 }

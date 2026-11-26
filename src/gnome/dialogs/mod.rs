@@ -14,9 +14,9 @@ use gtk::gdk;
 use trame::theme::{Swatch, Theme};
 use trame::ui::frame::{EditTarget, MenuEntry};
 
-use crate::gnome::state::WindowState;
+use crate::gnome::shell::sentence;
 use crate::gnome::window::WindowCtx;
-use crate::gnome::window::timer::{refresh, settle_now};
+use crate::gnome::window::timer::commit;
 
 pub use files::choose_folder;
 
@@ -39,12 +39,6 @@ pub fn open(ctx: &Rc<WindowCtx>, target: EditTarget, entry: MenuEntry) {
         (MenuEntry::Ssh, _) => ssh::open(ctx, target),
         _ => {}
     }
-}
-
-fn commit(ctx: &Rc<WindowCtx>, change: impl FnOnce(&mut WindowState)) {
-    change(&mut ctx.state.borrow_mut());
-    refresh(ctx);
-    settle_now(ctx);
 }
 
 fn sheet(title: &str, page: &adw::PreferencesPage) -> adw::Dialog {
@@ -79,9 +73,7 @@ fn then_close(
 }
 
 pub fn heading(text: &str) -> String {
-    let lower = text.to_lowercase();
-    let first = lower.chars().next().map_or(0, char::len_utf8);
-    lower[..first].to_uppercase() + &lower[first..]
+    sentence(&text.to_lowercase())
 }
 
 fn grid() -> gtk::FlowBox {

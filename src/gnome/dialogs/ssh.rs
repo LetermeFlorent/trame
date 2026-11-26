@@ -7,9 +7,8 @@ use trame::ui::frame::EditTarget;
 
 use super::{commit, sheet};
 use crate::gnome::prefs::group;
-use crate::gnome::prefs::hosts::{OnHost, fill_saved, form_of, host_fields, row_of};
+use crate::gnome::prefs::hosts::{OnHost, fill_saved, host_fields, store_fields};
 use crate::gnome::window::WindowCtx;
-use crate::gnome::window::timer::{refresh, settle_now};
 
 struct SshDialog {
     ctx: Weak<WindowCtx>,
@@ -94,9 +93,7 @@ fn forget_host(saved: &Rc<SshDialog>, host: SshHost) {
     let Some(ctx) = saved.ctx.upgrade() else {
         return;
     };
-    ctx.state.borrow_mut().forget(host);
-    refresh(&ctx);
-    settle_now(&ctx);
+    commit(&ctx, |s| s.forget(host));
     fill(saved);
 }
 
@@ -109,17 +106,8 @@ fn submitter(saved: &Rc<SshDialog>, rows: [adw::EntryRow; 4]) -> impl Fn() + 'st
         let Some(ctx) = saved.ctx.upgrade() else {
             return;
         };
-        let texts = rows.each_ref().map(|row| row.text());
-        let mut entry = form_of(texts.each_ref().map(|t| t.as_str()));
-        let stored = ctx.state.borrow_mut().store_host(&mut entry);
-        match stored {
-            Some(host) => connect_to(&saved, host),
-            None => {
-                if let Some(row) = row_of(&rows, entry.form.focus()) {
-                    row.add_css_class("error");
-                    row.grab_focus();
-                }
-            }
+        if let Some(host) = store_fields(&ctx, &rows) {
+            connect_to(&saved, host);
         }
     }
 }

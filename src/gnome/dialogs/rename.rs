@@ -6,10 +6,10 @@ use trame::desk::Edit;
 use trame::ui::frame::EditTarget;
 
 use super::commit;
+use super::confirm::CANCEL;
 use crate::gnome::window::WindowCtx;
 
 const APPLY: &str = "apply";
-const CANCEL: &str = "cancel";
 
 pub fn open(ctx: &Rc<WindowCtx>, target: EditTarget) {
     let (strings, original) = {

@@ -12,6 +12,7 @@ use super::timer::refresh;
 use crate::gnome::input::clipboard::{paste_primary, sync_primary};
 use crate::gnome::picture::PictureOverlay;
 use crate::gnome::state::WindowState;
+use crate::gnome::view::live::type_into;
 use crate::gnome::view::{BoundSession, TermView};
 
 pub fn configure_pane(
@@ -53,8 +54,7 @@ fn build_bound(
             if let Some(c) = c_write.upgrade()
                 && let Some(sess) = c.state.borrow().desk.sessions.get(id)
             {
-                sess.terminal().screen_mut().reset_display();
-                sess.write(bytes);
+                type_into(sess, bytes);
             }
         }),
         focus: Box::new(move || focus_pane_session(&c_focus, id)),

@@ -108,8 +108,12 @@ pub fn write(view: &TermView, bytes: Vec<u8>) {
         return;
     }
     if let Some(session) = imp.session.borrow().as_ref() {
-        session.terminal().screen_mut().reset_display();
-        session.write(bytes);
+        type_into(session, bytes);
         view.queue_draw();
     }
+}
+
+pub fn type_into(session: &Session, bytes: Vec<u8>) {
+    session.terminal().screen_mut().reset_display();
+    session.write(bytes);
 }

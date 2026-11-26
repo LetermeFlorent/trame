@@ -48,9 +48,7 @@ impl RowSync {
             s.set_preferences(wanted);
             !ptr::eq(before, s.desk.strings)
         };
-        refresh(&ctx);
-        settle_now(&ctx);
-        bind_accels(&ctx);
+        push(&ctx);
         match (relabeled, self.dialog.upgrade()) {
             (true, Some(dialog)) => super::reopen(&ctx, &dialog),
             _ => self.sync(),
@@ -58,9 +56,7 @@ impl RowSync {
     }
 
     pub fn settle(&self, ctx: &Rc<WindowCtx>) {
-        refresh(ctx);
-        settle_now(ctx);
-        bind_accels(ctx);
+        push(ctx);
         self.sync();
     }
 
@@ -77,6 +73,12 @@ impl RowSync {
     pub fn clear(&self) {
         self.updates.borrow_mut().clear();
     }
+}
+
+fn push(ctx: &Rc<WindowCtx>) {
+    refresh(ctx);
+    settle_now(ctx);
+    bind_accels(ctx);
 }
 
 pub fn switch(
