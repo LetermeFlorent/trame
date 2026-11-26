@@ -1,8 +1,28 @@
 use gtk::gdk;
+use gtk::prelude::ToValue;
+use trame::input::{Combo, Trigger};
 use winit::keyboard::{KeyCode, NamedKey, NativeKeyCode, PhysicalKey};
 
 const FIRST_EVDEV_DIGIT: u32 = 10;
 const LAST_EVDEV_DIGIT: u32 = 19;
+const UNICODE_KEYVAL: u32 = 0x0100_0000;
+const NUMPAD: [(gdk::Key, KeyCode); 15] = [
+    (gdk::Key::KP_0, KeyCode::Numpad0),
+    (gdk::Key::KP_1, KeyCode::Numpad1),
+    (gdk::Key::KP_2, KeyCode::Numpad2),
+    (gdk::Key::KP_3, KeyCode::Numpad3),
+    (gdk::Key::KP_4, KeyCode::Numpad4),
+    (gdk::Key::KP_5, KeyCode::Numpad5),
+    (gdk::Key::KP_6, KeyCode::Numpad6),
+    (gdk::Key::KP_7, KeyCode::Numpad7),
+    (gdk::Key::KP_8, KeyCode::Numpad8),
+    (gdk::Key::KP_9, KeyCode::Numpad9),
+    (gdk::Key::KP_Add, KeyCode::NumpadAdd),
+    (gdk::Key::KP_Subtract, KeyCode::NumpadSubtract),
+    (gdk::Key::KP_Multiply, KeyCode::NumpadMultiply),
+    (gdk::Key::KP_Divide, KeyCode::NumpadDivide),
+    (gdk::Key::KP_Decimal, KeyCode::NumpadDecimal),
+];
 
 pub fn named_key(keyval: gdk::Key) -> Option<NamedKey> {
     Some(match keyval {
@@ -69,25 +89,47 @@ pub fn physical_of(keyval: gdk::Key, keycode: u32) -> PhysicalKey {
     if (FIRST_EVDEV_DIGIT..=LAST_EVDEV_DIGIT).contains(&keycode) {
         return PhysicalKey::Code(DIGITS[(keycode - FIRST_EVDEV_DIGIT) as usize]);
     }
-    const NUMPAD: [(gdk::Key, KeyCode); 15] = [
-        (gdk::Key::KP_0, KeyCode::Numpad0),
-        (gdk::Key::KP_1, KeyCode::Numpad1),
-        (gdk::Key::KP_2, KeyCode::Numpad2),
-        (gdk::Key::KP_3, KeyCode::Numpad3),
-        (gdk::Key::KP_4, KeyCode::Numpad4),
-        (gdk::Key::KP_5, KeyCode::Numpad5),
-        (gdk::Key::KP_6, KeyCode::Numpad6),
-        (gdk::Key::KP_7, KeyCode::Numpad7),
-        (gdk::Key::KP_8, KeyCode::Numpad8),
-        (gdk::Key::KP_9, KeyCode::Numpad9),
-        (gdk::Key::KP_Add, KeyCode::NumpadAdd),
-        (gdk::Key::KP_Subtract, KeyCode::NumpadSubtract),
-        (gdk::Key::KP_Multiply, KeyCode::NumpadMultiply),
-        (gdk::Key::KP_Divide, KeyCode::NumpadDivide),
-        (gdk::Key::KP_Decimal, KeyCode::NumpadDecimal),
-    ];
     NUMPAD.iter().find(|(k, _)| *k == keyval).map_or(
         PhysicalKey::Unidentified(NativeKeyCode::Unidentified),
         |(_, c)| PhysicalKey::Code(*c),
     )
+}
+
+pub fn accel_of(combo: &Combo) -> Option<(gdk::Key, gdk::ModifierType)> {
+    let key = match combo.trigger {
+        Trigger::Char(single) => keyval(single)?,
+        Trigger::Digit(digit) => keyval(char::from_digit(u32::from(digit), 10)?)?,
+        Trigger::Numpad(code) => NUMPAD.iter().find(|(_, c)| *c == code)?.0,
+        Trigger::Named(_) => gdk::Key::from_name(gdk_name(&combo.trigger.text()))?,
+    };
+    let bits = [
+        gdk::ModifierType::CONTROL_MASK,
+        gdk::ModifierType::SHIFT_MASK,
+        gdk::ModifierType::ALT_MASK,
+        gdk::ModifierType::SUPER_MASK,
+    ];
+    let mods = bits
+        .into_iter()
+        .zip(combo.chord.flags())
+        .filter(|(_, on)| *on)
+        .fold(gdk::ModifierType::empty(), |all, (bit, _)| all | bit);
+    Some((key, mods))
+}
+
+fn keyval(single: char) -> Option<gdk::Key> {
+    let code = u32::from(single);
+    let latin = matches!(code, 0x20..=0x7e | 0xa0..=0xff);
+    let raw = if latin { code } else { UNICODE_KEYVAL | code };
+    raw.to_value().get().ok()
+}
+
+fn gdk_name(text: &str) -> &str {
+    match text {
+        "Enter" => "Return",
+        "Space" => "space",
+        "Backspace" => "BackSpace",
+        "PageUp" => "Page_Up",
+        "PageDown" => "Page_Down",
+        other => other,
+    }
 }

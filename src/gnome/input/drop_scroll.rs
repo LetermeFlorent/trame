@@ -1,6 +1,5 @@
 use std::path::Path;
 
-use trame::geometry::Point;
 use trame::ui::Hit;
 use trame::workspace::PaneId;
 
@@ -30,13 +29,12 @@ pub fn dropped_text<'a>(paths: impl IntoIterator<Item = &'a Path>) -> String {
         .collect()
 }
 
-pub fn apply_file_drop(state: &mut WindowState, point: Option<Point>, paths: &[&Path]) -> bool {
+pub fn apply_file_drop(state: &mut WindowState, pane: Option<PaneId>, paths: &[&Path]) -> bool {
     let text = dropped_text(paths.iter().copied());
     if text.is_empty() {
         return false;
     }
-    let hit = point.and_then(|p| state.frame.hit(p, false));
-    match drop_target(hit, state.modal_open()) {
+    match drop_target(pane.map(Hit::Terminal), state.modal_open()) {
         DropOutcome::Ignored => return false,
         DropOutcome::Pane(pane) => state.desk.focus_pane(pane),
         DropOutcome::Focused => {}

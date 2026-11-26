@@ -16,6 +16,7 @@ pub struct BoundSession {
     pub cwd: Option<PathBuf>,
     pub writer: Box<dyn Fn(Vec<u8>)>,
     pub focus: Box<dyn Fn()>,
+    pub resized: Box<dyn Fn(usize, usize)>,
 }
 
 pub fn bind(view: &TermView, bound: BoundSession) {
@@ -44,9 +45,6 @@ pub fn with_terminal<R>(
 }
 
 pub fn fit(view: &TermView, width: i32, height: i32) {
-    if view.imp().bound.borrow().is_some() {
-        return;
-    }
     let Metrics {
         width: cw,
         height: ch,
@@ -60,6 +58,9 @@ pub fn fit(view: &TermView, width: i32, height: i32) {
         return;
     }
     let imp = view.imp();
+    if let Some(bound) = imp.bound.borrow().as_ref() {
+        return (bound.resized)(rows, cols);
+    }
     let mut session = imp.session.borrow_mut();
     match session.as_mut() {
         Some(session) => session.resize(rows, cols),

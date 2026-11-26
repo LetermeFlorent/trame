@@ -1,12 +1,11 @@
 mod actions;
-mod input;
+pub mod input;
 mod layers;
-mod picker;
 mod pointer;
 mod setup;
-mod timer;
+pub(super) mod timer;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
 use adw::prelude::*;
@@ -15,13 +14,14 @@ use trame::host::key::WindowKey;
 use trame::host::persist::{self, Slot};
 use trame::host::update::UpdateStatus;
 use trame::preferences::Preferences;
+use trame::session::SessionId;
 use trame::workspace::WindowSnapshot;
 
-use super::canvas::{LayerCanvas, ScenePainter};
 use super::fleet::{Fleet, OpenSpec, WindowHandle};
 use super::notify::GnomeNotices;
 use super::panes::PaneViews;
 use super::picture::PictureOverlay;
+use super::shell::Shell;
 use super::state::WindowState;
 
 const APP_TITLE: &str = "trame";
@@ -38,12 +38,11 @@ pub struct WindowCtx {
     pub state: Rc<RefCell<WindowState>>,
     pub panes: RefCell<PaneViews>,
     pub picture: PictureOverlay,
+    pub shell: Shell,
     pub notices: RefCell<GnomeNotices>,
-    pub chrome: LayerCanvas,
-    pub overlay: LayerCanvas,
-    pub chrome_painter: RefCell<ScenePainter>,
-    pub overlay_painter: RefCell<ScenePainter>,
+    pub stack: gtk::Overlay,
     pub timer: RefCell<Option<gtk::glib::SourceId>>,
+    pub menu_tab: Cell<Option<SessionId>>,
 }
 
 pub struct BuildRequest<'a> {
@@ -127,7 +126,6 @@ fn build_gtk_window(
         .title(APP_TITLE)
         .default_width(w)
         .default_height(h)
-        .decorated(false)
         .maximized(max)
         .build();
     window.set_size_request(MIN_WIDTH, MIN_HEIGHT);

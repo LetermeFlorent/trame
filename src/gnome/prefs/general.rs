@@ -1,0 +1,148 @@
+use std::rc::Rc;
+
+use adw::prelude::*;
+use gtk::glib;
+use trame::desk::FolderTarget;
+use trame::files::{home_dir, short_path};
+use trame::locale::Strings;
+use trame::preferences::{
+    MAX_HISTORY_LINES, MAX_INSTANCE_TABS, MIN_HISTORY_LINES, MIN_INSTANCE_TABS, Preferences, Recall,
+};
+use trame::ui::frame::SettingControl;
+
+use super::rows::{Flag, Rows, spin, switch};
+use super::{group, icon_button, page};
+use crate::gnome::dialogs::choose_folder;
+
+const TABS: (f64, f64, f64) = (MIN_INSTANCE_TABS as f64, MAX_INSTANCE_TABS as f64, 1.0);
+const LINES: (f64, f64, f64) = (MIN_HISTORY_LINES as f64, MAX_HISTORY_LINES as f64, 100.0);
+
+pub fn general(rows: &Rc<Rows>, strings: &Strings) -> adw::PreferencesPage {
+    let launch = Recall::ALL.map(|recall| {
+        let label = match recall {
+            Recall::Instances => strings.remember_instances,
+            Recall::Tabs => strings.remember_tabs,
+            Recall::Text => strings.restore_text,
+        };
+        let read = move |p: &Preferences| [p.recalls(recall), p.can_recall(recall)];
+        switch(rows, label, SettingControl::Recall(recall), read).upcast()
+    });
+    let folders = [folder_row(rows, strings).upcast()];
+    let groups = [
+        group(Some(strings.at_launch), &launch),
+        group(Some(strings.folders), &folders),
+    ];
+    page(
+        "general",
+        (strings.general, "preferences-system-symbolic"),
+        &groups,
+    )
+}
+
+pub fn terminals(rows: &Rc<Rows>, strings: &Strings) -> adw::PreferencesPage {
+    let launch = [
+        command_row(rows, strings.startup_command).upcast(),
+        spin(rows, strings.instance_tabs, TABS, (read_tabs, write_tabs)).upcast(),
+        spin(
+            rows,
+            strings.history_lines,
+            LINES,
+            (read_lines, write_lines),
+        )
+        .upcast(),
+    ];
+    let questions: [Flag; 3] = [
+        (strings.confirm_close, SettingControl::ConfirmClose, |p| {
+            [p.confirm_close, true]
+        }),
+        (strings.confirm_paste, SettingControl::ConfirmPaste, |p| {
+            [p.confirm_paste, true]
+        }),
+        (strings.detect_links, SettingControl::DetectLinks, |p| {
+            [p.detect_links, true]
+        }),
+    ];
+    let questions =
+        questions.map(|(label, control, read)| switch(rows, label, control, read).upcast());
+    let groups = [group(None, &launch), group(None, &questions)];
+    page(
+        "terminals",
+        (strings.terminals, "utilities-terminal-symbolic"),
+        &groups,
+    )
+}
+
+fn read_tabs(p: &Preferences) -> f64 {
+    f64::from(p.instance_tabs)
+}
+
+fn write_tabs(p: &Preferences, value: f64) -> Preferences {
+    p.with(|n| n.instance_tabs = value as u8)
+}
+
+fn read_lines(p: &Preferences) -> f64 {
+    p.history_lines as f64
+}
+
+fn write_lines(p: &Preferences, value: f64) -> Preferences {
+    p.with(|n| n.history_lines = value as usize)
+}
+
+fn command_row(rows: &Rc<Rows>, title: &str) -> adw::EntryRow {
+    let row = adw::EntryRow::builder()
+        .title(title)
+        .show_apply_button(true)
+        .build();
+    let writer = Rc::clone(rows);
+    row.connect_apply(move |row| {
+        let text = row.text();
+        writer.write(|p| p.with_startup_command(&text));
+    });
+    let shown = row.clone();
+    rows.keep(move |p| {
+        let command = p.startup_command.as_deref().unwrap_or_default();
+        if shown.text() != command {
+            shown.set_text(command);
+        }
+    });
+    row
+}
+
+fn folder_row(rows: &Rc<Rows>, strings: &Strings) -> adw::ActionRow {
+    let row = adw::ActionRow::builder()
+        .title(strings.default_folder)
+        .use_markup(false)
+        .build();
+    let choose = icon_button("folder-open-symbolic", strings.choose);
+    let clear = icon_button("edit-clear-symbolic", strings.remove);
+    row.add_suffix(&choose);
+    row.add_suffix(&clear);
+    let picker = Rc::clone(rows);
+    choose.connect_clicked(move |_| pick_folder(&picker));
+    let writer = Rc::clone(rows);
+    clear.connect_clicked(move |_| writer.write(|p| p.with(|n| n.default_folder = None)));
+    let (shown, cleared) = (row.clone(), clear.clone());
+    rows.keep(move |p| {
+        let folder = p.default_folder.as_deref();
+        let short = folder.map(|f| short_path(f, home_dir().as_deref()));
+        shown.set_subtitle(&short.unwrap_or_default());
+        cleared.set_sensitive(folder.is_some());
+    });
+    row
+}
+
+fn pick_folder(rows: &Rc<Rows>) {
+    let Some(ctx) = rows.ctx.upgrade() else {
+        return;
+    };
+    let start = ctx.state.borrow().desk.preferences.default_folder.clone();
+    let later = Rc::downgrade(rows);
+    choose_folder(&ctx, start, move |s, path| {
+        s.folder_picked(FolderTarget::Default, path);
+        glib::idle_add_local_once(move || {
+            if let Some(rows) = later.upgrade() {
+                rows.sync();
+            }
+        });
+    });
+}

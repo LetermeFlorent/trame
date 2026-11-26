@@ -27,8 +27,7 @@ impl GnomeNotices {
         let Some((label, clip, attention)) = take_outputs(state, id) else {
             return;
         };
-        let active_focused =
-            state.view.window_focused && state.desk.workspace.active_tab() == Some(id);
+        let active_focused = state.focused && state.desk.workspace.active_tab() == Some(id);
         if let Some(text) =
             clip.filter(|_| active_focused && state.desk.preferences.program_clipboard)
         {
@@ -47,8 +46,7 @@ impl GnomeNotices {
         app: Option<&adw::Application>,
     ) {
         let (label, message) = info;
-        let visible =
-            state.view.window_focused && state.frame.panes.iter().any(|p| p.active == Some(id));
+        let visible = state.focused && state.frame.panes.iter().any(|p| p.active == Some(id));
         if visible || !state.desk.preferences.notify_waiting {
             return;
         }

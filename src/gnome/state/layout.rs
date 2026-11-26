@@ -5,28 +5,22 @@ use trame::preferences::Preferences;
 use trame::session::SessionId;
 use trame::text::DEFAULT_LINE_HEIGHT;
 use trame::theme::{Appearance, Emblem, Theme};
-use trame::ui::{FrameInput, FrameLayout};
+use trame::ui::{FrameInput, FrameLayout, SidebarMode};
 use trame::workspace::Instance;
 
-use super::{WindowAction, WindowState};
+use super::WindowState;
 
 impl WindowState {
     pub fn relayout(&mut self) {
-        if self.window_size.0 < 1.0 || self.window_size.1 < 1.0 {
+        if self.frame_size.0 < 1.0 || self.frame_size.1 < 1.0 {
             return;
         }
         self.prepare_relayout();
         self.compute_frame();
         self.mark_sessions();
-        self.frame.blocked = self.loading;
-        self.place_editor();
-        self.place_menu();
-        self.place_settings();
-        self.place_message();
         let grids = self.grids();
         self.desk.resize_shells(&grids);
         self.sync_rest();
-        self.refresh_hover();
     }
 
     fn prepare_relayout(&mut self) {
@@ -46,6 +40,7 @@ impl WindowState {
     }
 
     fn compute_frame(&mut self) {
+        let mode = std::mem::replace(&mut self.desk.workspace.sidebar, SidebarMode::Hidden);
         let folder = self.desk.active_folder();
         let update = self
             .desk
@@ -65,8 +60,8 @@ impl WindowState {
         };
         let input = FrameInput {
             workspace: ws,
-            width: self.window_size.0,
-            height: self.window_size.1,
+            width: self.frame_size.0,
+            height: self.frame_size.1,
             metrics: self.metrics,
             maximized: self.maximized,
             fullscreen: self.fullscreen,
@@ -78,6 +73,7 @@ impl WindowState {
             strings: self.desk.strings,
         };
         self.frame = FrameLayout::compute_with(&mut self.text, &input, &mut self.motion);
+        self.desk.workspace.sidebar = mode;
         self.motion.finish_layout();
     }
 
@@ -89,12 +85,12 @@ impl WindowState {
 
     fn apply_one(&mut self, effect: Effect) {
         match effect {
-            Effect::Redraw => self.dirty = true,
+            Effect::Redraw | Effect::HostsChanged => {}
             Effect::Relayout => self.relayout(),
             Effect::Changed => self.changed(),
             Effect::Rescale => self.apply_scale(),
             Effect::Animate => self.motion.animate_next(),
-            Effect::Raise => self.pending_action = Some(WindowAction::Raise),
+            Effect::Raise => self.raise = true,
             Effect::StartQueued => {
                 let g = self.grids();
                 self.desk.start_queued(&g);
@@ -105,13 +101,7 @@ impl WindowState {
                     self.relayout();
                 }
             }
-            Effect::Typed(id) => {
-                if self.motion.scroll_offset(id) != 0.0 {
-                    self.dirty = true;
-                }
-                self.motion.stop_scroll(id);
-            }
-            Effect::HostsChanged => self.reload_hosts(),
+            Effect::Typed(id) => self.motion.stop_scroll(id),
         }
     }
 
@@ -133,7 +123,6 @@ impl WindowState {
             self.desk
                 .sessions
                 .set_colors(self.desk.theme.reported_colors());
-            self.dirty = true;
         }
     }
 }

@@ -1,55 +1,21 @@
 use std::collections::HashSet;
 
 use trame::desk::{Desk, Grids};
-use trame::geometry::Point;
 use trame::host::power::Shown;
 use trame::input::Keymap;
 use trame::session::SessionId;
 use trame::text::TextSystem;
 use trame::ui::{FrameInput, FrameLayout, Motion, UiMetrics};
 
-use super::{WindowAction, WindowState};
+use super::WindowState;
 
 impl WindowState {
     pub fn changed(&mut self) {
         self.relayout();
-        self.dirty = true;
-    }
-
-    pub fn act(&mut self, action: WindowAction) {
-        self.pending_action = Some(action);
-    }
-
-    pub fn drop_press(&mut self) {
-        self.pressed_hit = None;
-        self.view.pressed = None;
     }
 
     pub fn modal_open(&self) -> bool {
-        self.frame.blocked
-            || self.picture_open
-            || self.desk.closing.is_some()
-            || self.menu.is_some()
-            || self.editing.is_some()
-            || self.settings.is_some()
-            || self.setting_field.is_some()
-    }
-
-    pub fn overlay_picks(&self, point: Point) -> bool {
-        if self.frame.blocked
-            || self.desk.closing.is_some()
-            || self.menu.is_some()
-            || self.editing.is_some()
-            || self.settings.is_some()
-            || self.drag.is_some()
-        {
-            return true;
-        }
-        self.frame
-            .panes
-            .iter()
-            .filter_map(|p| p.offline.as_ref().map(|c| (p.body, c)))
-            .any(|(body, _)| body.contains(point))
+        self.picture_open || self.desk.closing.is_some()
     }
 
     pub fn keymap(&mut self) -> &Keymap {
@@ -79,7 +45,9 @@ impl WindowState {
         for pane in &self.frame.panes {
             let rows = (pane.grid_area.height / ch).floor().max(1.0) as usize;
             let cols = (pane.grid_area.width / cw).floor().max(1.0) as usize;
-            grids.add_pane(&pane.tabs, pane.active, (rows, cols));
+            let measured = pane.active.and_then(|id| self.view_grids.get(&id));
+            let size = measured.copied().unwrap_or((rows, cols));
+            grids.add_pane(&pane.tabs, pane.active, size);
         }
         grids
     }
@@ -88,8 +56,6 @@ impl WindowState {
         let sessions = &self.desk.sessions;
         self.frame
             .mark_working(&self.desk.workspace, |id| sessions.working(id));
-        self.frame
-            .mark_offline(&mut self.text, self.desk.strings, |id| sessions.offline(id));
     }
 
     pub fn sync_rest(&mut self) {

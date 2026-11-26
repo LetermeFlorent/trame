@@ -4,7 +4,7 @@ use gtk::gdk;
 use trame::desk::{Closing, Desk, DeskSetup, Grids, Placement};
 use trame::display::Platform;
 use trame::host::persist::Slot;
-use trame::input::{Command, Keymap, Overrides, Pressed, asks_before_pasting, pressed};
+use trame::input::{ACTIONS, Command, Keymap, Overrides, Pressed, asks_before_pasting, pressed};
 use trame::preferences::Preferences;
 use trame::term::{Modes, SelectionKind, Terminal};
 use trame::theme::Appearance;
@@ -12,6 +12,7 @@ use trame::ui::Hit;
 use trame::workspace::PaneId;
 use winit::keyboard::ModifiersState;
 
+use super::accel_of;
 use super::drop_scroll::{DropOutcome, drop_target};
 use super::keys::{DecodedKey, takes_key};
 
@@ -66,4 +67,18 @@ fn drop_and_paste_honor_modals_and_confirm_paste() {
     desk.start_queued(&Grids::default());
     let _ = desk.paste("first\nsecond\n".into());
     assert!(matches!(desk.closing, Some(Closing::Paste(_))));
+}
+
+#[test]
+fn keymap_combos_become_gdk_accels() {
+    let keymap = Keymap::new(Platform::Linux, &Overrides::default());
+    let ctrl_shift = gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::SHIFT_MASK;
+    assert_eq!(
+        accel_of(&keymap.keys(0)[0]),
+        Some((gdk::Key::t, ctrl_shift))
+    );
+    let page_up = (gdk::Key::Page_Up, gdk::ModifierType::SHIFT_MASK);
+    assert_eq!(accel_of(&keymap.keys(19)[0]), Some(page_up));
+    let all = (0..ACTIONS.len()).flat_map(|action| keymap.keys(action));
+    assert!(all.into_iter().all(|combo| accel_of(&combo).is_some()));
 }

@@ -1,11 +1,16 @@
-mod canvas;
+mod actions;
+mod dialogs;
 mod events;
 mod fleet;
 mod input;
 mod notify;
 mod panes;
 mod picture;
+mod prefs;
+mod shell;
+mod sidebar;
 mod state;
+mod tabs;
 mod view;
 mod window;
 mod worker;
@@ -59,6 +64,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let builder_weak = Rc::downgrade(&fleet_cell);
     *weak_slot.borrow_mut() = builder_weak.clone();
     wire_background(&app, &fleet_cell, &builder_weak);
+    actions::install_app(&app, &builder_weak);
     let hold = Rc::clone(&fleet_cell);
     app.connect_activate(move |a| {
         if hold.borrow().windows.is_empty() {

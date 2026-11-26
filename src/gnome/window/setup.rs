@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
 use adw::prelude::*;
@@ -11,12 +11,12 @@ use trame::theme::Appearance;
 use trame::workspace::WindowSnapshot;
 
 use super::{WindowCtx, layers, timer};
-use crate::gnome::canvas::{LayerCanvas, ScenePainter};
 use crate::gnome::events::unbounded_listen;
 use crate::gnome::fleet::{Fleet, OpenSpec};
 use crate::gnome::notify::GnomeNotices;
 use crate::gnome::panes::PaneViews;
 use crate::gnome::picture::PictureOverlay;
+use crate::gnome::shell::{self, Shell};
 use crate::gnome::state::WindowState;
 
 pub(super) struct CtxParts<'a> {
@@ -82,14 +82,11 @@ fn open_normal(
 pub(super) fn assemble_ctx(parts: CtxParts<'_>) -> Rc<WindowCtx> {
     let panes = RefCell::new(PaneViews::new());
     let picture = PictureOverlay::shared(&parts.state.borrow().desk.theme);
-    let chrome = LayerCanvas::new();
-    let overlay = LayerCanvas::new();
     let stack = gtk::Overlay::new();
-    stack.set_child(Some(&chrome));
-    stack.add_overlay(panes.borrow().widget());
-    stack.add_overlay(&overlay);
+    stack.set_overflow(gtk::Overflow::Hidden);
+    stack.set_child(Some(panes.borrow().widget()));
     stack.add_overlay(picture.widget());
-    parts.window.set_content(Some(&stack));
+    let shell = Shell::new(&parts.window, &stack, parts.state.borrow().desk.strings);
     let ctx = Rc::new(WindowCtx {
         key: parts.key,
         app: parts.app.clone(),
@@ -98,15 +95,18 @@ pub(super) fn assemble_ctx(parts: CtxParts<'_>) -> Rc<WindowCtx> {
         state: parts.state,
         panes,
         picture,
+        shell,
         notices: RefCell::new(GnomeNotices::default()),
-        chrome,
-        overlay,
-        chrome_painter: RefCell::new(ScenePainter::default()),
-        overlay_painter: RefCell::new(ScenePainter::default()),
+        stack,
         timer: RefCell::new(None),
+        menu_tab: Cell::new(None),
     });
     *parts.session_slot.borrow_mut() = Rc::downgrade(&ctx);
-    layers::wire_canvases(&ctx);
+    layers::wire_picture(&ctx);
+    shell::wire(&ctx);
+    crate::gnome::actions::install_window(&ctx);
+    crate::gnome::prefs::install(&ctx);
+    crate::gnome::actions::install_commands(&ctx);
     ctx
 }
 

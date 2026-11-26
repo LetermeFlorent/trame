@@ -27,18 +27,14 @@ pub struct PictureOverlay {
 
 impl PictureOverlay {
     pub fn shared(theme: &Theme) -> Self {
-        let ink = Rc::new(Cell::new(theme.text));
-        let close_glyph = style::close_icon(Rc::clone(&ink));
         let (root, picture) = widgets::build_scrim();
-        let (actions, open_button, close_button) = widgets::build_buttons(&close_glyph);
+        let (actions, open_button, close_button) = widgets::build_buttons();
         root.add_overlay(&actions);
         let overlay = Self {
             inner: Rc::new(Inner {
                 root,
                 picture,
                 open_button,
-                close_glyph,
-                ink,
                 provider: style::install_provider(),
                 active_job: Cell::new(None),
                 next_job: Cell::new(0),
@@ -138,10 +134,8 @@ impl PictureOverlay {
     }
 
     pub fn apply_theme(&self, theme: &Theme) {
-        self.inner.ink.set(theme.text);
         self.inner
             .provider
             .load_from_string(&style::overlay_css(theme));
-        self.inner.close_glyph.queue_draw();
     }
 }

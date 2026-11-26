@@ -38,6 +38,7 @@ pub const ENGLISH: Strings = Strings {
     pick_folder: "Choose a folder",
     ssh_connection: "SSH connection",
     new_tab: "New tab",
+    new_ssh_connection: "New SSH connection",
     servers: "SERVERS",
     new_connection: "NEW CONNECTION",
     connections: "SSH CONNECTIONS",
@@ -50,6 +51,7 @@ pub const ENGLISH: Strings = Strings {
     connect: "Connect",
     waiting_connection: "Waiting for the connection",
     disconnect: "Disconnect",
+    reconnect: "Reconnect",
     general: "General",
     connections_tab: "Connections",
     change_connection: "EDIT CONNECTION",
@@ -99,5 +101,7 @@ pub const ENGLISH: Strings = Strings {
     unsaved_session: "unsaved session",
     update_failed: "update failed",
     shell_exited_at_once: "The shell stopped as soon as it started. Close the tab to try again.",
+    new_window: "New window",
+    about: "About trame",
     keys: &ENGLISH_KEYS,
 };

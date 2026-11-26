@@ -1,9 +1,7 @@
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
-use std::rc::Rc;
 
 use gtk::glib;
-use trame::theme::Rgba;
 
 use crate::gnome::view::TermView;
 
@@ -13,8 +11,6 @@ pub(super) struct Inner {
     pub root: gtk::Overlay,
     pub picture: gtk::Picture,
     pub open_button: gtk::Button,
-    pub close_glyph: gtk::DrawingArea,
-    pub ink: Rc<Cell<Rgba>>,
     pub provider: gtk::CssProvider,
     pub active_job: Cell<Option<u64>>,
     pub next_job: Cell<u64>,

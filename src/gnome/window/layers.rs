@@ -2,35 +2,12 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::glib;
-use trame::geometry::Point;
 use trame::theme::Appearance;
-use trame::ui::chrome::{ChromeInput, LoaderView};
 
 use super::WindowCtx;
 use super::timer::{refresh, settle_now};
-use crate::gnome::canvas::{build_chrome, build_overlays, render_layer};
 
-pub fn wire_canvases(ctx: &Rc<WindowCtx>) {
-    let cs = Rc::downgrade(ctx);
-    ctx.chrome.set_draw(Box::new(move |snap, w, h, sc| {
-        if let Some(c) = cs.upgrade() {
-            draw_chrome_layer(&c, snap, (w, h, sc));
-        }
-    }));
-    let os = Rc::downgrade(ctx);
-    ctx.overlay.set_draw(Box::new(move |snap, w, h, sc| {
-        if let Some(c) = os.upgrade() {
-            draw_overlay_layer(&c, snap, (w, h, sc));
-        }
-    }));
-    let pk = Rc::downgrade(ctx);
-    ctx.overlay.set_pick(Box::new(move |x, y| {
-        pk.upgrade().is_some_and(|c| {
-            let s = c.state.borrow();
-            let sc = f64::from(s.window_scale.max(1.0));
-            s.overlay_picks(Point::new((x * sc) as f32, (y * sc) as f32))
-        })
-    }));
+pub fn wire_picture(ctx: &Rc<WindowCtx>) {
     let ps = Rc::downgrade(ctx);
     ctx.picture.on_state(move |open| {
         if let Some(c) = ps.upgrade() {
@@ -38,54 +15,6 @@ pub fn wire_canvases(ctx: &Rc<WindowCtx>) {
             refresh(&c);
         }
     });
-}
-
-fn draw_chrome_layer(ctx: &WindowCtx, snap: &gtk::Snapshot, size: (i32, i32, i32)) {
-    let mut s = ctx.state.borrow_mut();
-    let s = &mut *s;
-    let input = ChromeInput {
-        theme: &s.desk.theme,
-        frame: &s.frame,
-        view: &s.view,
-        motion: &s.motion,
-        icons: &s.desk.icons,
-    };
-    build_chrome(&mut s.chrome_scene, &mut s.text, &input);
-    render_layer(
-        snap,
-        size,
-        &mut ctx.chrome_painter.borrow_mut(),
-        &s.chrome_scene,
-        &mut s.text,
-    );
-}
-
-fn draw_overlay_layer(ctx: &WindowCtx, snap: &gtk::Snapshot, size: (i32, i32, i32)) {
-    let mut s = ctx.state.borrow_mut();
-    let drag = s.drag_view();
-    let loader: Option<LoaderView> = None;
-    let s = &mut *s;
-    let input = ChromeInput {
-        theme: &s.desk.theme,
-        frame: &s.frame,
-        view: &s.view,
-        motion: &s.motion,
-        icons: &s.desk.icons,
-    };
-    build_overlays(
-        &mut s.overlay_scene,
-        &mut s.text,
-        &input,
-        drag.as_ref(),
-        loader.as_ref(),
-    );
-    render_layer(
-        snap,
-        size,
-        &mut ctx.overlay_painter.borrow_mut(),
-        &s.overlay_scene,
-        &mut s.text,
-    );
 }
 
 pub fn window_signals(ctx: &Rc<WindowCtx>) {
@@ -102,7 +31,7 @@ pub fn window_signals(ctx: &Rc<WindowCtx>) {
     ctx.window.connect_is_active_notify(move |win| {
         if let Some(c) = c2.upgrade() {
             let focused = win.is_active();
-            c.state.borrow_mut().view.window_focused = focused;
+            c.state.borrow_mut().focused = focused;
             if focused {
                 c.notices.borrow_mut().clear(Some(&c.app));
             }

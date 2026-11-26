@@ -1,0 +1,127 @@
+use std::rc::Rc;
+
+use adw::prelude::*;
+use trame::display::{MAX_TERMINAL_FONT_SIZE, MIN_TERMINAL_FONT_SIZE, PanelSide};
+use trame::locale::{LanguageChoice, Strings};
+use trame::preferences::Preferences;
+use trame::ui::frame::SettingControl;
+
+use super::rows::{Flag, Read, Rows, Write, spin, switch};
+use super::{group, page};
+
+pub fn display(rows: &Rc<Rows>, strings: &'static Strings) -> adw::PreferencesPage {
+    let sizes = (
+        f64::from(MIN_TERMINAL_FONT_SIZE),
+        f64::from(MAX_TERMINAL_FONT_SIZE),
+        1.0,
+    );
+    let languages = LanguageChoice::ALL.map(LanguageChoice::label);
+    let sides = PanelSide::ALL.map(|side| match side {
+        PanelSide::Left => strings.left,
+        PanelSide::Right => strings.right,
+    });
+    let smooth = SettingControl::SmoothScroll;
+    let list = [
+        spin(rows, strings.text_size, sizes, (read_font, write_font)).upcast(),
+        combo(
+            rows,
+            strings.language,
+            &languages,
+            (read_language, write_language),
+        )
+        .upcast(),
+        combo(rows, strings.panel_side, &sides, (read_side, write_side)).upcast(),
+        switch(rows, strings.smooth_scroll, smooth, |p| {
+            [p.smooth_scroll, true]
+        })
+        .upcast(),
+    ];
+    let groups = [group(None, &list)];
+    page(
+        "display",
+        (strings.display, "preferences-desktop-display-symbolic"),
+        &groups,
+    )
+}
+
+pub fn system(rows: &Rc<Rows>, strings: &'static Strings) -> adw::PreferencesPage {
+    let flags: [Flag; 4] = [
+        (strings.efficiency_mode, SettingControl::Efficiency, |p| {
+            [p.efficiency, true]
+        }),
+        (
+            strings.rest_hidden_tabs,
+            SettingControl::RestHiddenTabs,
+            |p| [p.rest_hidden_tabs, p.efficiency],
+        ),
+        (
+            strings.program_clipboard,
+            SettingControl::ProgramClipboard,
+            |p| [p.program_clipboard, true],
+        ),
+        (
+            strings.update_on_start,
+            SettingControl::UpdateOnStart,
+            |p| [p.update_on_start, true],
+        ),
+    ];
+    let list = flags.map(|(label, control, read)| switch(rows, label, control, read).upcast());
+    let groups = [group(None, &list)];
+    page(
+        "system",
+        (strings.system_section, "computer-symbolic"),
+        &groups,
+    )
+}
+
+fn read_font(p: &Preferences) -> f64 {
+    f64::from(p.font_size)
+}
+
+fn write_font(p: &Preferences, value: f64) -> Preferences {
+    p.with_font_size(value as f32)
+}
+
+pub(super) fn read_language(p: &Preferences) -> u32 {
+    position(&LanguageChoice::ALL, &p.language)
+}
+
+pub(super) fn write_language(p: &Preferences, index: u32) -> Preferences {
+    let chosen = LanguageChoice::ALL.get(index as usize).copied();
+    p.with(|n| n.language = chosen.unwrap_or(n.language))
+}
+
+pub(super) fn read_side(p: &Preferences) -> u32 {
+    position(&PanelSide::ALL, &p.panel_side)
+}
+
+pub(super) fn write_side(p: &Preferences, index: u32) -> Preferences {
+    let chosen = PanelSide::ALL.get(index as usize).copied();
+    p.with(|n| n.panel_side = chosen.unwrap_or(n.panel_side))
+}
+
+fn position<T: PartialEq>(all: &[T], current: &T) -> u32 {
+    all.iter().position(|c| c == current).unwrap_or_default() as u32
+}
+
+pub fn combo(
+    rows: &Rc<Rows>,
+    title: &str,
+    labels: &[&str],
+    (read, write): (Read<u32>, Write<u32>),
+) -> adw::ComboRow {
+    let row = adw::ComboRow::builder()
+        .title(title)
+        .model(&gtk::StringList::new(labels))
+        .build();
+    let writer = Rc::clone(rows);
+    row.connect_selected_notify(move |row| {
+        let chosen = row.selected();
+        if writer.current().is_some_and(|p| read(&p) != chosen) {
+            writer.write(|p| write(p, chosen));
+        }
+    });
+    let shown = row.clone();
+    rows.keep(move |p| shown.set_selected(read(p)));
+    row
+}

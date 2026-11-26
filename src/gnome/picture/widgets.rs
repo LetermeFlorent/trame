@@ -4,12 +4,13 @@ use trame::files::pictures::open_image_file;
 use trame::locale::system_language;
 
 use super::PictureOverlay;
-use super::style::{CLOSE_PAD, CLOSE_SIZE, OPEN_GAP, PICTURE_MARGIN};
+use super::style::{CLOSE_PAD, OPEN_GAP, PICTURE_MARGIN};
 
 const SCRIM_CLASS: &str = "trame-picture-scrim";
 const BUTTON_CLASS: &str = "trame-picture-btn";
 const OPEN_CLASS: &str = "trame-picture-open";
 const POINTER_CURSOR: &str = "pointer";
+const CLOSE_ICON: &str = "window-close-symbolic";
 
 pub fn build_scrim() -> (gtk::Overlay, gtk::Picture) {
     let root = gtk::Overlay::new();
@@ -31,22 +32,22 @@ pub fn build_scrim() -> (gtk::Overlay, gtk::Picture) {
     (root, picture)
 }
 
-pub fn build_buttons(close_glyph: &gtk::DrawingArea) -> (gtk::Box, gtk::Button, gtk::Button) {
+pub fn build_buttons() -> (gtk::Box, gtk::Button, gtk::Button) {
     let actions = gtk::Box::new(gtk::Orientation::Horizontal, OPEN_GAP);
     actions.set_halign(gtk::Align::End);
     actions.set_valign(gtk::Align::Start);
     actions.set_margin_top(CLOSE_PAD);
     actions.set_margin_end(CLOSE_PAD);
-    let open_button = gtk::Button::with_label(system_language().strings().open_in_viewer);
+    let strings = system_language().strings();
+    let open_button = gtk::Button::with_label(strings.open_in_viewer);
     open_button.add_css_class(BUTTON_CLASS);
     open_button.add_css_class(OPEN_CLASS);
     open_button.set_cursor_from_name(Some(POINTER_CURSOR));
     open_button.set_visible(false);
-    let close_button = gtk::Button::new();
-    close_button.add_css_class(BUTTON_CLASS);
-    close_button.set_size_request(CLOSE_SIZE, CLOSE_SIZE);
-    close_button.set_cursor_from_name(Some(POINTER_CURSOR));
-    close_button.set_child(Some(close_glyph));
+    let close_button = gtk::Button::from_icon_name(CLOSE_ICON);
+    close_button.add_css_class("osd");
+    close_button.add_css_class("circular");
+    close_button.set_tooltip_text(Some(strings.close));
     actions.append(&open_button);
     actions.append(&close_button);
     (actions, open_button, close_button)

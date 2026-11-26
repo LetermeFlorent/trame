@@ -8,10 +8,11 @@ use trame::workspace::{PaneLayout, Snapshot, WindowSnapshot};
 use super::WindowState;
 
 const WORK_FRAME: Duration = Duration::from_millis(33);
+const GLIDE_FRAME: Duration = Duration::from_millis(16);
 
 impl WindowState {
     pub fn ask_close(&mut self, closing: Closing) {
-        let effects = self.desk.ask_close(closing, self.loading);
+        let effects = self.desk.ask_close(closing, false);
         self.apply(effects);
     }
 
@@ -44,16 +45,6 @@ impl WindowState {
         self.desk.sessions.output(id);
         if self.desk.sessions.notice_exit(id) {
             self.relayout();
-        }
-        let shown = self.frame.panes.iter().any(|p| p.active == Some(id));
-        let relabeled = self
-            .desk
-            .sessions
-            .get(id)
-            .zip(self.labels.get(&id))
-            .is_some_and(|(s, old)| *old != s.label());
-        if shown || relabeled {
-            self.dirty = true;
         }
     }
 
@@ -99,12 +90,15 @@ impl WindowState {
         let remote = self.desk.redial(now);
         self.apply(remote.effects);
         let work = self.work_deadline(now);
+        self.motion.tick(now);
+        let glide = self.motion.is_busy().then_some(now + GLIDE_FRAME);
         save.value
             .into_iter()
             .chain(text)
             .chain(secret)
             .chain(remote.value)
             .chain(work)
+            .chain(glide)
             .chain(self.desk.power.deadline())
             .min()
     }
@@ -114,11 +108,6 @@ impl WindowState {
             return None;
         }
         let next = self.motion.now() + WORK_FRAME;
-        if next <= now {
-            self.dirty = true;
-            Some(now + WORK_FRAME)
-        } else {
-            Some(next)
-        }
+        Some(if next <= now { now + WORK_FRAME } else { next })
     }
 }

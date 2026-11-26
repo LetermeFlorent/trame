@@ -1,0 +1,135 @@
+mod drop;
+mod flexes;
+mod handle;
+#[cfg(test)]
+mod tests;
+mod tree;
+
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use adw::prelude::*;
+use gtk::graphene;
+use trame::session::SessionId;
+use trame::workspace::{InstanceId, Node, PaneId};
+
+use super::picture::PictureOverlay;
+use super::state::WindowState;
+use super::tabs::Leaf;
+use super::view::TermView;
+use super::window::WindowCtx;
+
+pub use drop::attach_drop;
+pub use tree::detach;
+
+pub type ConfigureViewFn<'a> = &'a mut dyn FnMut(SessionId, &TermView);
+
+pub struct PaneViews {
+    root: adw::Bin,
+    views: HashMap<SessionId, TermView>,
+    leaves: HashMap<PaneId, Leaf>,
+    shape: Option<(InstanceId, Node)>,
+    focused: Option<SessionId>,
+}
+
+impl PaneViews {
+    pub fn new() -> Self {
+        let root = adw::Bin::new();
+        root.set_hexpand(true);
+        root.set_vexpand(true);
+        Self {
+            root,
+            views: HashMap::new(),
+            leaves: HashMap::new(),
+            shape: None,
+            focused: None,
+        }
+    }
+
+    pub fn widget(&self) -> &adw::Bin {
+        &self.root
+    }
+
+    pub fn sync_modals(&self, state: &WindowState, picture: &PictureOverlay) {
+        let blocked = picture.is_open() || state.modal_open();
+        for view in self.views.values() {
+            view.set_picture_open(blocked);
+        }
+    }
+
+    pub fn sync(&mut self, ctx: &Rc<WindowCtx>, configure: ConfigureViewFn) {
+        let state = ctx.state.borrow();
+        let sessions = &state.desk.sessions;
+        self.views.retain(|id, _| sessions.get(*id).is_some());
+        let Some(inst) = state.desk.workspace.active_instance() else {
+            return;
+        };
+        for id in inst.tabs() {
+            self.views.entry(id).or_insert_with(|| {
+                let view = TermView::new();
+                configure(id, &view);
+                view
+            });
+        }
+        self.leaves.retain(|id, _| inst.panes.contains_key(id));
+        for (&id, pane) in &inst.panes {
+            let leaf = self.leaves.entry(id).or_insert_with(|| Leaf::new(ctx, id));
+            leaf.sync(pane, &self.views, &state);
+            if let Some(tab) = pane.active_tab() {
+                self.style(tab, &state);
+            }
+        }
+        let shape = Some((inst.id, flexes::structure(&inst.root)));
+        if self.shape != shape {
+            let tree = tree::build(ctx, &inst.root, Vec::new(), &self.leaves);
+            self.root.set_child(Some(&tree));
+            self.shape = shape;
+            self.focused = None;
+        }
+        self.focus(state.desk.workspace.active_tab());
+        drop(state);
+        let mut s = ctx.state.borrow_mut();
+        s.view_grids.retain(|id, _| self.views.contains_key(id));
+        if let Some(cell) = self.views.values().next().map(TermView::cell_size) {
+            s.cell_size = cell;
+        }
+    }
+
+    fn style(&self, id: SessionId, state: &WindowState) {
+        let Some(view) = self.views.get(&id) else {
+            return;
+        };
+        let desk = &state.desk;
+        view.set_theme(desk.theme.tinted(desk.workspace.tint_of(id)));
+        view.set_font_size(desk.preferences.font_size);
+        view.set_detect_links(desk.preferences.detect_links);
+        view.set_cwd(desk.sessions.cwd(id));
+        view.set_scroll(state.motion.scroll_offset(id));
+        view.queue_draw();
+    }
+
+    fn focus(&mut self, active: Option<SessionId>) {
+        if self.focused == active {
+            return;
+        }
+        let view = active.and_then(|id| self.views.get(&id));
+        if view.is_some_and(|v| v.grab_focus()) {
+            self.focused = active;
+        }
+    }
+}
+
+impl Default for PaneViews {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+pub fn session_at(area: &gtk::Widget, x: f64, y: f64) -> Option<(SessionId, f64, f64)> {
+    let picked = area.pick(x, y, gtk::PickFlags::DEFAULT)?;
+    let view = picked.ancestor(TermView::static_type())?;
+    let at = graphene::Point::new(x as f32, y as f32);
+    let local = area.compute_point(&view, &at)?;
+    let id = view.downcast::<TermView>().ok()?.session()?;
+    Some((id, f64::from(local.x()), f64::from(local.y())))
+}

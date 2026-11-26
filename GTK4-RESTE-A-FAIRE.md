@@ -1,8 +1,12 @@
 # GTK4 : état d'avancement et reste à faire
 
-Branche : `feat/gtk4`. Le plan complet, avec l'architecture, la correspondance des widgets et les jalons, est dans [`GTK4-PLAN.md`](GTK4-PLAN.md). Ce fichier dit où en est le travail et ce qu'il reste.
+Branche : `gtk` (la ligne GNOME ; `master` reste la ligne Windows et classique). Le plan complet, avec l'architecture, la correspondance des widgets et les jalons, est dans [`GTK4-PLAN.md`](GTK4-PLAN.md). Ce fichier dit où en est le travail et ce qu'il reste.
 
 **Rien n'est encore livré aux utilisateurs.** Les paquets de release restent en interface classique (winit/wgpu) jusqu'au jalon M9.
+
+**Approche native.** La fenêtre GTK est une vraie application GNOME : `adw::ApplicationWindow`, `ToolbarView`, `HeaderBar` avec menu principal, `OverlaySplitView` pour la barre latérale, `TabBar` et `TabView` par pane, `PopoverMenu` construits depuis `gio::Menu` et `GAction`, `AlertDialog`, `Dialog`, `PreferencesDialog`, `Toast` et `Banner`. Plus aucun chrome dessiné à la main, plus de palette trame dans le chrome. Seul le terminal reste un widget maison (`TermView`). Le code est dans `src/gnome/`.
+
+**Versions minimales.** `gtk4` 4.18 (feature `v4_18`) et `libadwaita` 1.7 (feature `v1_7`) dans `Cargo.toml`. Les distributions plus anciennes (Ubuntu 22.04 et 24.04, Debian 12) ne compilent pas la build GNOME : elles gardent la build classique (`--no-default-features`).
 
 ## Fait
 
@@ -11,6 +15,7 @@ Branche : `feat/gtk4`. Le plan complet, avec l'architecture, la correspondance d
 | **M1** : fenêtre GTK4/libadwaita avec un terminal | Fait. CI verte sur les 3 OS | `f3e2cc7` |
 | **M2** : coutures neutres | Fait. Relu, CI verte | `765c605` → `f1e5b09` |
 | **M3** : extraction de `Desk` | 7 étapes sur 8 faites, voir ci-dessous | `c48aac8` → `62f61a7` |
+| **M4 à M8** : chrome natif libadwaita | Fait sur la branche `gtk` : fenêtre, barre latérale, onglets et splits, menus contextuels, dialogues d'édition, SSH, confirmations, réglages, raccourcis, glisser-déposer. Chaque dialogue ou menu est vérifié par capture d'écran headless dans Debian (gtk4 4.18, libadwaita 1.7) | branche `gtk` |
 
 ### Détail de M1
 
@@ -59,25 +64,27 @@ Le contrôleur par fenêtre `trame::desk::Desk` (`src/desk/`) est neutre : ni wi
 | Jalon | Contenu | Terminé quand |
 |---|---|---|
 | **M3** | Étape 8 ci-dessus, puis relecture de M3 | UI winit inchangée sur les 3 OS, fichiers de 150 lignes max, clippy propre |
-| **M4** | Onglets, splits et actions sous GTK : `TabView`/`TabBar` par pane, `Paned` depuis `Node`, registre `SessionId` → vue, `GAction` par `Command` + accélérateurs depuis `Keymap`, taille de police | Ouvrir, fermer, splitter, changer de pane et tous les raccourcis fonctionnent |
-| **M5** | Barre latérale (`OverlaySplitView` + `ListBox`), `Stack` par instance, `claim`/`load`/saver sur l'horloge glib, transcripts, `door` et `fleet`, page de chargement. **C'est à partir d'ici que GTK écrit le dossier d'état** | Quitter et relancer restaure tout ; un 2e lancement ouvre une fenêtre dans le processus existant |
+| **M4** | Fait en natif : `adw::TabView`/`TabBar` par pane, `Paned` depuis `Node`, registre `SessionId` → vue, `GAction` par `Command` + accélérateurs depuis `Keymap`, `adw::SplitButton` pour le nouvel onglet | Ouvrir, fermer, splitter, changer de pane et tous les raccourcis fonctionnent |
+| **M5** | Barre latérale native (`adw::OverlaySplitView` + `ListBox .navigation-sidebar`), `Stack` par instance, `claim`/`load`/saver sur l'horloge glib, transcripts, `door` et `fleet`, page de chargement. **C'est à partir d'ici que GTK écrit le dossier d'état** | Quitter et relancer restaure tout ; un 2e lancement ouvre une fenêtre dans le processus existant |
 | **M6** | Parité du terminal : sélection et copie (Ctrl+Shift+C), souris, molette, barre de défilement, liens, boîtes et soulignés, caractères larges, dépôt de fichiers, confirmation de collage, OSC 52, `gio::Notification`, `CellPainter` partagé | tmux, nvim, mc et Powerline s'affichent correctement |
-| **M7** | Menus contextuels, popovers d'édition, `FileDialog`, dialogue SSH, carte hors ligne, `AlertDialog`, DnD natif de `TabView`, toasts et bannières | Chaque menu, fermeture et dépôt de l'UI winit a son équivalent |
-| **M8** | `adw::PreferencesDialog` (7 pages via `Desk`), Connexions, Raccourcis | Chaque préférence prend effet en direct et est persistée |
-| **M9** | Packaging et release, voir ci-dessous | Un tag produit des `.deb`/`.rpm` GTK installables, plus un `.deb` classique pour 22.04 |
+| **M7** | Fait en natif : menus contextuels `PopoverMenu` (clic droit, appui long, touche Menu, Maj+F10), `adw::AlertDialog` de renommage, `adw::Dialog` de couleur et d'icône, `FileDialog`, dialogue SSH (`adw::EntryRow`, `PasswordEntryRow`), carte hors ligne en `adw::StatusPage`, DnD natif de `TabView`, `Toast` et `Banner` | Chaque menu, fermeture et dépôt de l'UI winit a son équivalent |
+| **M8** | Fait en natif : `adw::PreferencesDialog` (7 pages via `Desk`, `SwitchRow`, `SpinRow`, `ComboRow`, `EntryRow`), Connexions, Raccourcis avec capture de touche | Chaque préférence prend effet en direct et est persistée |
+| **M9** | Packaging et release, voir ci-dessous. Les jobs GNOME tournent dans un conteneur `fedora:latest` (ou sur Ubuntu 25.04 et plus), libadwaita 1.7 au minimum | Un tag produit des `.deb`/`.rpm` GTK installables, plus un `.deb` classique pour 22.04 |
 | **M10** | Type de touche neutre `input::{Key, NamedKey, Mods}`, `custom-ui` optionnel | Le binaire Linux ne lie plus winit ni wgpu |
 | **M11** | Performances : `TextNode`, table ASCII, cache de lignes, échelles fractionnaires. Retrait de `TRAME_UI=classic` | Débit à moins de 10 % de la version classique, 0 % de CPU au repos |
 
 ## Points à ne pas oublier
 
-- **`release.yml` casse si on fusionne tel quel.** Les jobs Linux tournent sur ubuntu-22.04, dont GTK 4.6 et libadwaita 1.1 sont trop vieux. Avant toute fusion dans `master`, il faut soit compiler ces jobs avec `--no-default-features` (interface classique), soit faire M9.
+- **Séparation des branches.** `gtk` porte l'interface GNOME, `master` reste la ligne Windows et classique. Une éventuelle branche KDE viendra plus tard, hors de ce travail.
+- **`release.yml` reste classique.** Ses jobs Linux tournent sur ubuntu-22.04 avec `--no-default-features` : GTK 4.6 et libadwaita 1.1 y sont trop vieux, et même 24.04 (GTK 4.14, libadwaita 1.5) est sous le minimum 4.18 / 1.7. Pour livrer la build GNOME (M9), il faudra construire dans un conteneur `fedora:latest` ou sur une image avec libadwaita 1.7 au moins.
+- **`ci.yml`.** Windows et macOS sont inchangés. Le job `linux-gnome` tourne dans un conteneur `fedora:latest` (`gtk4-devel`, `libadwaita-devel`, vérifiés à 4.18 et 1.7 avant la compilation) avec fmt, clippy et tests sur les fonctionnalités par défaut. Le job `linux-classic` reste sur ubuntu-22.04 avec `--no-default-features`.
 - **API publique élargie en M2.** Beaucoup d'éléments internes de `trame::host::update` sont devenus `pub` (marqués `#[doc(hidden)]`) pour que les tests de `tests/host/` les atteignent.
 - **Fichiers encore trop longs.** `src/app/fleet.rs` et quelques autres dépassaient déjà 150 lignes avant le refactor.
 - **Ctrl+Shift+C** n'existe pas encore sous GTK, faute de sélection. Il arrive en M6.
 - **CI.** Elle ne se déclenche que sur `master` ou sur une PR. Pour la lancer sur la branche :
 
 ```bash
-gh workflow run ci.yml --ref feat/gtk4
+gh workflow run ci.yml --ref gtk
 ```
 
 ## Compiler en local (Fedora)
@@ -85,6 +92,8 @@ gh workflow run ci.yml --ref feat/gtk4
 ```bash
 sudo dnf install gtk4-devel libadwaita-devel
 ```
+
+Il faut gtk4 4.18 et libadwaita 1.7 au minimum (Fedora 42 et plus).
 
 ```bash
 cargo run

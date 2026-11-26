@@ -4,14 +4,12 @@ use trame::host::quit::Quit;
 use trame::log_error;
 
 use super::{Fleet, OpenSpec, WindowHandle};
-use crate::gnome::state::drag::{Drag, Lifted};
 
 impl Fleet {
     pub fn settle(&mut self, app: &adw::Application, source: Option<WindowKey>) {
         if let Some(key) = source {
             self.share_preferences(key);
         }
-        self.handle_tear_offs();
         let quits: Vec<(WindowKey, Quit)> = self
             .windows
             .iter()
@@ -59,12 +57,15 @@ impl Fleet {
         }
     }
 
-    fn handle_tear_offs(&mut self) {
-        let Some(spec) = self.windows.iter().find_map(take_lifted) else {
-            return;
-        };
+    pub fn open_carried(&mut self, spec: OpenSpec) {
         let slot = self.free_window_slot();
-        let _ = self.spawn_window(slot, spec);
+        if let Err(err) = self.spawn_window(slot, spec) {
+            log_error!("a carried tab or instance could not open a window: {err}");
+        }
+    }
+
+    pub fn window(&self, key: WindowKey) -> Option<&WindowHandle> {
+        self.windows.iter().find(|w| w.key == key)
     }
 
     fn close_one(&mut self, app: &adw::Application, key: WindowKey) {
@@ -94,28 +95,4 @@ impl Fleet {
         }
         app.quit();
     }
-}
-
-fn take_lifted(w: &WindowHandle) -> Option<OpenSpec> {
-    let mut s = w.state.borrow_mut();
-    let out = match s.drag {
-        Some(Drag::Out(l)) => l,
-        _ => return None,
-    };
-    s.drag = None;
-    let spec = match out {
-        Lifted::Tab(tab) => {
-            let torn = s.desk.tear_tab(tab);
-            s.apply(torn.effects);
-            OpenSpec::Torn(torn.value?)
-        }
-        Lifted::Instance(id) => {
-            let moved = s.desk.give_instance(id);
-            s.apply(moved.effects);
-            OpenSpec::Moved(moved.value?)
-        }
-    };
-    drop(s);
-    (w.refresh)();
-    Some(spec)
 }

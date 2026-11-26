@@ -10,7 +10,6 @@ pub struct DecodedKey {
     pub base: Key,
     pub physical: PhysicalKey,
     pub modifiers: ModifiersState,
-    pub text: Option<String>,
 }
 
 impl DecodedKey {
@@ -19,16 +18,11 @@ impl DecodedKey {
         let physical = physical_of(keyval, keycode);
         let key = logical_key(keyval)?;
         let base = logical_key(keyval.to_lower()).unwrap_or_else(|| key.clone());
-        let text = keyval
-            .to_unicode()
-            .filter(|ch| !ch.is_control())
-            .map(String::from);
         Some(Self {
             key,
             base,
             physical,
             modifiers,
-            text,
         })
     }
 
@@ -43,10 +37,6 @@ impl DecodedKey {
 
     pub fn is_escape(&self) -> bool {
         self.key == Key::Named(NamedKey::Escape)
-    }
-
-    pub fn is_enter(&self) -> bool {
-        self.key == Key::Named(NamedKey::Enter)
     }
 }
 

@@ -74,10 +74,7 @@ impl Desk {
     pub fn redial(&mut self, now: Instant) -> Outcome<Option<Instant>> {
         let due = self.sessions.redial_due(now);
         for id in &due {
-            match self.workspace.tab_host(*id).cloned() {
-                Some(host) => self.dial(*id, &host),
-                None => self.sessions.forget_remote(*id),
-            }
+            let _ = self.reconnect(*id);
         }
         let effects = match due.is_empty() {
             true => Effects::default(),
@@ -87,6 +84,14 @@ impl Desk {
             value: self.sessions.remote_deadline(now),
             effects,
         }
+    }
+
+    pub fn reconnect(&mut self, id: SessionId) -> Effects {
+        match self.workspace.tab_host(id).cloned() {
+            Some(host) => self.dial(id, &host),
+            None => self.sessions.forget_remote(id),
+        }
+        Effects::from([Effect::Relayout, Effect::Redraw])
     }
 
     pub fn disconnect(&mut self, id: SessionId) -> Effects {

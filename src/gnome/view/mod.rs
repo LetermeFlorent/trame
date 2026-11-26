@@ -12,6 +12,7 @@ use std::path::PathBuf;
 
 use gtk::glib;
 use gtk::glib::subclass::types::ObjectSubclassIsExt;
+use trame::session::SessionId;
 use trame::text::ImageSource;
 use trame::theme::Theme;
 use trame::ui::terminal::links::LinkCache;
@@ -56,6 +57,10 @@ impl TermView {
 
     pub fn set_scroll(&self, scroll: f32) {
         self.imp().scroll.set(scroll);
+    }
+
+    pub fn session(&self) -> Option<SessionId> {
+        self.imp().bound.borrow().as_ref().map(|bound| bound.id)
     }
 
     pub fn cell_size(&self) -> (f32, f32) {

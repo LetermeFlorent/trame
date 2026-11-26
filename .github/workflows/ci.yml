@@ -18,16 +18,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-24.04, macos-latest]
+        os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-
-      - name: Install the drivers and fonts
-        if: runner.os == 'Linux'
-        uses: ./.github/actions/linux-packages
-        with:
-          extra: libgtk-4-dev libadwaita-1-dev
 
       - name: Format
         run: cargo fmt --all -- --check
@@ -54,3 +48,26 @@ jobs:
       - name: Test
         if: ${{ !cancelled() }}
         run: cargo test --locked --no-fail-fast --no-default-features
+
+  linux-gnome:
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - name: Install the toolchain, GTK 4 and libadwaita
+        run: |
+          dnf install -y git gcc gcc-c++ make pkgconf-pkg-config rust cargo clippy rustfmt gtk4-devel libadwaita-devel mesa-vulkan-drivers fontconfig dejavu-sans-fonts dejavu-sans-mono-fonts
+          pkg-config --atleast-version=4.18 gtk4
+          pkg-config --atleast-version=1.7 libadwaita-1
+
+      - uses: actions/checkout@v7
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Test
+        if: ${{ !cancelled() }}
+        run: cargo test --locked --no-fail-fast

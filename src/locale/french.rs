@@ -38,6 +38,7 @@ pub const FRENCH: Strings = Strings {
     pick_folder: "Choisir un dossier",
     ssh_connection: "Connexion SSH",
     new_tab: "Nouvel onglet",
+    new_ssh_connection: "Nouvelle connexion SSH",
     servers: "SERVEURS",
     new_connection: "NOUVELLE CONNEXION",
     connections: "CONNEXIONS SSH",
@@ -50,6 +51,7 @@ pub const FRENCH: Strings = Strings {
     connect: "Se connecter",
     waiting_connection: "En attente de la connexion",
     disconnect: "Se déconnecter",
+    reconnect: "Se reconnecter",
     general: "Général",
     connections_tab: "Connexions",
     change_connection: "MODIFIER LA CONNEXION",
@@ -99,5 +101,7 @@ pub const FRENCH: Strings = Strings {
     unsaved_session: "session non enregistrée",
     update_failed: "échec de la mise à jour",
     shell_exited_at_once: "Le shell s'est arrêté au lancement. Fermer l'onglet pour réessayer.",
+    new_window: "Nouvelle fenêtre",
+    about: "À propos de trame",
     keys: &FRENCH_KEYS,
 };

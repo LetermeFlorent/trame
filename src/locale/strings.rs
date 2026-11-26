@@ -44,6 +44,7 @@ pub struct Strings {
     pub pick_folder: &'static str,
     pub ssh_connection: &'static str,
     pub new_tab: &'static str,
+    pub new_ssh_connection: &'static str,
     pub servers: &'static str,
     pub new_connection: &'static str,
     pub connections: &'static str,
@@ -56,6 +57,7 @@ pub struct Strings {
     pub connect: &'static str,
     pub waiting_connection: &'static str,
     pub disconnect: &'static str,
+    pub reconnect: &'static str,
     pub general: &'static str,
     pub connections_tab: &'static str,
     pub change_connection: &'static str,
@@ -105,5 +107,7 @@ pub struct Strings {
     pub unsaved_session: &'static str,
     pub update_failed: &'static str,
     pub shell_exited_at_once: &'static str,
+    pub new_window: &'static str,
+    pub about: &'static str,
     pub keys: &'static KeyStrings,
 }

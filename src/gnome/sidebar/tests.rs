@@ -1,0 +1,55 @@
+use std::collections::HashSet;
+
+use trame::session::SessionId;
+use trame::theme::{Appearance, Emblem, Letters, Swatch, Theme};
+use trame::workspace::InstanceId;
+
+use super::drag::{carry_instance, move_row};
+use super::emblem::{icon_name, swatch_rule};
+use crate::gnome::actions::tests::test_state;
+
+#[test]
+fn named_emblems_have_distinct_adwaita_icons() {
+    let named = [
+        Emblem::Grid,
+        Emblem::Terminal,
+        Emblem::Folder,
+        Emblem::Code,
+        Emblem::Server,
+        Emblem::Globe,
+        Emblem::Database,
+        Emblem::Gear,
+    ];
+    let names: HashSet<&str> = named.into_iter().filter_map(icon_name).collect();
+    assert_eq!(names.len(), named.len());
+    let letters = Letters::parse("ab").map(Emblem::Letters);
+    assert_eq!(letters.and_then(icon_name), None);
+    assert_eq!(icon_name(Emblem::Image(1)), None);
+}
+
+#[test]
+fn swatch_rule_names_its_color() {
+    let (class, rule) = swatch_rule(&Theme::new(Appearance::Dark), Swatch::Red);
+    assert_eq!(class, "trame-swatch-e5757d");
+    assert!(rule.starts_with("avatar.trame-swatch-e5757d {"));
+    assert!(rule.contains("background-color: #e5757d;"));
+}
+
+#[test]
+fn rows_reorder_and_carry_instances_between_windows() {
+    let mut source = test_state();
+    let ws = &mut source.desk.workspace;
+    let ids = [1, 2, 3].map(|t| ws.add_instance(None, SessionId(t)));
+    assert!(move_row(ws, ids[2], 0));
+    let order: Vec<InstanceId> = ws.instances.iter().map(|i| i.id).collect();
+    assert_eq!(order, [ids[2], ids[0], ids[1]]);
+    assert!(!move_row(ws, ids[2], 0));
+    let mut target = test_state();
+    target.desk.workspace.add_instance(None, SessionId(9));
+    assert!(carry_instance(&mut source, &mut target, ids[0], Some(0)));
+    let moved = &target.desk.workspace.instances;
+    assert_eq!((moved.len(), moved[0].tab_count()), (2, 1));
+    assert_eq!(source.desk.workspace.instances.len(), 2);
+    assert!(carry_instance(&mut source, &mut target, ids[1], None));
+    assert!(!carry_instance(&mut source, &mut target, ids[2], None));
+}

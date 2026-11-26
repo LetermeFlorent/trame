@@ -86,10 +86,6 @@ pub fn paste_primary(
         });
 }
 
-pub fn read_plain_clipboard() -> Option<String> {
-    arboard::Clipboard::new().ok()?.get_text().ok()
-}
-
 fn read_arboard_terminal() -> Option<String> {
     let mut cb = arboard::Clipboard::new().ok()?;
     if let Ok(paths) = cb.get().file_list()

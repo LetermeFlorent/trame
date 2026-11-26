@@ -1,11 +1,11 @@
 pub mod clipboard;
 pub mod drop_scroll;
 mod keycodes;
+pub use keycodes::accel_of;
 pub mod keys;
 pub mod scroll;
 #[cfg(test)]
 mod tests;
-pub mod typing;
 
 use gtk::gdk;
 use trame::input::Command;
@@ -13,7 +13,6 @@ use trame::input::Command;
 use crate::gnome::state::WindowState;
 use keys::{DecodedKey, gdk_modifiers, takes_key};
 use scroll::scroll_history;
-use typing::editing_key;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CaptureOutcome {
@@ -44,15 +43,8 @@ pub fn handle_capture_key(
 }
 
 fn modal_capture(state: &mut WindowState, decoded: &DecodedKey) -> Option<CaptureOutcome> {
-    if state.frame.blocked {
-        return Some(CaptureOutcome::Consumed);
-    }
     if state.desk.closing.is_some() {
-        if decoded.is_enter() || decoded.is_escape() {
-            let effects = state.desk.settle_closing(decoded.is_enter());
-            state.apply(effects);
-        }
-        return Some(CaptureOutcome::Consumed);
+        return Some(CaptureOutcome::Pass);
     }
     if state.picture_open {
         let out = if decoded.is_escape() {
@@ -62,23 +54,10 @@ fn modal_capture(state: &mut WindowState, decoded: &DecodedKey) -> Option<Captur
         };
         return Some(out);
     }
-    if decoded.is_escape() && state.cancel_drag() {
-        return Some(CaptureOutcome::Consumed);
-    }
-    if state.menu.is_some() {
-        if decoded.is_escape() {
-            state.menu = None;
-            state.changed();
-        }
-        return Some(CaptureOutcome::Consumed);
-    }
-    if editing_key(state, decoded) || settings_key(state, decoded) {
-        return Some(CaptureOutcome::Consumed);
-    }
     None
 }
 
-fn run_shortcut(state: &mut WindowState, exiting: bool, cmd: Command) -> CaptureOutcome {
+pub fn run_shortcut(state: &mut WindowState, exiting: bool, cmd: Command) -> CaptureOutcome {
     match cmd {
         Command::Copy => CaptureOutcome::Copy,
         Command::Paste => CaptureOutcome::Paste,
@@ -120,27 +99,9 @@ fn scroll_active(state: &mut WindowState, pages: isize, top: bool, bottom: bool)
         scroll_history(&mut state.motion, id, screen, pages * page, smooth);
     }
     drop(terminal);
-    state.dirty = true;
     CaptureOutcome::Consumed
 }
 
-fn settings_key(state: &mut WindowState, decoded: &DecodedKey) -> bool {
-    if state.settings.is_none() {
-        return false;
-    }
-    state.modifiers = decoded.modifiers;
-    if state.capturing_key() {
-        state.capture_shortcut(decoded.shortcut_input(), decoded.is_escape());
-    } else if decoded.is_escape() {
-        state.toggle_settings();
-    }
-    true
-}
-
 pub fn update_modifiers(state: &mut WindowState, mask: gdk::ModifierType) {
-    let next = gdk_modifiers(mask);
-    if next != state.modifiers {
-        state.modifiers = next;
-        state.refresh_hover();
-    }
+    state.modifiers = gdk_modifiers(mask);
 }

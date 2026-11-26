@@ -8,6 +8,7 @@ use trame::session::SessionEvent;
 use super::WindowCtx;
 use super::actions::configure_pane;
 use super::input::run_pending_action;
+use crate::gnome::dialogs::confirm;
 
 const MIN_WAKE_WAIT: Duration = Duration::from_millis(4);
 
@@ -15,6 +16,7 @@ pub fn refresh(ctx: &Rc<WindowCtx>) {
     sync_geometry(ctx);
     run_pending_action(ctx);
     sync_panes_and_chrome(ctx);
+    confirm::sync(ctx);
     schedule_wake(ctx);
 }
 
@@ -40,37 +42,41 @@ pub fn on_session_event(ctx: &Rc<WindowCtx>, event: SessionEvent) {
 
 fn sync_geometry(ctx: &WindowCtx) {
     let scale = ctx.window.scale_factor().max(1) as f32;
-    let w = (ctx.chrome.width().max(ctx.window.width()).max(1)) as f32 * scale;
-    let h = (ctx.chrome.height().max(ctx.window.height()).max(1)) as f32 * scale;
+    let physical = |w: &gtk::Widget| {
+        let (w, h) = (w.width().max(1), w.height().max(1));
+        (w as f32 * scale, h as f32 * scale)
+    };
+    let window = match ctx.window.default_size() {
+        (w, h) if w > 0 && h > 0 => (w as f32 * scale, h as f32 * scale),
+        _ => physical(ctx.window.upcast_ref()),
+    };
+    let frame = match ctx.stack.width() {
+        0 => window,
+        _ => physical(ctx.stack.upcast_ref()),
+    };
     let mut s = ctx.state.borrow_mut();
+    s.window_size = window;
+    let moved = (s.frame_size.0 - frame.0).abs() > 0.5 || (s.frame_size.1 - frame.1).abs() > 0.5;
     if (s.window_scale - scale).abs() > 0.01 {
         s.window_scale = scale;
-        s.window_size = (w, h);
+        s.frame_size = frame;
         s.apply_scale();
-    } else if (s.window_size.0 - w).abs() > 0.5 || (s.window_size.1 - h).abs() > 0.5 {
-        s.window_size = (w, h);
+    } else if moved {
+        s.frame_size = frame;
         s.relayout();
-        s.dirty = true;
     }
 }
 
 fn sync_panes_and_chrome(ctx: &Rc<WindowCtx>) {
-    let scale = ctx.state.borrow().window_scale.max(1.0);
-    let mut panes = ctx.panes.borrow_mut();
-    panes.sync_layout(
-        &ctx.state,
-        &ctx.picture,
-        scale,
-        &mut |id, view, state_rc, pic| {
-            configure_pane(id, view, state_rc, pic, ctx);
-        },
-    );
+    ctx.shell.syncing.set(true);
+    ctx.panes.borrow_mut().sync(ctx, &mut |id, view| {
+        configure_pane(id, view, &ctx.state, &ctx.picture, ctx);
+    });
+    ctx.shell.syncing.set(false);
     let s = ctx.state.borrow();
-    panes.sync_modals(&s, &ctx.picture);
+    ctx.panes.borrow().sync_modals(&s, &ctx.picture);
     ctx.picture.apply_theme(&s.desk.theme);
-    ctx.window.set_cursor_from_name(Some(s.cursor));
-    ctx.chrome.queue_draw();
-    ctx.overlay.queue_draw();
+    ctx.shell.sync(&ctx.window, &s);
 }
 
 fn schedule_wake(ctx: &Rc<WindowCtx>) {
@@ -79,12 +85,6 @@ fn schedule_wake(ctx: &Rc<WindowCtx>) {
     }
     let now = Instant::now();
     let next = ctx.state.borrow_mut().about_to_wait(now);
-    let dirty = ctx.state.borrow().dirty;
-    if dirty {
-        ctx.state.borrow_mut().dirty = false;
-        ctx.chrome.queue_draw();
-        ctx.overlay.queue_draw();
-    }
     let Some(at) = next else { return };
     let wait = at.saturating_duration_since(now).max(MIN_WAKE_WAIT);
     let weak = Rc::downgrade(ctx);

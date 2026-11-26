@@ -1,7 +1,8 @@
 use std::path::PathBuf;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::{Arc, Mutex};
 
+use gtk::glib;
 use gtk::prelude::ObjectExt;
 use trame::session::SessionId;
 use trame::term::Terminal;
@@ -43,6 +44,7 @@ fn build_bound(
 ) -> BoundSession {
     let c_write = Rc::downgrade(ctx);
     let c_focus = Rc::downgrade(ctx);
+    let c_size = Rc::downgrade(ctx);
     BoundSession {
         id,
         terminal,
@@ -56,27 +58,33 @@ fn build_bound(
             }
         }),
         focus: Box::new(move || focus_pane_session(&c_focus, id)),
+        resized: Box::new(move |rows, cols| grid_changed(&c_size, id, (rows, cols))),
     }
 }
 
-fn focus_pane_session(weak: &std::rc::Weak<WindowCtx>, id: SessionId) {
-    let Some(c) = weak.upgrade() else {
+fn grid_changed(weak: &Weak<WindowCtx>, id: SessionId, grid: (usize, usize)) {
+    let weak = weak.clone();
+    glib::idle_add_local_once(move || {
+        let Some(c) = weak.upgrade() else {
+            return;
+        };
+        let old = c.state.borrow_mut().view_grids.insert(id, grid);
+        if old != Some(grid) {
+            c.state.borrow_mut().relayout();
+            refresh(&c);
+        }
+    });
+}
+
+fn focus_pane_session(weak: &Weak<WindowCtx>, id: SessionId) {
+    let Some(c) = weak.upgrade().filter(|c| !c.shell.syncing.get()) else {
         return;
     };
     let mut s = c.state.borrow_mut();
-    let Some(pane) = s
-        .frame
-        .panes
-        .iter()
-        .find(|p| p.active == Some(id))
-        .map(|p| p.id)
-    else {
-        return;
-    };
     if s.desk.workspace.active_tab() == Some(id) {
         return;
     }
-    s.desk.focus_pane(pane);
+    s.desk.workspace.activate_tab(id);
     s.changed();
     drop(s);
     refresh(&c);

@@ -1,5 +1,7 @@
 # Revue des 3 architectures GTK4/libadwaita pour trame, et plan recommandé
 
+> **Mise à jour : approche native, branche `gtk`.** Le chrome GTK n'est plus dessiné à la main : c'est de vrais widgets GTK4 et libadwaita (en-tête `adw::HeaderBar`, `OverlaySplitView`, `TabBar`/`TabView`, `PopoverMenu`, `AlertDialog`, `PreferencesDialog`, `Toast`, `Banner`), sans palette trame. Seul `TermView` reste un widget maison. La cible est **gtk4 4.18 et libadwaita 1.7 au minimum** (features `v4_18` et `v1_7`) ; les distributions plus anciennes (Ubuntu 22.04 et 24.04, Debian 12) gardent la build classique. Le travail vit sur la branche `gtk` ; `master` reste la ligne Windows et classique. Les sections 2.1, 2.3 et 2.5 ci-dessous reflètent ces choix ; l'état d'avancement est dans [`GTK4-RESTE-A-FAIRE.md`](GTK4-RESTE-A-FAIRE.md).
+
 ## 0. Pourquoi l'app n'est toujours pas en GTK4
 
 J'ai vérifié directement dans le code :
@@ -62,11 +64,11 @@ On garde un seul crate (lib + bin), pour ne pas casser les chemins `trame::` des
 [features]
 default    = ["custom-ui", "gnome"]
 custom-ui  = ["dep:winit", "dep:wgpu", "dep:pollster", "dep:bytemuck", "dep:swash", "dep:fontdb", "dep:arboard"]
-gnome      = ["dep:gtk4", "dep:libadwaita", "dep:async-channel"]
+gnome      = ["dep:gtk", "dep:adw", "dep:async-channel"]
 
 [target.'cfg(target_os = "linux")'.dependencies]
-gtk4          = { version = "<train gtk-rs courant>", features = ["v4_14"], optional = true }
-libadwaita    = { version = "<même train>",          features = ["v1_5"],  optional = true }
+gtk           = { package = "gtk4",       version = "0.10", features = ["v4_18"], optional = true }
+adw           = { package = "libadwaita", version = "0.8",  features = ["v1_7"],  optional = true }
 async-channel = { version = "2", optional = true }
 ```
 
@@ -144,7 +146,7 @@ Le choix : `TermView`, une sous-classe de `gtk::Widget` qui se dessine elle-mêm
 
 | UI trame actuelle | Remplacement GTK / libadwaita |
 |---|---|
-| Barre de titre custom, boutons de fenêtre, `Hit::Resize/TitleBar` | `adw::ApplicationWindow` + `ToolbarView` + `HeaderBar` (CSD native) + `adw::WindowTitle` (titre = instance, sous-titre = `short_path` du dossier) |
+| Barre de titre custom, boutons de fenêtre, `Hit::Resize/TitleBar` | `adw::ApplicationWindow` + `ToolbarView` + `HeaderBar` (CSD native, menu principal) + `adw::WindowTitle` (titre = instance, sous-titre = `short_path` du dossier) |
 | Bouton afficher/masquer la barre latérale, `PanelSide`, largeur | `ToggleButton` avec `sidebar-show-symbolic`, lié à `adw::OverlaySplitView` (`show-sidebar`, `sidebar-position`). Les bornes de largeur réutilisent `width.rs` |
 | Liste des instances et de leurs onglets | `ListBox .navigation-sidebar` reconstruite depuis `Workspace` : emblème ou texture, nom (ellipsé), nombre d'onglets, `Spinner`, repli, fermeture au survol. En-tête avec `list-add`, pied avec Réglages et Mise à jour |
 | Mode Rail | `ListBox` étroite avec icônes seules et `tooltip`. Peut être livré en dernier |
@@ -197,22 +199,22 @@ sudo dnf install gtk4-devel libadwaita-devel
 
 Cette commande tire `glib2-devel` (qui fournit `glib-compile-resources`), `pango-devel`, `cairo-devel`, `graphene-devel` et `gdk-pixbuf2-devel`. `vte291-gtk4-devel` n'est pas nécessaire. `xorg-x11-server-Xvfb` est optionnel, pour le smoke test local.
 
-**Problème GTK 4.6 / libadwaita 1.1 sur ubuntu-22.04.** On vise `v4_14` / `v1_5` : c'est la base qui contient `OverlaySplitView`, `ToolbarView`, `SwitchRow`, `SpinRow`, `PreferencesDialog`, `AlertDialog`, `FileDialog` et `ColorDialog`.
+**Problème GTK 4.6 / libadwaita 1.1 sur ubuntu-22.04.** On vise `v4_18` / `v1_7` (Fedora 42, Debian 13, Ubuntu 25.04 et plus) : c'est une base qui contient `OverlaySplitView`, `ToolbarView`, `SwitchRow`, `SpinRow`, `PreferencesDialog`, `AlertDialog`, `FileDialog` et `ColorDialog`, avec les widgets natifs les plus récents. Ubuntu 24.04 (GTK 4.14, libadwaita 1.5) est trop ancien pour la build GNOME.
 
 - Viser 1.1 obligerait à utiliser des widgets dépréciés (`AdwFlap`, `PreferencesWindow`, `MessageDialog`), puis à tout réécrire : environ 25 % d'effort en plus pour le chrome. Rejeté.
-- Épingler les features `v4_14` / `v1_5` empêche aussi d'appeler par erreur des API plus récentes de Fedora 45.
+- Épingler les features `v4_18` / `v1_7` empêche aussi d'appeler par erreur des API plus récentes de Fedora 45.
 
 **`ci.yml`**
 
-- Matrice : windows-latest, macos-latest, **ubuntu-24.04** (features par défaut, avec `libgtk-4-dev libadwaita-1-dev xvfb`), plus ubuntu-22.04 en `--no-default-features --features custom-ui` (à partir du jalon M10).
+- Matrice : windows-latest et macos-latest, inchangées. Job `linux-gnome` dans un conteneur **`fedora:latest`** (`gtk4-devel`, `libadwaita-devel`, contrôle `pkg-config` à 4.18 et 1.7, features par défaut). Job `linux-classic` sur ubuntu-22.04 en `--no-default-features` (puis `--no-default-features --features custom-ui` à partir du jalon M10).
 - clippy `-D warnings` est lancé pour les deux jeux de features.
 
 **`release.yml`**
 
-- Les jobs `test`, `linux` et `update-linux` passent sur 24.04. `.github/actions/linux-packages` installe les paquets `-dev` GTK.
-- Build : `--no-default-features --features gnome`.
+- Tant que M9 n'est pas fait, les jobs `test`, `linux` et `update-linux` restent sur ubuntu-22.04 en `--no-default-features`. À M9, les jobs de la build GNOME passent dans un conteneur `fedora:latest` (ou sur une image avec libadwaita 1.7 au moins), pas sur 24.04.
+- Build GNOME : `--no-default-features --features gnome`.
 - `.deb` : `depends = "$auto, fontconfig"`. On retire libvulkan, libegl, xkbcommon et les `recommends` X11/Wayland.
-- `.rpm` : même binaire (glibc 2.39, compatible Fedora 40+). `requires` passe à `gtk4 >= 4.14` et `libadwaita >= 1.5`. On garde le test d'installation dans un conteneur `fedora:latest`, et on bascule vers un build en conteneur Fedora en cas de problème de soname.
+- `.rpm` : même binaire (glibc 2.39, compatible Fedora 40+). `requires` passe à `gtk4 >= 4.18` et `libadwaita >= 1.7`. Le build tourne dans un conteneur `fedora:latest`, avec son test d'installation.
 - Nouveau job `linux-classic` sur 22.04 qui produit `trame-classic_*.deb` (avec `Conflicts`/`Replaces: trame`).
 - Smoke test : `xvfb-run` avec `GDK_BACKEND=x11` et `GSK_RENDERER=cairo`, puis le `pgrep -P` existant.
 
@@ -227,7 +229,7 @@ Cette commande tire `glib2-devel` (qui fournit `glib-compile-resources`), `pango
 
 | # | Jalon | Périmètre | Terminé quand | Jours |
 |---|---|---|---|---|
-| **M1** | **Fenêtre GTK avec un terminal (petit, livrable)** | `dnf install` ; features + `build.rs`, `cfg(gnome_ui)` ; dispatch dans `main.rs` avec `TRAME_UI=classic` ; `adw::Application` + `ApplicationWindow` + `HeaderBar` (titre du shell) + `StyleManager` ; `TermView` (Pango `append_layout`, curseur, couleurs du thème) ; `Session` lancée directement avec un `Notifier` vers `async_channel` ; adaptateur `gdk::Key` → winit `Key` vers `encode` + `IMMulticontext` ; redimensionnement ; Ctrl+Shift+C/V. **Aucun accès en écriture au dossier d'état** (pas de `claim`, pas de sauvegarde), pour ne pas abîmer les sessions de la build classique ; job CI ubuntu-24.04 | `cargo run` sur Fedora ouvre une vraie fenêtre Adwaita (CSD, clair/sombre en direct) avec le shell ; bash, vim, htop et less s'affichent correctement ; `TRAME_UI=classic` ouvre l'app complète ; fmt et clippy passent pour les deux jeux de features ; CI verte sur les 3 OS. Les paquets de release restent classiques à ce stade | 4 |
+| **M1** | **Fenêtre GTK avec un terminal (petit, livrable)** | `dnf install` ; features + `build.rs`, `cfg(gnome_ui)` ; dispatch dans `main.rs` avec `TRAME_UI=classic` ; `adw::Application` + `ApplicationWindow` + `HeaderBar` (titre du shell) + `StyleManager` ; `TermView` (Pango `append_layout`, curseur, couleurs du thème) ; `Session` lancée directement avec un `Notifier` vers `async_channel` ; adaptateur `gdk::Key` → winit `Key` vers `encode` + `IMMulticontext` ; redimensionnement ; Ctrl+Shift+C/V. **Aucun accès en écriture au dossier d'état** (pas de `claim`, pas de sauvegarde), pour ne pas abîmer les sessions de la build classique ; job CI `linux-gnome` en conteneur Fedora | `cargo run` sur Fedora ouvre une vraie fenêtre Adwaita (CSD, clair/sombre en direct) avec le shell ; bash, vim, htop et less s'affichent correctement ; `TRAME_UI=classic` ouvre l'app complète ; fmt et clippy passent pour les deux jeux de features ; CI verte sur les 3 OS. Les paquets de release restent classiques à ce stade | 4 |
 | M2 | Coutures neutres, sans changement de comportement | `src/display.rs` + réexports ; `WindowKey(u32)` et `UserEvent<K>` ; `Sessions` construit à partir d'un `Notifier` ; `exiting: bool` au lieu de `&ActiveEventLoop` ; `trame::host` (persist, door, power, update, pending) avec ses tests déplacés dans `tests/host/` | Comportement identique sur les 3 OS, tous les tests passent, aucun import winit/wgpu dans `host` | 4 |
 | M3 | Extraction de `Desk` | Un sujet par PR (onglets, commandes, réglages store/apply, commit d'édition, saved/quit/update, système) ; `Effect` ; `Running` délègue à `Desk` ; `tests/desk/` | UI winit inchangée sur les 3 OS ; fichiers de 150 lignes max ; clippy (`too_many_lines`, `too_many_arguments`) propre | 7 |
 | M4 | Onglets, splits et actions sous GTK | `TabView`/`TabBar` par pane ; `Paned` depuis `Node` (synchronisation des ratios) ; registre `SessionId` → vue ; `GAction` pour chaque `Command` + accélérateurs depuis `Keymap` ; commandes de taille de police | Ouvrir, fermer, splitter, changer de pane et tous les raccourcis par défaut fonctionnent | 6 |
@@ -235,7 +237,7 @@ Cette commande tire `glib2-devel` (qui fournit `glib-compile-resources`), `pango
 | M6 | Parité du terminal | Sélection et copie ; rapports souris ; molette et flèches en écran alternatif ; barre de défilement + défilement fluide ; liens ; boîtes et soulignés ; placement des glyphes larges ; dépôt de fichiers ; confirmation de collage (`AlertDialog`) ; OSC 52 ; `gio::Notification` ; `CellPainter` partagé avec `Scene` | tmux, nvim avec la souris, mc et les prompts Powerline s'affichent correctement ; `tests/ui/terminal` passe toujours ; `tests/termview` ajouté | 8 |
 | M7 | Menus, éditeurs, dialogues, SSH, glisser-déposer | Menus contextuels ; popovers de renommage, couleur, emblème et image ; `FileDialog` ; dialogue SSH + carte hors ligne + reconnexion ; `AlertDialog` de fermeture ; DnD natif de `TabView` + `create-window` ; zones de split/échange ; DnD de la barre latérale ; toasts et bannières | Chaque `MenuEntry`, `Closing` et `DropTarget` de l'UI winit a son équivalent ; SSH se connecte et répond au mot de passe | 8 |
 | M8 | Préférences | `PreferencesDialog` avec 7 pages via `Desk` (store/apply) ; Connexions ; Raccourcis avec capture et notices Taken/Unsupported | Chaque préférence applicable prend effet en direct et est persistée ; les surcharges de raccourcis restent compatibles entre les deux builds | 5 |
-| M9 | Packaging, CI, release | Jobs Linux sur 24.04 ; métadonnées deb/rpm ; desktop et metainfo ; smoke test xvfb ; job `linux-classic` sur 22.04 ; routage de l'updater par variante ; README (commande dnf) | Un tag produit des `.deb`/`.rpm` GTK installables sur Ubuntu 24.04 vierge et Fedora 45, plus un `.deb` classique 22.04 ; une installation existante se met à jour vers la bonne variante. **C'est seulement à ce jalon que l'app installée devient GTK** | 4 |
+| M9 | Packaging, CI, release | Jobs de la build GNOME dans un conteneur `fedora:latest` (libadwaita 1.7 au moins) ; métadonnées deb/rpm ; desktop et metainfo ; smoke test xvfb ; job `linux-classic` sur 22.04 ; routage de l'updater par variante ; README (commande dnf) | Un tag produit des `.deb`/`.rpm` GTK installables sur Fedora 42 et plus et sur une distribution avec libadwaita 1.7, plus un `.deb` classique 22.04 ; une installation existante se met à jour vers la bonne variante. **C'est seulement à ce jalon que l'app installée devient GTK** | 4 |
 | M10 | Touches neutres, sortie de winit sous Linux | `input::{Key, NamedKey, Mods}` avec tests golden des noms persistés ; adaptateurs winit et gdk ; `custom-ui` rendu optionnel ; `tests/{ui,render,text}` sous `#![cfg(feature = "custom-ui")]` | Le binaire Linux de release ne lie plus winit ni wgpu ; les noms restent identiques à l'octet près | 4 |
 | M11 | Performance et polices | `TextNode` + table ASCII + cache de lignes si nécessaire ; échelles fractionnaires 1.25/1.5 ; retrait de `TRAME_UI=classic` | Débit à moins de 10 % de la build classique ; pas de décalage de colonnes ; 0 % de CPU au repos | 3 |
 
