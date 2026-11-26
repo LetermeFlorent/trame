@@ -79,11 +79,12 @@ impl PaneViews {
                 self.style(tab, &state);
             }
         }
-        let shape = Some((inst.id, flexes::structure(&inst.root)));
-        if self.shape != shape {
+        let kept = (self.shape.as_ref())
+            .is_some_and(|(id, root)| *id == inst.id && flexes::same_shape(root, &inst.root));
+        if !kept {
             let tree = tree::build(ctx, &inst.root, Vec::new(), &self.leaves);
             self.root.set_child(Some(&tree));
-            self.shape = shape;
+            self.shape = Some((inst.id, flexes::structure(&inst.root)));
             self.focused = None;
         }
         self.focus(state.desk.workspace.active_tab());

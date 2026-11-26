@@ -21,7 +21,8 @@ impl Leaf {
             view.close_page(&page);
         }
         for (index, &id) in pane.tabs.iter().enumerate() {
-            let Some(page) = find(view, id).or_else(|| add(view, views.get(&id)?)) else {
+            let Some(page) = find(view, id).or_else(|| views.get(&id).map(|term| add(view, term)))
+            else {
                 continue;
             };
             let position = index as i32;
@@ -71,11 +72,11 @@ fn find(view: &adw::TabView, id: SessionId) -> Option<adw::TabPage> {
     pages(view).find(|page| page_session(page) == Some(id))
 }
 
-fn add(view: &adw::TabView, term: &TermView) -> Option<adw::TabPage> {
+fn add(view: &adw::TabView, term: &TermView) -> adw::TabPage {
     detach(term.upcast_ref());
     let bin = adw::Bin::new();
     bin.set_child(Some(term));
     let stack = gtk::Stack::new();
     stack.add_named(&bin, Some(offline::TERM));
-    Some(view.append(&stack))
+    view.append(&stack)
 }

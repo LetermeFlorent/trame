@@ -8,11 +8,9 @@ use trame::workspace::Node;
 use super::flexes::set_share;
 use crate::gnome::window::WindowCtx;
 
-const UNSET: i32 = -1;
-
 struct Handle {
     share: Cell<f32>,
-    applied: Cell<i32>,
+    applied: Cell<Option<i32>>,
     ctx: Weak<WindowCtx>,
     path: Vec<usize>,
     index: usize,
@@ -27,7 +25,7 @@ impl Handle {
 pub fn track(ctx: &Rc<WindowCtx>, paned: &gtk::Paned, share: f32, path: Vec<usize>, index: usize) {
     let handle = Rc::new(Handle {
         share: Cell::new(share),
-        applied: Cell::new(UNSET),
+        applied: Cell::new(None),
         ctx: Rc::downgrade(ctx),
         path,
         index,
@@ -49,7 +47,7 @@ fn keep_share(paned: &gtk::Paned, handle: Rc<Handle>) {
         let handle = handle.clone();
         glib::idle_add_local_once(move || {
             if let Some(paned) = weak.upgrade() {
-                handle.applied.set(paned.max_position());
+                handle.applied.set(Some(paned.max_position()));
                 paned.set_position(handle.position(&paned));
             }
         });
@@ -60,7 +58,7 @@ fn write_back(paned: &gtk::Paned, handle: Rc<Handle>) {
     paned.connect_position_notify(move |paned| {
         let size = extent(paned);
         let moved = paned.position() != handle.position(paned);
-        if paned.max_position() != handle.applied.get() || size <= 0 || !moved {
+        if Some(paned.max_position()) != handle.applied.get() || size <= 0 || !moved {
             return;
         }
         handle.share.set(paned.position() as f32 / size as f32);

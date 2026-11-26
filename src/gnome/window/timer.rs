@@ -58,13 +58,13 @@ fn sync_geometry(ctx: &WindowCtx) {
     };
     let mut s = ctx.state.borrow_mut();
     s.window_size = window;
-    let moved = (s.frame_size.0 - frame.0).abs() > FRAME_TOLERANCE
-        || (s.frame_size.1 - frame.1).abs() > FRAME_TOLERANCE;
     if (s.window_scale - scale).abs() > SCALE_TOLERANCE {
         s.window_scale = scale;
         s.frame_size = frame;
         s.apply_scale();
-    } else if moved {
+    } else if (s.frame_size.0 - frame.0).abs() > FRAME_TOLERANCE
+        || (s.frame_size.1 - frame.1).abs() > FRAME_TOLERANCE
+    {
         s.frame_size = frame;
         s.relayout();
     }

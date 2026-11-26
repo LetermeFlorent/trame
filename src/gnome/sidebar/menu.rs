@@ -57,15 +57,10 @@ fn open_at(ctx: &Weak<WindowCtx>, x: f64, y: f64) {
         let menu = menu.clone();
         glib::idle_add_local_once(move || menu.unparent());
     });
-    let origin = c
-        .shell
-        .sidebar
-        .list
-        .compute_point(
-            &c.shell.split,
-            &gtk::graphene::Point::new(x as f32, y as f32),
-        )
-        .unwrap_or_else(|| gtk::graphene::Point::new(x as f32, y as f32));
+    let clicked = gtk::graphene::Point::new(x as f32, y as f32);
+    let origin = (c.shell.sidebar.list)
+        .compute_point(&c.shell.split, &clicked)
+        .unwrap_or(clicked);
     let point = gdk::Rectangle::new(origin.x() as i32, origin.y() as i32, 1, 1);
     menu.set_pointing_to(Some(&point));
     menu.popup();

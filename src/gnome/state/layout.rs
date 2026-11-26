@@ -30,8 +30,8 @@ impl WindowState {
                 self.desk.icons.load(id);
             }
         }
-        let visible = self.desk.workspace.active_instance().map(Instance::tabs);
-        self.labels = visible
+        self.labels = (self.desk.workspace.active_instance())
+            .map(Instance::tabs)
             .unwrap_or_default()
             .into_iter()
             .map(|id| (id, self.desk.sessions.label(id)))

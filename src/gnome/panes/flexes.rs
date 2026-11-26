@@ -12,6 +12,28 @@ pub fn structure(node: &Node) -> Node {
     }
 }
 
+pub fn same_shape(kept: &Node, live: &Node) -> bool {
+    match (kept, live) {
+        (Node::Pane(a), Node::Pane(b)) => a == b,
+        (
+            Node::Split { axis, children, .. },
+            Node::Split {
+                axis: live_axis,
+                children: live_children,
+                ..
+            },
+        ) => {
+            axis == live_axis
+                && children.len() == live_children.len()
+                && children
+                    .iter()
+                    .zip(live_children)
+                    .all(|(a, b)| same_shape(a, b))
+        }
+        _ => false,
+    }
+}
+
 pub fn set_share(flexes: &mut [f32], pinned: &mut Vec<bool>, index: usize, share: f32) {
     let Some((first, tail)) = flexes.get_mut(index..).and_then(<[f32]>::split_first_mut) else {
         return;

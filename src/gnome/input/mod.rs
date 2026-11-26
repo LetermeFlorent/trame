@@ -98,7 +98,6 @@ fn scroll_active(state: &mut WindowState, pages: isize, top: bool, bottom: bool)
         let smooth = state.desk.preferences.smooth_scroll;
         scroll_history(&mut state.motion, id, screen, pages * page, smooth);
     }
-    drop(terminal);
     CaptureOutcome::Consumed
 }
 

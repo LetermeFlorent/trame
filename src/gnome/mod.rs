@@ -65,10 +65,9 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     *weak_slot.borrow_mut() = builder_weak.clone();
     wire_background(&app, &fleet_cell, &builder_weak);
     actions::install_app(&app, &builder_weak);
-    let hold = Rc::clone(&fleet_cell);
     app.connect_activate(move |a| {
-        if hold.borrow().windows.is_empty() {
-            hold.borrow_mut().open_saved(a);
+        if fleet_cell.borrow().windows.is_empty() {
+            fleet_cell.borrow_mut().open_saved(a);
         }
     });
     if app.run_with_args::<&str>(&[]) == glib::ExitCode::SUCCESS {

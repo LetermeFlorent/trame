@@ -80,7 +80,6 @@ impl PictureOverlay {
         label: &str,
     ) {
         self.set_view(view);
-        let worker = view.worker();
         let job = self.inner.next_job.get().wrapping_add(1);
         self.inner.next_job.set(job);
         self.inner.active_job.set(Some(job));
@@ -89,13 +88,11 @@ impl PictureOverlay {
         *self.inner.path.borrow_mut() = path;
         self.inner.picture.set_paintable(gdk::Paintable::NONE);
         self.inner.root.set_visible(true);
-        if let Some(v) = self.inner.view.borrow().upgrade() {
-            v.set_picture_open(true);
-        }
+        view.set_picture_open(true);
         if let Some(cb) = self.inner.on_state.borrow().as_ref() {
             cb(true);
         }
-        worker.send(WorkerJob::Overlay(
+        view.worker().send(WorkerJob::Overlay(
             job,
             (MAX_OVERLAY_SIDE, MAX_OVERLAY_SIDE),
             source,
