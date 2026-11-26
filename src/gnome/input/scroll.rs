@@ -11,6 +11,7 @@ use winit::keyboard::ModifiersState;
 use crate::gnome::state::WindowState;
 
 const WHEEL_LINES: f32 = 3.0;
+const MAX_WHEEL_REPORTS: usize = 10;
 
 pub fn scroll_lines(
     state: &mut WindowState,
@@ -83,7 +84,7 @@ fn wheel_packets(state: &WindowState, lines: isize, point: Point, modes: Modes) 
     };
     encode_mouse(&event, modes)
         .unwrap_or_default()
-        .repeat(lines.unsigned_abs().min(10))
+        .repeat(lines.unsigned_abs().min(MAX_WHEEL_REPORTS))
 }
 
 fn mouse_mods(m: ModifiersState) -> MouseModifiers {

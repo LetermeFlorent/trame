@@ -17,6 +17,8 @@ use trame::text::{DEFAULT_LINE_HEIGHT, TextSystem};
 use trame::ui::{FrameLayout, Motion, UiMetrics, frame::ShortcutsView};
 use winit::keyboard::ModifiersState;
 
+const START_CELL: (f32, f32) = (8.0, 17.0);
+
 type InitGeom = ((f32, f32), f32, UiMetrics);
 type InitParts = (Desk, TextSystem, FrameLayout, Motion);
 
@@ -71,7 +73,7 @@ impl WindowState {
             maximized: false,
             fullscreen: false,
             hidden: false,
-            cell_size: (8.0, 17.0),
+            cell_size: START_CELL,
             view_grids: HashMap::new(),
             keymap: None,
             labels: HashMap::new(),

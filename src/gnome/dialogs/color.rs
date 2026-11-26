@@ -10,6 +10,9 @@ use trame::ui::frame::EditTarget;
 use super::{chip, commit, grid, heading, icon_button, section, sheet, then_close};
 use crate::gnome::window::WindowCtx;
 
+const RED_SHIFT: u32 = 16;
+const GREEN_SHIFT: u32 = 8;
+
 pub fn open(ctx: &Rc<WindowCtx>, target: EditTarget) {
     let state = ctx.state.borrow();
     let strings = state.desk.strings;
@@ -142,6 +145,6 @@ fn chooser(
 }
 
 pub fn rgb_of(rgba: &gdk::RGBA) -> u32 {
-    let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u32;
-    byte(rgba.red()) << 16 | byte(rgba.green()) << 8 | byte(rgba.blue())
+    let byte = |v: f32| (v.clamp(0.0, 1.0) * f32::from(u8::MAX)).round() as u32;
+    byte(rgba.red()) << RED_SHIFT | byte(rgba.green()) << GREEN_SHIFT | byte(rgba.blue())
 }

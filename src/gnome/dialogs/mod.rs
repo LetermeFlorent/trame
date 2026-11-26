@@ -20,6 +20,10 @@ use crate::gnome::window::timer::{refresh, settle_now};
 
 pub use files::choose_folder;
 
+const SHEET_WIDTH: i32 = 380;
+const GRID_MIN_COLUMNS: u32 = 5;
+const GRID_MAX_COLUMNS: u32 = 9;
+const GRID_GAP: u32 = 6;
 const CHIP_CSS: &str = "button.trame-chip { min-width: 32px; min-height: 32px; padding: 0; }\n";
 
 thread_local! {
@@ -49,7 +53,7 @@ fn sheet(title: &str, page: &adw::PreferencesPage) -> adw::Dialog {
     view.set_content(Some(page));
     adw::Dialog::builder()
         .title(title)
-        .content_width(380)
+        .content_width(SHEET_WIDTH)
         .child(&view)
         .build()
 }
@@ -84,10 +88,10 @@ fn grid() -> gtk::FlowBox {
     gtk::FlowBox::builder()
         .selection_mode(gtk::SelectionMode::None)
         .homogeneous(true)
-        .min_children_per_line(5)
-        .max_children_per_line(9)
-        .column_spacing(6)
-        .row_spacing(6)
+        .min_children_per_line(GRID_MIN_COLUMNS)
+        .max_children_per_line(GRID_MAX_COLUMNS)
+        .column_spacing(GRID_GAP)
+        .row_spacing(GRID_GAP)
         .build()
 }
 

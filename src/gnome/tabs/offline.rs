@@ -10,6 +10,7 @@ use crate::gnome::window::timer::{refresh, settle_now};
 
 pub const TERM: &str = "term";
 const OFFLINE: &str = "offline";
+const BUTTON_GAP: i32 = 12;
 
 type Act = fn(&mut Desk, SessionId) -> Effects;
 
@@ -33,7 +34,7 @@ pub fn show(stack: &gtk::Stack, ctx: &Weak<WindowCtx>, id: SessionId, offline: b
 }
 
 fn status_page(ctx: &Weak<WindowCtx>, id: SessionId, strings: &Strings) -> adw::StatusPage {
-    let buttons = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    let buttons = gtk::Box::new(gtk::Orientation::Vertical, BUTTON_GAP);
     buttons.set_halign(gtk::Align::Center);
     let reconnect = button(ctx, id, strings.reconnect, Desk::reconnect);
     reconnect.add_css_class("suggested-action");

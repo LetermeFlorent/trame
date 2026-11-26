@@ -11,6 +11,8 @@ use super::input::run_pending_action;
 use crate::gnome::dialogs::confirm;
 
 const MIN_WAKE_WAIT: Duration = Duration::from_millis(4);
+const FRAME_TOLERANCE: f32 = 0.5;
+const SCALE_TOLERANCE: f32 = 0.01;
 
 pub fn refresh(ctx: &Rc<WindowCtx>) {
     sync_geometry(ctx);
@@ -56,8 +58,9 @@ fn sync_geometry(ctx: &WindowCtx) {
     };
     let mut s = ctx.state.borrow_mut();
     s.window_size = window;
-    let moved = (s.frame_size.0 - frame.0).abs() > 0.5 || (s.frame_size.1 - frame.1).abs() > 0.5;
-    if (s.window_scale - scale).abs() > 0.01 {
+    let moved = (s.frame_size.0 - frame.0).abs() > FRAME_TOLERANCE
+        || (s.frame_size.1 - frame.1).abs() > FRAME_TOLERANCE;
+    if (s.window_scale - scale).abs() > SCALE_TOLERANCE {
         s.window_scale = scale;
         s.frame_size = frame;
         s.apply_scale();

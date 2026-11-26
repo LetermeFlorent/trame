@@ -11,6 +11,7 @@ use crate::gnome::window::WindowCtx;
 use crate::gnome::window::timer::{refresh, settle_now};
 
 type Carried = (WindowKey, InstanceId);
+const MIN_TO_GIVE: usize = 2;
 
 pub fn wire_drag(ctx: &Rc<WindowCtx>) {
     let list = &ctx.shell.sidebar.list;
@@ -66,11 +67,12 @@ fn live(weak: &Weak<WindowCtx>) -> Option<Rc<WindowCtx>> {
 }
 
 fn pack((key, id): Carried) -> u64 {
-    (u64::from(key.0) << 32) | u64::from(id.0)
+    (u64::from(key.0) << u32::BITS) | u64::from(id.0)
 }
 
 fn unpack(value: u64) -> Carried {
-    (WindowKey((value >> 32) as u32), InstanceId(value as u32))
+    let key = WindowKey((value >> u32::BITS) as u32);
+    (key, InstanceId(value as u32))
 }
 
 fn dropped(ctx: &Rc<WindowCtx>, (from, id): Carried, to: Option<usize>) {
@@ -103,7 +105,7 @@ fn dropped(ctx: &Rc<WindowCtx>, (from, id): Carried, to: Option<usize>) {
 fn given_out(ctx: &Rc<WindowCtx>, id: InstanceId) {
     let moved = {
         let mut s = ctx.state.borrow_mut();
-        if s.desk.workspace.instances.len() < 2 {
+        if s.desk.workspace.instances.len() < MIN_TO_GIVE {
             return;
         }
         let moved = s.desk.give_instance(id);
@@ -134,7 +136,7 @@ pub fn carry_instance(
     id: InstanceId,
     to: Option<usize>,
 ) -> bool {
-    if source.desk.workspace.instances.len() < 2 {
+    if source.desk.workspace.instances.len() < MIN_TO_GIVE {
         return false;
     }
     let moved = source.desk.give_instance(id);

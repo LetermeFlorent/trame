@@ -1,3 +1,5 @@
+use std::ops::RangeInclusive;
+
 use gtk::gdk;
 use gtk::prelude::ToValue;
 use trame::input::{Combo, Trigger};
@@ -6,6 +8,9 @@ use winit::keyboard::{KeyCode, NamedKey, NativeKeyCode, PhysicalKey};
 const FIRST_EVDEV_DIGIT: u32 = 10;
 const LAST_EVDEV_DIGIT: u32 = 19;
 const UNICODE_KEYVAL: u32 = 0x0100_0000;
+const DECIMAL: u32 = 10;
+const PRINTABLE_ASCII: RangeInclusive<u32> = 0x20..=0x7e;
+const PRINTABLE_LATIN1: RangeInclusive<u32> = 0xa0..=0xff;
 const NUMPAD: [(gdk::Key, KeyCode); 15] = [
     (gdk::Key::KP_0, KeyCode::Numpad0),
     (gdk::Key::KP_1, KeyCode::Numpad1),
@@ -98,7 +103,7 @@ pub fn physical_of(keyval: gdk::Key, keycode: u32) -> PhysicalKey {
 pub fn accel_of(combo: &Combo) -> Option<(gdk::Key, gdk::ModifierType)> {
     let key = match combo.trigger {
         Trigger::Char(single) => keyval(single)?,
-        Trigger::Digit(digit) => keyval(char::from_digit(u32::from(digit), 10)?)?,
+        Trigger::Digit(digit) => keyval(char::from_digit(u32::from(digit), DECIMAL)?)?,
         Trigger::Numpad(code) => NUMPAD.iter().find(|(_, c)| *c == code)?.0,
         Trigger::Named(_) => gdk::Key::from_name(gdk_name(&combo.trigger.text()))?,
     };
@@ -118,7 +123,7 @@ pub fn accel_of(combo: &Combo) -> Option<(gdk::Key, gdk::ModifierType)> {
 
 fn keyval(single: char) -> Option<gdk::Key> {
     let code = u32::from(single);
-    let latin = matches!(code, 0x20..=0x7e | 0xa0..=0xff);
+    let latin = PRINTABLE_ASCII.contains(&code) || PRINTABLE_LATIN1.contains(&code);
     let raw = if latin { code } else { UNICODE_KEYVAL | code };
     raw.to_value().get().ok()
 }

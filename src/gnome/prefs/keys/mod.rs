@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use trame::display::Platform;
-use trame::input::{Combo, Keymap, Overrides};
+use trame::input::{ACTIONS, Combo, Keymap, Overrides};
 use trame::locale::Strings;
 use trame::ui::frame::key_label;
 
@@ -16,7 +16,8 @@ use super::rows::Rows;
 use super::{group, icon_button, page};
 use crate::gnome::window::WindowCtx;
 
-const GROUPS: [Range<usize>; 6] = [0..4, 4..7, 7..14, 14..16, 16..19, 19..23];
+const GROUPS: [Range<usize>; 6] = [0..4, 4..7, 7..14, 14..16, 16..19, 19..ACTIONS.len()];
+const PAGE_NAME: &str = "shortcuts";
 const ICON: &str = "preferences-desktop-keyboard-shortcuts-symbolic";
 
 type Shown = (&'static Strings, Platform);
@@ -39,7 +40,7 @@ pub fn editable(rows: &Rc<Rows>, shown: Shown) -> adw::PreferencesPage {
         writer.write(|p| p.with(|n| n.shortcuts = Overrides::default()));
     });
     groups.push(group(None, &[reset.upcast()]));
-    page("shortcuts", (strings.keys.tab, ICON), &groups)
+    page(PAGE_NAME, (strings.keys.tab, ICON), &groups)
 }
 
 pub fn show(ctx: &Rc<WindowCtx>) {
@@ -64,7 +65,7 @@ pub fn show(ctx: &Rc<WindowCtx>) {
         .title(strings.keys.tab)
         .search_enabled(true)
         .build();
-    dialog.add(&page("shortcuts", (strings.keys.tab, ICON), &groups));
+    dialog.add(&page(PAGE_NAME, (strings.keys.tab, ICON), &groups));
     dialog.present(Some(&ctx.window));
 }
 

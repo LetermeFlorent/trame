@@ -12,6 +12,8 @@ use winit::keyboard::{Key, NamedKey};
 use super::super::rows::Rows;
 use crate::gnome::input::keys::DecodedKey;
 
+const CAPTURE_WIDTH: i32 = 420;
+
 pub fn open(rows: &Rc<Rows>, strings: &'static Strings, action: usize) {
     let Some(ctx) = rows.ctx.upgrade() else {
         return;
@@ -31,7 +33,7 @@ pub fn open(rows: &Rc<Rows>, strings: &'static Strings, action: usize) {
     view.set_content(Some(&status));
     let dialog = adw::Dialog::builder()
         .title(strings.keys.add_key)
-        .content_width(420)
+        .content_width(CAPTURE_WIDTH)
         .child(&view)
         .build();
     dialog.add_controller(listener(rows, strings, action, (&dialog, &status)));

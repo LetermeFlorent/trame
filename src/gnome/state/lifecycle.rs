@@ -9,6 +9,7 @@ use super::WindowState;
 
 const WORK_FRAME: Duration = Duration::from_millis(33);
 const GLIDE_FRAME: Duration = Duration::from_millis(16);
+const SAVE_DELAY: Duration = Duration::from_millis(10);
 
 impl WindowState {
     pub fn ask_close(&mut self, closing: Closing) {
@@ -81,9 +82,7 @@ impl WindowState {
             }
         }
         let snap = self.snapshot();
-        let save = self
-            .desk
-            .save_deadline(now + Duration::from_millis(10), || snap);
+        let save = self.desk.save_deadline(now + SAVE_DELAY, || snap);
         self.apply(save.effects);
         let text = self.desk.transcript_deadline(now);
         let secret = self.desk.sessions.secret_deadline(now);
