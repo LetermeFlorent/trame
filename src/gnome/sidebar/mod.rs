@@ -1,6 +1,7 @@
 mod drag;
 mod emblem;
 mod menu;
+mod moves;
 mod row;
 mod sync;
 #[cfg(test)]

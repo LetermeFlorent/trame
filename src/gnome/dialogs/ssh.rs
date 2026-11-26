@@ -40,7 +40,7 @@ pub fn open(ctx: &Rc<WindowCtx>, target: EditTarget) {
     });
     fill(&saved);
     let later = Rc::downgrade(&saved);
-    super::confirm::on_return(ctx, &dialog, move || {
+    super::on_return(ctx, &dialog, move || {
         if let Some(saved) = later.upgrade() {
             fill(&saved);
         }

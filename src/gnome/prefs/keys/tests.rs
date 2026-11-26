@@ -3,7 +3,8 @@ use trame::input::{Keymap, Overrides};
 use trame::locale::Language;
 use trame::ui::frame::{KeyNotice, key_label};
 
-use super::capture::{notice_text, without};
+use super::capture::notice_text;
+use super::removal::without;
 use super::{KeyLabels, keys_text};
 use crate::gnome::actions::tests::test_state;
 

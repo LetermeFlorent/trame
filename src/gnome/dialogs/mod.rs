@@ -10,10 +10,11 @@ mod tests;
 use std::{cell::RefCell, rc::Rc};
 
 use adw::prelude::*;
-use gtk::gdk;
+use gtk::{gdk, glib};
 use trame::theme::{Swatch, Theme};
 use trame::ui::frame::{EditTarget, MenuEntry};
 
+use crate::gnome::prefs::icon_button;
 use crate::gnome::shell::sentence;
 use crate::gnome::window::WindowCtx;
 use crate::gnome::window::timer::commit;
@@ -130,13 +131,19 @@ fn attach_chips() -> (gtk::CssProvider, String) {
     (provider, CHIP_CSS.to_owned())
 }
 
-pub(super) fn icon_button(icon: &str, tip: &str) -> gtk::Button {
-    let button = gtk::Button::builder()
-        .icon_name(icon)
-        .tooltip_text(tip)
-        .valign(gtk::Align::Center)
-        .css_classes(["flat"])
-        .build();
-    button.update_property(&[gtk::accessible::Property::Label(tip)]);
-    button
+pub fn on_return(ctx: &Rc<WindowCtx>, dialog: &adw::Dialog, again: impl Fn() + 'static) {
+    let (watched, again) = (dialog.downgrade(), Rc::new(again));
+    let handler = ctx.window.connect_visible_dialog_notify(move |window| {
+        let shown = watched.upgrade();
+        if shown.is_some() && window.visible_dialog() == shown {
+            let again = Rc::clone(&again);
+            glib::idle_add_local_once(move || again());
+        }
+    });
+    let (window, handler) = (ctx.window.clone(), RefCell::new(Some(handler)));
+    dialog.connect_closed(move |_| {
+        if let Some(handler) = handler.take() {
+            window.disconnect(handler);
+        }
+    });
 }

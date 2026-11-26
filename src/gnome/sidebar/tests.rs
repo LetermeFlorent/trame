@@ -4,8 +4,8 @@ use trame::session::SessionId;
 use trame::theme::{Appearance, Emblem, Letters, Swatch, Theme};
 use trame::workspace::InstanceId;
 
-use super::drag::{carry_instance, move_row};
 use super::emblem::{icon_name, swatch_rule};
+use super::moves::{carry_instance, move_row};
 use crate::gnome::actions::tests::test_state;
 
 #[test]

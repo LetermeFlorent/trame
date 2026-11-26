@@ -1,8 +1,6 @@
-use std::cell::RefCell;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use gtk::glib;
 use trame::desk::{Confirm, Question};
 use trame::locale::Strings;
 
@@ -68,21 +66,4 @@ fn present(ctx: &Rc<WindowCtx>, q: &Question) {
     });
     ctx.shell.confirm.replace(Some(dialog.clone()));
     dialog.present(Some(&ctx.window));
-}
-
-pub fn on_return(ctx: &Rc<WindowCtx>, dialog: &adw::Dialog, again: impl Fn() + 'static) {
-    let (watched, again) = (dialog.downgrade(), Rc::new(again));
-    let handler = ctx.window.connect_visible_dialog_notify(move |window| {
-        let shown = watched.upgrade();
-        if shown.is_some() && window.visible_dialog() == shown {
-            let again = Rc::clone(&again);
-            glib::idle_add_local_once(move || again());
-        }
-    });
-    let (window, handler) = (ctx.window.clone(), RefCell::new(Some(handler)));
-    dialog.connect_closed(move |_| {
-        if let Some(handler) = handler.take() {
-            window.disconnect(handler);
-        }
-    });
 }

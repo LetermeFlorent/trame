@@ -13,7 +13,7 @@ use std::rc::Rc;
 use adw::prelude::*;
 use gtk::{gio, glib};
 
-use crate::gnome::dialogs::confirm::on_return;
+use crate::gnome::dialogs::on_return;
 use crate::gnome::window::WindowCtx;
 use rows::RowSync;
 

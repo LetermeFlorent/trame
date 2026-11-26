@@ -2,10 +2,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::glib;
-use trame::display::Platform;
-use trame::input::Keymap;
 use trame::locale::Strings;
-use trame::preferences::Preferences;
 use trame::ui::frame::{KeyNotice, ShortcutsView};
 use winit::keyboard::{Key, NamedKey};
 
@@ -105,17 +102,4 @@ pub(super) fn notice_text(strings: &Strings, notice: KeyNotice) -> String {
         KeyNotice::Typing => strings.keys.typing.to_string(),
         KeyNotice::Unsupported => strings.keys.unsupported.to_string(),
     }
-}
-
-pub(super) fn without(
-    p: &Preferences,
-    platform: Platform,
-    action: usize,
-    index: usize,
-) -> Preferences {
-    let mut keys = Keymap::new(platform, &p.shortcuts).keys(action);
-    if index < keys.len() {
-        keys.remove(index);
-    }
-    p.with(|n| n.shortcuts = n.shortcuts.with_keys(action, keys, platform))
 }

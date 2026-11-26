@@ -1,4 +1,5 @@
 mod capture;
+mod removal;
 #[cfg(test)]
 mod tests;
 
@@ -102,12 +103,8 @@ fn command_row(rows: &Rc<RowSync>, labels: KeyLabels, action: usize) -> adw::Exp
             .enumerate()
             .map(|(index, combo)| key_row(&rows, labels, (action, index), combo).upcast())
             .collect();
-        made.extend(tools(
-            &rows,
-            labels,
-            action,
-            p.shortcuts.keys(action).is_some(),
-        ));
+        let changed = p.shortcuts.keys(action).is_some();
+        made.extend(tools(&rows, labels, action, changed));
         made.iter().for_each(|w| expander.add_row(w));
         *added.borrow_mut() = made;
     });
@@ -127,7 +124,7 @@ fn key_row(
     let remove = icon_button("list-remove-symbolic", strings.remove);
     row.add_suffix(&remove);
     let writer = Rc::clone(rows);
-    remove.connect_clicked(move |_| writer.write(|p| capture::without(p, platform, action, index)));
+    remove.connect_clicked(move |_| writer.write(|p| removal::without(p, platform, action, index)));
     row
 }
 
