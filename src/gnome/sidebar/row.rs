@@ -22,6 +22,7 @@ const CHEVRON_VIEW: f64 = 24.0;
 const CHEVRON_STROKE: f64 = 2.0;
 const CLOSE_ICON: &str = "window-close-symbolic";
 const WEAVE_SIZE: i32 = 18;
+const COUNT_MARGIN: i32 = 12;
 
 type Look = (Emblem, Option<Swatch>, bool, Appearance);
 
@@ -101,17 +102,22 @@ impl InstanceRow {
         let chevron = chevron(folded.clone());
         let fold = fold_button(&chevron, id, handler);
         let close = close_button(item, handler);
-        let ends = gtk::Box::new(gtk::Orientation::Horizontal, END_SPACING);
-        ends.append(&count);
-        ends.append(&fold);
-        ends.append(&close);
+        let actions = gtk::Box::new(gtk::Orientation::Horizontal, END_SPACING);
+        actions.append(&fold);
+        actions.append(&close);
+        count.set_halign(gtk::Align::End);
+        count.set_valign(gtk::Align::Center);
+        count.set_margin_end(COUNT_MARGIN);
+        count.set_can_target(false);
+        let ends = gtk::Overlay::builder().child(&actions).build();
+        ends.add_overlay(&count);
         let line = gtk::Box::new(gtk::Orientation::Horizontal, ROW_SPACING);
         let slot = Slot::new(&avatar, WEAVE_SIZE);
         line.append(slot.widget());
         line.append(&name);
         line.append(&ends);
         let widget = gtk::ListBoxRow::builder().child(&line).build();
-        wire_row(&widget, &close, item, handler);
+        wire_row(&widget, actions.upcast_ref(), Some(count.upcast_ref()), item, handler);
         Self {
             widget,
             id,
@@ -177,23 +183,24 @@ pub(super) fn close_button(item: SidebarItem, handler: &Handler) -> gtk::Button 
     close.set_valign(gtk::Align::Center);
     let handler = handler.clone();
     close.connect_clicked(move |_| emit(&handler, RowAction::Close(item)));
-    close.set_opacity(0.0);
-    close.set_can_target(false);
     close
 }
 
 pub(super) fn wire_row(
     widget: &gtk::ListBoxRow,
-    close: &gtk::Button,
+    actions: &gtk::Widget,
+    count: Option<&gtk::Widget>,
     item: SidebarItem,
     handler: &Handler,
 ) {
+    actions.set_opacity(0.0);
+    actions.set_can_target(false);
     let hover = gtk::EventControllerMotion::new();
     let fade = Fade::default();
-    let (shown, shown_fade) = (close.clone(), fade.clone());
+    let pair = (actions.clone(), count.cloned());
+    let (shown, shown_fade) = (pair.clone(), fade.clone());
     hover.connect_enter(move |_, _, _| reveal(&shown, &shown_fade, true));
-    let hidden = close.clone();
-    hover.connect_leave(move |_| reveal(&hidden, &fade, false));
+    hover.connect_leave(move |_| reveal(&pair, &fade, false));
     widget.add_controller(hover);
     let click = gtk::GestureClick::new();
     let handler = handler.clone();
@@ -207,18 +214,22 @@ pub(super) fn wire_row(
 
 type Fade = Rc<RefCell<Option<adw::TimedAnimation>>>;
 
-fn reveal(close: &gtk::Button, fade: &Fade, shown: bool) {
-    close.set_can_target(shown);
-    let weak = close.downgrade();
+fn reveal((actions, count): &(gtk::Widget, Option<gtk::Widget>), fade: &Fade, shown: bool) {
+    actions.set_can_target(shown);
+    let weak = actions.downgrade();
+    let count = count.as_ref().map(|c| c.downgrade());
     let target = adw::CallbackAnimationTarget::new(move |value| {
-        if let Some(close) = weak.upgrade() {
-            close.set_opacity(value);
+        if let Some(actions) = weak.upgrade() {
+            actions.set_opacity(value);
+        }
+        if let Some(count) = count.as_ref().and_then(|c| c.upgrade()) {
+            count.set_opacity(1.0 - value);
         }
     });
     let to = if shown { 1.0 } else { 0.0 };
     let animation = adw::TimedAnimation::new(
-        close,
-        close.opacity(),
+        actions,
+        actions.opacity(),
         to,
         DURATION.as_millis() as u32,
         target,

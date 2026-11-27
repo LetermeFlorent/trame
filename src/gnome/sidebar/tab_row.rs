@@ -35,7 +35,7 @@ impl TabRow {
         line.append(&name);
         line.append(&close);
         let widget = gtk::ListBoxRow::builder().child(&line).build();
-        wire_row(&widget, &close, item, handler);
+        wire_row(&widget, close.upcast_ref(), None, item, handler);
         Self {
             widget,
             id,
