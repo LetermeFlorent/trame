@@ -21,6 +21,7 @@ default = ["gnome"]
 capture = []
 dump = []
 gnome = ["dep:gtk", "dep:adw", "dep:async-channel"]
+qt = ["dep:cxx", "dep:cxx-qt", "dep:cxx-qt-lib", "dep:cxx-qt-build", "dep:raw-window-handle"]
 
 [dependencies]
 winit = { version = "0.30.13", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen"] }
@@ -78,6 +79,13 @@ zbus = { version = "5", default-features = false, features = ["async-io", "block
 gtk = { package = "gtk4", version = "0.10", features = ["v4_18"], optional = true }
 adw = { package = "libadwaita", version = "0.8", features = ["v1_7"], optional = true }
 async-channel = { version = "2", optional = true }
+cxx = { version = "1", optional = true }
+raw-window-handle = { version = "0.6", optional = true }
+cxx-qt = { version = "0.10", optional = true }
+cxx-qt-lib = { version = "0.10", features = ["qt_gui", "qt_qml"], optional = true }
+
+[target.'cfg(target_os = "linux")'.build-dependencies]
+cxx-qt-build = { version = "0.10", optional = true }
 
 [profile.release]
 opt-level = 3
