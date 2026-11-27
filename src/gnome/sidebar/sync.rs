@@ -3,6 +3,7 @@ use trame::workspace::Workspace;
 
 use super::Sidebar;
 use super::row::Row;
+use super::weave::WEAVE_PERIOD;
 use crate::gnome::state::WindowState;
 
 pub(super) fn items(ws: &Workspace) -> Vec<SidebarItem> {
@@ -21,6 +22,7 @@ impl Sidebar {
         let desk = &s.desk;
         let ws = &desk.workspace;
         let items = items(ws);
+        let phase = s.motion.phase(WEAVE_PERIOD);
         let mut rows = self.rows.borrow_mut();
         if rows.iter().map(Row::item).ne(items.iter().copied()) {
             for row in rows.drain(..) {
@@ -36,10 +38,12 @@ impl Sidebar {
             match row {
                 Row::Instance(row) => {
                     if let Some(inst) = ws.instance(row.id) {
-                        row.update(inst, desk, &self.swatches);
+                        row.update(inst, desk, &self.swatches, phase);
                     }
                 }
-                Row::Tab(row) => row.update(&s.tab_title(row.id)),
+                Row::Tab(row) => {
+                    row.update(&s.tab_title(row.id), desk.sessions.working(row.id), phase)
+                }
             }
         }
         let instance = ws.instances.get(ws.active).map(|i| i.id);

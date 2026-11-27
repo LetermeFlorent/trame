@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use adw::prelude::*;
@@ -6,17 +6,22 @@ use gtk::glib;
 use trame::desk::Desk;
 use trame::theme::{Appearance, Emblem, Swatch};
 use trame::ui::frame::SidebarItem;
+use trame::ui::motion::DURATION;
 use trame::workspace::{Instance, InstanceId};
 
 use super::emblem::{Swatches, show};
 use super::tab_row::TabRow;
+use super::weave::Slot;
 
 const AVATAR_SIZE: i32 = 24;
 const ROW_SPACING: i32 = 12;
 const END_SPACING: i32 = 2;
+const FOLD_GAP: i32 = 8;
+const CHEVRON_SIZE: i32 = 14;
+const CHEVRON_VIEW: f64 = 24.0;
+const CHEVRON_STROKE: f64 = 2.0;
 const CLOSE_ICON: &str = "window-close-symbolic";
-const OPEN_ICON: &str = "pan-down-symbolic";
-const FOLDED_ICON: &str = "pan-end-symbolic";
+const WEAVE_SIZE: i32 = 18;
 
 type Look = (Emblem, Option<Swatch>, bool, Appearance);
 
@@ -61,11 +66,23 @@ pub struct InstanceRow {
     pub widget: gtk::ListBoxRow,
     pub id: InstanceId,
     avatar: adw::Avatar,
+    slot: Slot,
     name: gtk::Label,
     count: gtk::Label,
-    fold: gtk::Button,
+    chevron: gtk::DrawingArea,
+    folded: Rc<Cell<bool>>,
     look: RefCell<Option<Look>>,
     class: RefCell<Option<String>>,
+}
+
+fn fold_button(chevron: &gtk::DrawingArea, id: InstanceId, handler: &Handler) -> gtk::Button {
+    let fold = gtk::Button::builder().child(chevron).build();
+    fold.add_css_class("flat");
+    fold.set_valign(gtk::Align::Center);
+    fold.set_margin_end(FOLD_GAP - END_SPACING);
+    let on_fold = handler.clone();
+    fold.connect_clicked(move |_| emit(&on_fold, RowAction::Fold(id)));
+    fold
 }
 
 impl InstanceRow {
@@ -80,18 +97,17 @@ impl InstanceRow {
         name.add_css_class("heading");
         let count = gtk::Label::new(None);
         count.add_css_class("dim-label");
-        let fold = gtk::Button::from_icon_name(OPEN_ICON);
-        fold.add_css_class("flat");
-        fold.set_valign(gtk::Align::Center);
-        let on_fold = handler.clone();
-        fold.connect_clicked(move |_| emit(&on_fold, RowAction::Fold(id)));
+        let folded = Rc::new(Cell::new(false));
+        let chevron = chevron(folded.clone());
+        let fold = fold_button(&chevron, id, handler);
         let close = close_button(item, handler);
         let ends = gtk::Box::new(gtk::Orientation::Horizontal, END_SPACING);
         ends.append(&count);
         ends.append(&fold);
         ends.append(&close);
         let line = gtk::Box::new(gtk::Orientation::Horizontal, ROW_SPACING);
-        line.append(&avatar);
+        let slot = Slot::new(&avatar, WEAVE_SIZE);
+        line.append(slot.widget());
         line.append(&name);
         line.append(&ends);
         let widget = gtk::ListBoxRow::builder().child(&line).build();
@@ -100,15 +116,17 @@ impl InstanceRow {
             widget,
             id,
             avatar,
+            slot,
             name,
             count,
-            fold,
+            chevron,
+            folded,
             look: RefCell::new(None),
             class: RefCell::new(None),
         }
     }
 
-    pub fn update(&self, inst: &Instance, desk: &Desk, swatches: &Swatches) {
+    pub fn update(&self, inst: &Instance, desk: &Desk, swatches: &Swatches, phase: f32) {
         let name = inst.shown_name(desk.strings.instance_name);
         if self.name.text().as_str() != &*name {
             self.name.set_text(&name);
@@ -119,10 +137,11 @@ impl InstanceRow {
         if self.count.text() != count {
             self.count.set_text(&count);
         }
-        let chevron = if inst.folded { FOLDED_ICON } else { OPEN_ICON };
-        if self.fold.icon_name().as_deref() != Some(chevron) {
-            self.fold.set_icon_name(chevron);
+        if self.folded.replace(inst.folded) != inst.folded {
+            self.chevron.queue_draw();
         }
+        let working = inst.tabs().into_iter().any(|id| desk.sessions.working(id));
+        self.slot.update(working, phase);
         let image = matches!(inst.emblem, Emblem::Image(id) if desk.icons.pixels(id).is_some());
         let look = Some((inst.emblem, inst.color, image, desk.theme.appearance));
         if *self.look.borrow() != look {
@@ -158,7 +177,8 @@ pub(super) fn close_button(item: SidebarItem, handler: &Handler) -> gtk::Button 
     close.set_valign(gtk::Align::Center);
     let handler = handler.clone();
     close.connect_clicked(move |_| emit(&handler, RowAction::Close(item)));
-    reveal(&close, false);
+    close.set_opacity(0.0);
+    close.set_can_target(false);
     close
 }
 
@@ -169,10 +189,11 @@ pub(super) fn wire_row(
     handler: &Handler,
 ) {
     let hover = gtk::EventControllerMotion::new();
-    let shown = close.clone();
-    hover.connect_enter(move |_, _, _| reveal(&shown, true));
+    let fade = Fade::default();
+    let (shown, shown_fade) = (close.clone(), fade.clone());
+    hover.connect_enter(move |_, _, _| reveal(&shown, &shown_fade, true));
     let hidden = close.clone();
-    hover.connect_leave(move |_| reveal(&hidden, false));
+    hover.connect_leave(move |_| reveal(&hidden, &fade, false));
     widget.add_controller(hover);
     let click = gtk::GestureClick::new();
     let handler = handler.clone();
@@ -184,7 +205,55 @@ pub(super) fn wire_row(
     widget.add_controller(click);
 }
 
-fn reveal(close: &gtk::Button, shown: bool) {
-    close.set_opacity(if shown { 1.0 } else { 0.0 });
+type Fade = Rc<RefCell<Option<adw::TimedAnimation>>>;
+
+fn reveal(close: &gtk::Button, fade: &Fade, shown: bool) {
     close.set_can_target(shown);
+    let weak = close.downgrade();
+    let target = adw::CallbackAnimationTarget::new(move |value| {
+        if let Some(close) = weak.upgrade() {
+            close.set_opacity(value);
+        }
+    });
+    let to = if shown { 1.0 } else { 0.0 };
+    let animation = adw::TimedAnimation::new(
+        close,
+        close.opacity(),
+        to,
+        DURATION.as_millis() as u32,
+        target,
+    );
+    animation.set_easing(adw::Easing::EaseOutCubic);
+    animation.play();
+    fade.replace(Some(animation));
+}
+
+fn chevron(folded: Rc<Cell<bool>>) -> gtk::DrawingArea {
+    let area = gtk::DrawingArea::builder()
+        .content_width(CHEVRON_SIZE)
+        .content_height(CHEVRON_SIZE)
+        .build();
+    area.set_draw_func(move |area, cr, width, height| {
+        let color = area.color();
+        let side = f64::from(width.min(height)) / CHEVRON_VIEW;
+        cr.scale(side, side);
+        cr.set_source_rgba(
+            f64::from(color.red()),
+            f64::from(color.green()),
+            f64::from(color.blue()),
+            f64::from(color.alpha()),
+        );
+        cr.set_line_width(CHEVRON_STROKE);
+        cr.set_line_cap(gtk::cairo::LineCap::Round);
+        cr.set_line_join(gtk::cairo::LineJoin::Round);
+        let points = match folded.get() {
+            true => [(9.0, 18.0), (15.0, 12.0), (9.0, 6.0)],
+            false => [(6.0, 9.0), (12.0, 15.0), (18.0, 9.0)],
+        };
+        cr.move_to(points[0].0, points[0].1);
+        cr.line_to(points[1].0, points[1].1);
+        cr.line_to(points[2].0, points[2].1);
+        let _ = cr.stroke();
+    });
+    area
 }

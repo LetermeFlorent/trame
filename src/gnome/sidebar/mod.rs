@@ -7,6 +7,7 @@ mod sync;
 mod tab_row;
 #[cfg(test)]
 mod tests;
+pub mod weave;
 
 use std::cell::RefCell;
 

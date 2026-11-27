@@ -6,6 +6,7 @@ use trame::workspace::{Pane, Workspace};
 
 use super::{Leaf, offline};
 use crate::gnome::panes::detach;
+use crate::gnome::sidebar::weave::{WEAVE_PERIOD, texture};
 use crate::gnome::state::WindowState;
 use crate::gnome::view::TermView;
 
@@ -31,20 +32,7 @@ impl Leaf {
             if view.page_position(&page) != position {
                 view.reorder_page(&page, position);
             }
-            let title = state.tab_title(id);
-            if page.title() != title {
-                page.set_title(&title);
-            }
-            let sessions = &state.desk.sessions;
-            if page.is_loading() != sessions.working(id) {
-                page.set_loading(sessions.working(id));
-            }
-            if page.needs_attention() != sessions.is_waiting(id) {
-                page.set_needs_attention(sessions.is_waiting(id));
-            }
-            if let Ok(stack) = page.child().downcast::<gtk::Stack>() {
-                offline::show(&stack, &self.ctx, id, sessions.offline(id));
-            }
+            self.sync_page(&page, id, state);
         }
         let active = pane.active_tab().and_then(|id| find(view, id));
         if let Some(page) = active.filter(|page| view.selected_page().as_ref() != Some(page)) {
@@ -53,6 +41,29 @@ impl Leaf {
     }
 }
 
+impl Leaf {
+    fn sync_page(&self, page: &adw::TabPage, id: SessionId, state: &WindowState) {
+        let title = state.tab_title(id);
+        if page.title() != title {
+            page.set_title(&title);
+        }
+        let sessions = &state.desk.sessions;
+        if sessions.working(id) {
+            let phase = state.motion.phase(WEAVE_PERIOD);
+            page.set_icon(texture(TAB_ICON, &self.bar.color(), phase).as_ref());
+        } else if page.icon().is_some() {
+            page.set_icon(None::<&gtk::gio::Icon>);
+        }
+        if page.needs_attention() != sessions.is_waiting(id) {
+            page.set_needs_attention(sessions.is_waiting(id));
+        }
+        if let Ok(stack) = page.child().downcast::<gtk::Stack>() {
+            offline::show(&stack, &self.ctx, id, sessions.offline(id));
+        }
+    }
+}
+
+const TAB_ICON: i32 = 16;
 const HOST_ICON: &str = "web-browser-symbolic";
 const HOST_CHARS: i32 = 24;
 
