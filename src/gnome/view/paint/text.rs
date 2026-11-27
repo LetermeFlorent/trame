@@ -1,11 +1,16 @@
+use std::cell::OnceCell;
+
 use gtk::prelude::*;
 use gtk::{graphene, pango};
+use trame::geometry::Rect;
 use trame::term::grid::Row;
 use trame::term::{Cell, Flags};
+use trame::theme::Rgba;
 use trame::ui::terminal::CursorPlace;
 use trame::ui::terminal::links::LinkSpan;
 
 use super::Paint;
+use super::boxes;
 use super::strips::RowCells;
 use super::style::{Style, attributes, font, style};
 use crate::gnome::view::theme::rgba;
@@ -21,6 +26,7 @@ struct Run {
 pub fn draw_row(paint: &Paint, item: &RowCells, line: Option<&Row>, block: Option<CursorPlace>) {
     let links = row_links(paint.links, item.row);
     let mut run: Option<Run> = None;
+    let light = OnceCell::new();
     for (col, cell) in item.cells.iter().enumerate() {
         if cell.flags.contains(Flags::WIDE_SPACER) {
             continue;
@@ -34,26 +40,52 @@ pub fn draw_row(paint: &Paint, item: &RowCells, line: Option<&Row>, block: Optio
             .is_some_and(|r| block.is_some_and(|place| place.covers(r, col)));
         let linked = links.iter().any(|span| span.covers(col));
         let next_style = style(paint, cell, under, linked);
+        if boxes::is_drawn(cell.ch) {
+            flush(paint, item.y, run.take());
+            let area = paint.cell_y(item.y, col, usize::from(cell.columns()));
+            if draw_box(paint, area, cell.ch, next_style.color, &light) {
+                continue;
+            }
+        }
         let text = cell_text(cell, line, col);
         let alone = !text.is_ascii() || cell.flags.contains(Flags::WIDE);
-        if !run.as_ref().is_some_and(|cur| cur.style == next_style) || alone {
-            flush(paint, item.y, run.take());
-        }
-        if alone {
-            flush(
-                paint,
-                item.y,
-                Some(Run {
-                    col,
-                    text,
-                    style: next_style,
-                }),
-            );
-        } else {
-            append_run(&mut run, col, &text, next_style);
-        }
+        place(
+            paint,
+            item.y,
+            &mut run,
+            Run {
+                col,
+                text,
+                style: next_style,
+            },
+            alone,
+        );
     }
     flush(paint, item.y, run);
+}
+
+fn draw_box(
+    paint: &Paint,
+    area: graphene::Rect,
+    ch: char,
+    color: Rgba,
+    light: &OnceCell<f32>,
+) -> bool {
+    let width =
+        light.get_or_init(|| boxes::light_width(&paint.view.pango_context(), &paint.metrics.font));
+    let rect = Rect::new(area.x(), area.y(), area.width(), area.height());
+    boxes::draw_cell(paint.snapshot, ch, rect, color, *width)
+}
+
+fn place(paint: &Paint, y: f32, run: &mut Option<Run>, next: Run, alone: bool) {
+    if !run.as_ref().is_some_and(|cur| cur.style == next.style) || alone {
+        flush(paint, y, run.take());
+    }
+    if alone {
+        flush(paint, y, Some(next));
+    } else {
+        append_run(run, next.col, &next.text, next.style);
+    }
 }
 
 fn append_run(run: &mut Option<Run>, col: usize, text: &str, style: Style) {

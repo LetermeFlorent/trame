@@ -1,4 +1,5 @@
 mod bg;
+mod boxes;
 mod cursor;
 mod hover;
 mod pictures;
