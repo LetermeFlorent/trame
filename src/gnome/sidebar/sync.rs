@@ -1,27 +1,57 @@
-use trame::desk::Desk;
+use trame::ui::frame::SidebarItem;
+use trame::workspace::Workspace;
 
 use super::Sidebar;
 use super::row::Row;
+use crate::gnome::state::WindowState;
+
+pub(super) fn items(ws: &Workspace) -> Vec<SidebarItem> {
+    let mut items = Vec::new();
+    for inst in &ws.instances {
+        items.push(SidebarItem::Instance(inst.id));
+        if !inst.folded {
+            items.extend(inst.tabs().into_iter().map(SidebarItem::Tab));
+        }
+    }
+    items
+}
 
 impl Sidebar {
-    pub fn sync(&self, desk: &Desk) {
+    pub fn sync(&self, s: &WindowState) {
+        let desk = &s.desk;
         let ws = &desk.workspace;
+        let items = items(ws);
         let mut rows = self.rows.borrow_mut();
-        let ids = ws.instances.iter().map(|i| i.id);
-        if rows.iter().map(|(id, _)| *id).ne(ids) {
-            for (_, row) in rows.drain(..) {
-                self.list.remove(&row.widget);
+        if rows.iter().map(Row::item).ne(items.iter().copied()) {
+            for row in rows.drain(..) {
+                self.list.remove(row.widget());
             }
-            for inst in &ws.instances {
-                let row = Row::new();
-                self.list.append(&row.widget);
-                rows.push((inst.id, row));
+            for item in items {
+                let row = Row::new(item, &self.handler);
+                self.list.append(row.widget());
+                rows.push(row);
             }
         }
-        for ((_, row), inst) in rows.iter().zip(&ws.instances) {
-            row.update(inst, desk, &self.swatches);
+        for row in rows.iter() {
+            match row {
+                Row::Instance(row) => {
+                    if let Some(inst) = ws.instance(row.id) {
+                        row.update(inst, desk, &self.swatches);
+                    }
+                }
+                Row::Tab(row) => row.update(&s.tab_title(row.id)),
+            }
         }
-        let active = rows.get(ws.active).map(|(_, row)| &row.widget);
+        let instance = ws.instances.get(ws.active).map(|i| i.id);
+        let wanted = [
+            ws.active_tab().map(SidebarItem::Tab),
+            instance.map(SidebarItem::Instance),
+        ];
+        let active = wanted
+            .into_iter()
+            .flatten()
+            .find_map(|item| rows.iter().find(|row| row.item() == item))
+            .map(Row::widget);
         if self.list.selected_row().as_ref() != active {
             self.list.select_row(active);
         }

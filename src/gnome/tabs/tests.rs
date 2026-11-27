@@ -2,7 +2,9 @@ use trame::session::SessionId;
 use trame::workspace::{Edge, PaneId, Workspace};
 
 use super::carry::{carry_tab, move_page};
+use super::pages::host_label;
 use crate::gnome::actions::tests::test_state;
+use trame::preferences::SshHost;
 
 fn order(ws: &Workspace, pane: PaneId) -> Vec<u64> {
     let inst = ws.active_instance().unwrap();
@@ -47,4 +49,32 @@ fn tab_carried_to_another_window_leaves_its_desk() {
         None
     );
     assert_eq!(source.desk.workspace.tabs(), [SessionId(1)]);
+}
+
+#[test]
+fn host_badge_follows_the_active_tab_of_the_pane() {
+    let mut ws = Workspace::new();
+    ws.add_instance(None, SessionId(1));
+    ws.add_tab(SessionId(2));
+    let pane = pane_of(&ws, 1);
+    let active = |ws: &Workspace| host_label(ws, &ws.active_instance().unwrap().panes[&pane]);
+    assert_eq!(active(&ws), None);
+    ws.set_tab_host(SessionId(2), SshHost::parse("me@box:2200"));
+    assert_eq!(active(&ws), Some("me@box:2200".to_string()));
+    ws.activate_tab(SessionId(1));
+    assert_eq!(active(&ws), None);
+}
+
+#[test]
+fn even_toggle_flips_the_pane_flag() {
+    let mut ws = Workspace::new();
+    ws.add_instance(None, SessionId(1));
+    ws.add_tab(SessionId(2));
+    let pane = pane_of(&ws, 1);
+    let even = |ws: &Workspace| ws.active_instance().unwrap().panes[&pane].even;
+    assert!(!even(&ws));
+    ws.toggle_even_tabs(SessionId(2));
+    assert!(even(&ws));
+    ws.toggle_even_tabs(SessionId(1));
+    assert!(!even(&ws));
 }

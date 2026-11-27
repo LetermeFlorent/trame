@@ -4,19 +4,22 @@ mod menu;
 mod moves;
 mod row;
 mod sync;
+mod tab_row;
 #[cfg(test)]
 mod tests;
 
 use std::cell::RefCell;
 
 use adw::prelude::*;
+use trame::ui::frame::SidebarItem;
 use trame::workspace::InstanceId;
 
 pub use drag::wire_drag;
 use emblem::Swatches;
 pub use emblem::icon_name;
 pub use menu::wire_menu;
-use row::Row;
+pub use row::RowAction;
+use row::{Handler, Row};
 
 const ADD_ICON: &str = "list-add-symbolic";
 
@@ -24,7 +27,8 @@ pub struct Sidebar {
     pub view: adw::ToolbarView,
     pub list: gtk::ListBox,
     pub add: gtk::Button,
-    rows: RefCell<Vec<(InstanceId, Row)>>,
+    rows: RefCell<Vec<Row>>,
+    handler: Handler,
     swatches: Swatches,
 }
 
@@ -49,6 +53,7 @@ impl Sidebar {
             list,
             add,
             rows: RefCell::new(Vec::new()),
+            handler: Handler::default(),
             swatches: Swatches::default(),
         }
     }
@@ -57,10 +62,26 @@ impl Sidebar {
         self.swatches.attach(display);
     }
 
-    pub fn instance_at(&self, row: &gtk::ListBoxRow) -> Option<InstanceId> {
+    pub fn on_action(&self, run: impl Fn(RowAction) + 'static) {
+        *self.handler.borrow_mut() = Some(Box::new(run));
+    }
+
+    pub fn item_at(&self, row: &gtk::ListBoxRow) -> Option<SidebarItem> {
         let rows = self.rows.borrow();
-        rows.iter()
-            .find(|(_, r)| r.widget == *row)
-            .map(|(id, _)| *id)
+        rows.iter().find(|r| r.widget() == row).map(Row::item)
+    }
+
+    pub fn instance_at(&self, row: &gtk::ListBoxRow) -> Option<InstanceId> {
+        match self.item_at(row)? {
+            SidebarItem::Instance(id) => Some(id),
+            SidebarItem::Tab(_) => None,
+        }
+    }
+
+    pub fn slot_at(&self, row: &gtk::ListBoxRow) -> Option<usize> {
+        let rows = self.rows.borrow();
+        let at = rows.iter().position(|r| r.widget() == row)?;
+        let owners = rows[..=at].iter().filter(|r| matches!(r, Row::Instance(_)));
+        Some(owners.count().saturating_sub(1))
     }
 }

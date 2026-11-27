@@ -9,19 +9,23 @@ mod tests;
 use std::rc::{Rc, Weak};
 
 use adw::prelude::*;
-use gtk::glib;
+use gtk::{gdk, glib};
 use trame::session::SessionId;
+use trame::ui::frame::{EditTarget, MenuEntry};
 use trame::workspace::PaneId;
 
 use super::actions::tab_menu;
+use super::dialogs;
 use super::window::WindowCtx;
 use super::window::timer::{commit, relayout};
 
-use pages::page_session;
+use pages::{HostBadge, page_session};
 
 pub struct Leaf {
     pub widget: gtk::Box,
     view: adw::TabView,
+    bar: adw::TabBar,
+    host: HostBadge,
     ctx: Weak<WindowCtx>,
 }
 
@@ -31,8 +35,16 @@ impl Leaf {
             .vexpand(true)
             .shortcuts(adw::TabViewShortcuts::NONE)
             .build();
-        let bar = adw::TabBar::builder().view(&view).autohide(false).build();
-        bar.set_end_action_widget(Some(&adding::buttons(ctx, pane)));
+        let bar = adw::TabBar::builder()
+            .view(&view)
+            .autohide(false)
+            .expand_tabs(false)
+            .build();
+        let host = HostBadge::new();
+        let actions = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        actions.append(&host.widget);
+        actions.append(&adding::buttons(ctx, pane));
+        bar.set_end_action_widget(Some(&actions));
         let widget = gtk::Box::new(gtk::Orientation::Vertical, 0);
         widget.append(&bar);
         widget.append(&view);
@@ -40,12 +52,79 @@ impl Leaf {
         wire_close(ctx, &view);
         wire_menu(ctx, &view);
         dnd::wire(ctx, &view, pane);
+        wire_bar(ctx, &bar, &view, pane);
         Self {
             widget,
             view,
+            bar,
+            host,
             ctx: Rc::downgrade(ctx),
         }
     }
+}
+
+#[derive(PartialEq)]
+enum Spot {
+    Tab,
+    Control,
+    Bar,
+}
+
+fn spot(bar: &gtk::Widget, x: f64, y: f64) -> Spot {
+    let mut node = bar.pick(x, y, gtk::PickFlags::DEFAULT);
+    while let Some(widget) = node {
+        if &widget == bar {
+            break;
+        }
+        if widget.type_().name() == "AdwTab" {
+            return Spot::Tab;
+        }
+        if widget.is::<gtk::Button>() {
+            return Spot::Control;
+        }
+        node = widget.parent();
+    }
+    Spot::Bar
+}
+
+fn wire_bar(ctx: &Rc<WindowCtx>, bar: &adw::TabBar, view: &adw::TabView, pane: PaneId) {
+    let click = gtk::GestureClick::builder()
+        .button(gdk::BUTTON_PRIMARY)
+        .propagation_phase(gtk::PropagationPhase::Capture)
+        .build();
+    let weak = Rc::downgrade(ctx);
+    let view = view.clone();
+    click.connect_pressed(move |gesture, presses, x, y| {
+        let (Some(c), Some(bar)) = (weak.upgrade(), gesture.widget()) else {
+            return;
+        };
+        let primary = gesture
+            .current_event_state()
+            .contains(gdk::ModifierType::CONTROL_MASK);
+        match (spot(&bar, x, y), primary, presses) {
+            (Spot::Tab, true, _) => commit(&c, |s| {
+                let tab = s.desk.workspace.active_instance();
+                let tab = tab.and_then(|i| i.panes.get(&pane)?.tabs.first().copied());
+                if let Some(tab) = tab {
+                    s.desk.workspace.toggle_even_tabs(tab);
+                }
+            }),
+            (Spot::Tab, false, 2) => {
+                if let Some(id) = view.selected_page().as_ref().and_then(page_session) {
+                    dialogs::open(&c, EditTarget::Tab(id), MenuEntry::Rename);
+                }
+            }
+            (Spot::Bar, false, 2) => {
+                let _ = gtk::prelude::WidgetExt::activate_action(
+                    &c.window,
+                    "win.pane-new-tab",
+                    Some(&pane.0.to_variant()),
+                );
+            }
+            _ => {}
+        }
+    });
+    bar.add_controller(click);
 }
 
 fn wire_selection(ctx: &Rc<WindowCtx>, view: &adw::TabView) {

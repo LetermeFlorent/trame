@@ -85,7 +85,7 @@ impl Shell {
             self.label(desk.strings);
         }
         self.sync_title(window, desk);
-        self.sidebar.sync(desk);
+        self.sidebar.sync(s);
         self.notices.sync(desk);
         let side = match s.metrics.panel {
             PanelSide::Left => gtk::PackType::Start,

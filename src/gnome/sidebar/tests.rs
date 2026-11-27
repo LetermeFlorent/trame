@@ -2,10 +2,12 @@ use std::collections::HashSet;
 
 use trame::session::SessionId;
 use trame::theme::{Appearance, Emblem, Letters, Swatch, Theme};
+use trame::ui::frame::SidebarItem;
 use trame::workspace::InstanceId;
 
 use super::emblem::{icon_name, swatch_rule};
 use super::moves::{carry_instance, move_row};
+use super::sync::items;
 use crate::gnome::actions::tests::test_state;
 
 #[test]
@@ -52,4 +54,18 @@ fn rows_reorder_and_carry_instances_between_windows() {
     assert_eq!(source.desk.workspace.instances.len(), 2);
     assert!(carry_instance(&mut source, &mut target, ids[1], None));
     assert!(!carry_instance(&mut source, &mut target, ids[2], None));
+}
+
+#[test]
+fn tree_lists_tabs_under_unfolded_instances() {
+    let mut state = test_state();
+    let ws = &mut state.desk.workspace;
+    let first = ws.add_instance(None, SessionId(1));
+    ws.add_tab(SessionId(2));
+    let second = ws.add_instance(None, SessionId(3));
+    let tab = |t| SidebarItem::Tab(SessionId(t));
+    let (a, b) = (SidebarItem::Instance(first), SidebarItem::Instance(second));
+    assert_eq!(items(ws), [a, tab(1), tab(2), b, tab(3)]);
+    ws.toggle_folded(first);
+    assert_eq!(items(ws), [a, b, tab(3)]);
 }

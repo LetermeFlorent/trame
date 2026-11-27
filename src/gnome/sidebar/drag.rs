@@ -58,7 +58,7 @@ fn drop_row(ctx: &WindowCtx, x: f64, y: f64) -> Option<usize> {
     let at = ctx.window.compute_point(list, &at)?;
     let (x, y) = (f64::from(at.x()), f64::from(at.y()));
     let row = list.row_at_y(y as i32).filter(|_| list.contains(x, y))?;
-    Some(row.index().max(0) as usize)
+    ctx.shell.sidebar.slot_at(&row)
 }
 
 fn live(weak: &Weak<WindowCtx>) -> Option<Rc<WindowCtx>> {

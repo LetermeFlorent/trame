@@ -4,13 +4,16 @@ use adw::prelude::*;
 use trame::desk::Closing;
 use trame::input::Command;
 use trame::ui::SidebarMode;
+use trame::ui::frame::{EditTarget, MenuEntry, SidebarItem};
 
-use crate::gnome::sidebar::{wire_drag, wire_menu};
+use crate::gnome::dialogs;
+use crate::gnome::sidebar::{RowAction, wire_drag, wire_menu};
 use crate::gnome::window::WindowCtx;
 use crate::gnome::window::timer::{commit, relayout};
 
 pub fn wire(ctx: &Rc<WindowCtx>) {
     wire_rows(ctx);
+    wire_actions(ctx);
     wire_add(ctx);
     wire_toggle(ctx);
     wire_menu(ctx);
@@ -27,10 +30,38 @@ fn wire_rows(ctx: &Rc<WindowCtx>) {
         if c.shell.syncing.get() {
             return;
         }
-        let Some(id) = c.shell.sidebar.instance_at(row) else {
+        match c.shell.sidebar.item_at(row) {
+            Some(SidebarItem::Instance(id)) => relayout(&c, |s| s.desk.activate_instance(id)),
+            Some(SidebarItem::Tab(id)) => relayout(&c, |s| s.desk.workspace.activate_tab(id)),
+            None => {}
+        }
+    });
+}
+
+fn wire_actions(ctx: &Rc<WindowCtx>) {
+    let weak = Rc::downgrade(ctx);
+    ctx.shell.sidebar.on_action(move |action| {
+        let Some(c) = weak.upgrade() else {
             return;
         };
-        relayout(&c, |s| s.desk.activate_instance(id));
+        let exiting = c.exiting();
+        match action {
+            RowAction::Fold(id) => commit(&c, |s| s.desk.workspace.toggle_folded(id)),
+            RowAction::Close(SidebarItem::Instance(id)) => {
+                commit(&c, |s| s.ask_close(Closing::Instance(id)));
+            }
+            RowAction::Close(SidebarItem::Tab(id)) => commit(&c, |s| {
+                let effects = s.desk.close_tab(exiting, id);
+                s.apply(effects);
+            }),
+            RowAction::Rename(item) => {
+                let target = match item {
+                    SidebarItem::Instance(id) => EditTarget::Instance(id),
+                    SidebarItem::Tab(id) => EditTarget::Tab(id),
+                };
+                dialogs::open(&c, target, MenuEntry::Rename);
+            }
+        }
     });
 }
 
