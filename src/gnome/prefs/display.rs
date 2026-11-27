@@ -3,26 +3,26 @@ use std::rc::Rc;
 use adw::prelude::*;
 use trame::display::{MAX_TERMINAL_FONT_SIZE, MIN_TERMINAL_FONT_SIZE, PanelSide};
 use trame::locale::{LanguageChoice, Strings};
-use trame::preferences::Preferences;
+use trame::preferences::{MAX_INTERFACE_SIZE, MIN_INTERFACE_SIZE, Preferences};
 use trame::ui::frame::SettingControl;
 
 use super::rows::{Flag, Read, RowSync, Write, spin, switch};
 use super::{group, page};
 
 pub fn display(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::PreferencesPage {
-    let sizes = (
-        f64::from(MIN_TERMINAL_FONT_SIZE),
-        f64::from(MAX_TERMINAL_FONT_SIZE),
-        1.0,
-    );
+    let (sizes, interface) = ranges();
     let languages = LanguageChoice::ALL.map(LanguageChoice::label);
-    let sides = PanelSide::ALL.map(|side| match side {
-        PanelSide::Left => strings.left,
-        PanelSide::Right => strings.right,
-    });
+    let sides = sides(strings);
     let smooth = SettingControl::SmoothScroll;
     let list = [
         spin(rows, strings.text_size, sizes, (read_font, write_font)).upcast(),
+        spin(
+            rows,
+            strings.interface_size,
+            interface,
+            (read_interface, write_interface),
+        )
+        .upcast(),
         combo(
             rows,
             strings.language,
@@ -42,6 +42,27 @@ pub fn display(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::Preference
         (strings.display, "preferences-desktop-display-symbolic"),
         &groups,
     )
+}
+
+fn ranges() -> ((f64, f64, f64), (f64, f64, f64)) {
+    let sizes = (
+        f64::from(MIN_TERMINAL_FONT_SIZE),
+        f64::from(MAX_TERMINAL_FONT_SIZE),
+        1.0,
+    );
+    let interface = (
+        f64::from(MIN_INTERFACE_SIZE),
+        f64::from(MAX_INTERFACE_SIZE),
+        10.0,
+    );
+    (sizes, interface)
+}
+
+fn sides(strings: &'static Strings) -> [&'static str; 2] {
+    PanelSide::ALL.map(|side| match side {
+        PanelSide::Left => strings.left,
+        PanelSide::Right => strings.right,
+    })
 }
 
 pub fn system(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::PreferencesPage {
@@ -80,6 +101,15 @@ fn read_font(p: &Preferences) -> f64 {
 
 fn write_font(p: &Preferences, value: f64) -> Preferences {
     p.with_font_size(value as f32)
+}
+
+pub(super) fn read_interface(p: &Preferences) -> f64 {
+    f64::from(p.interface_size)
+}
+
+pub(super) fn write_interface(p: &Preferences, value: f64) -> Preferences {
+    let steps = (value - f64::from(p.interface_size)) / 10.0;
+    p.step_interface_size(steps.round() as i32)
 }
 
 pub(super) fn read_language(p: &Preferences) -> u32 {

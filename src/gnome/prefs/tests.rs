@@ -3,10 +3,14 @@ use std::ptr;
 use trame::display::PanelSide;
 use trame::locale::LanguageChoice;
 
-use super::display::{read_language, read_side, write_language, write_side};
+use super::display::{
+    read_interface, read_language, read_side, write_interface, write_language, write_side,
+};
 use super::general::{read_lines, read_tabs, write_lines, write_tabs};
 use super::instances::{NumberingFlag, numbering_state};
 use crate::gnome::actions::tests::test_state;
+use crate::gnome::state::prefs::preference_for;
+use trame::ui::frame::SettingControl;
 
 #[test]
 fn combo_rows_round_trip_every_choice() {
@@ -56,4 +60,20 @@ fn numbering_rows_are_greyed_out_while_numbers_are_hidden() {
     let on_close: NumberingFlag = |n| &mut n.on_close;
     assert_eq!(numbering_state(&prefs, shown, true), [false, true]);
     assert_eq!(numbering_state(&prefs, on_close, false), [true, false]);
+}
+
+#[test]
+fn interface_size_row_steps_and_clamps() {
+    let prefs = test_state().desk.preferences;
+    let bigger = write_interface(&prefs, read_interface(&prefs) + 10.0);
+    assert_eq!(read_interface(&bigger), read_interface(&prefs) + 10.0);
+    assert_eq!(write_interface(&prefs, 5000.0).interface_size, 150);
+    assert_eq!(write_interface(&prefs, 0.0).interface_size, 80);
+}
+
+#[test]
+fn notify_waiting_control_flips_the_flag() {
+    let prefs = test_state().desk.preferences;
+    let next = preference_for(&prefs, SettingControl::NotifyWaiting);
+    assert_eq!(next.notify_waiting, !prefs.notify_waiting);
 }

@@ -26,6 +26,7 @@ impl WindowState {
 
     fn prepare_relayout(&mut self) {
         self.text.receive_fonts();
+        scale_chrome(self.desk.preferences.interface_size);
         for inst in &self.desk.workspace.instances {
             if let Emblem::Image(id) = inst.emblem {
                 self.desk.icons.load(id);
@@ -117,5 +118,36 @@ impl WindowState {
                 .sessions
                 .set_colors(self.desk.theme.reported_colors());
         }
+    }
+}
+
+const BASE_DPI: i32 = 96 * 1024;
+const PERCENT: i32 = 100;
+
+fn chrome_dpi(size: u16) -> i32 {
+    BASE_DPI * i32::from(size) / PERCENT
+}
+
+fn scale_chrome(size: u16) {
+    if !gtk::is_initialized_main_thread() {
+        return;
+    }
+    if let Some(settings) = gtk::Settings::default() {
+        let dpi = chrome_dpi(size);
+        if settings.gtk_xft_dpi() != dpi {
+            settings.set_gtk_xft_dpi(dpi);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chrome_dpi_follows_interface_size() {
+        assert_eq!(chrome_dpi(100), BASE_DPI);
+        assert_eq!(chrome_dpi(150), BASE_DPI * 3 / 2);
+        assert_eq!(chrome_dpi(80), BASE_DPI * 4 / 5);
     }
 }
