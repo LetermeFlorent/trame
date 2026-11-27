@@ -1,4 +1,5 @@
 mod header;
+mod loader;
 mod notices;
 #[cfg(test)]
 mod tests;
@@ -27,6 +28,7 @@ pub struct Shell {
     pub syncing: Cell<bool>,
     pub notices: Notices,
     pub confirm: RefCell<Option<adw::AlertDialog>>,
+    loader: loader::Loader,
     toggle: gtk::ToggleButton,
     menu: gtk::MenuButton,
     strings: Cell<&'static Strings>,
@@ -61,7 +63,8 @@ impl Shell {
             .sync_create()
             .build();
         window.add_breakpoint(narrow(&split));
-        window.set_content(Some(&split));
+        let (cover, loader) = loader::cover(&split);
+        window.set_content(Some(&cover));
         sidebar.attach(&WidgetExt::display(window));
         let shell = Self {
             title,
@@ -70,6 +73,7 @@ impl Shell {
             syncing: Cell::new(false),
             notices,
             confirm: RefCell::new(None),
+            loader,
             toggle,
             menu,
             strings: Cell::new(strings),
@@ -99,6 +103,7 @@ impl Shell {
             self.split.set_show_sidebar(open);
         }
         self.syncing.set(false);
+        self.loader.ready();
     }
 }
 
