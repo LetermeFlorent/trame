@@ -7,19 +7,16 @@ still open.
 
 In this order:
 
-1. Speed pass on the new code: GNOME paint, sidebar rail, tab drag and drop, pane sync, mouse
-   encoding, classic preedit. Measure before and after, keep only real gains.
-2. Clippy errors to fix:
-   - `chunks_exact`: `src/app/running/frame/system_tests.rs:66`, `:67`
-   - `too_many_lines`: `src/app/running/pointer/selection/mod.rs:91`, `src/gnome/dialogs/ssh.rs:22`,
-     `src/gnome/prefs/connections.rs:12`, `src/gnome/prefs/display.rs:14`,
-     `src/gnome/sidebar/drag.rs:17`, `src/gnome/sidebar/moves.rs:50`,
-     `src/gnome/tabs/adding.rs:17`, `src/gnome/tabs/dnd.rs:16`
-   - `field_reassign_with_default`: `src/gnome/state/tests.rs:122`
-3. Bring the shared commits (everything outside `src/gnome`) onto branch `windows`, then run
+1. Speed pass done, nothing kept. Under Xvfb with a steady colored flood, GNOME paint takes about
+   1.4 ms of CPU per frame, 86% of it in pango and GSK calls of `text::draw_row`. Reusing one
+   cell text buffer (-0.7%) and caching the layout baseline (within noise) gave no measurable
+   gain. Pane sync takes 37 to 64 µs per update. Sidebar rail, tab drag and drop, mouse encoding
+   and classic preedit run once per user action, with no per-frame work to cut. Next lead if
+   paint matters: one pango layout per row with color attributes instead of one per style run.
+2. Bring the shared commits (everything outside `src/gnome`) onto branch `windows`, then run
    `cargo check --target x86_64-pc-windows-gnu --no-default-features` and
    `cargo test --locked -j2 --no-default-features` there.
-4. Publish a first Linux release asset (the `linux-gnome` release job exists but has not run yet).
+3. Publish a first Linux release asset (the `linux-gnome` release job exists but has not run yet).
 
 ## Known gaps
 
