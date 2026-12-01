@@ -13,9 +13,10 @@ In this order:
    gain. Pane sync takes 37 to 64 µs per update. Sidebar rail, tab drag and drop, mouse encoding
    and classic preedit run once per user action, with no per-frame work to cut. Next lead if
    paint matters: one pango layout per row with color attributes instead of one per style run.
-2. Bring the shared commits (everything outside `src/gnome`) onto branch `windows`, then run
-   `cargo check --target x86_64-pc-windows-gnu --no-default-features` and
-   `cargo test --locked -j2 --no-default-features` there.
+2. Shared commits are on local branch `windows` (not pushed): 10 cherry-picks from `gtk`, 8 whole
+   and the non-GNOME part of the clippy commit, and the TODO.md update. `cargo check --target x86_64-pc-windows-gnu
+   --no-default-features` passes. `cargo test --locked -j2 --no-default-features` gives 132 passed,
+   1 failed (`unc_paths_skip_filesystem_stat_calls`, also failing on `gtk`). Next: push `windows`.
 3. Publish a first Linux release asset (the `linux-gnome` release job exists but has not run yet).
 
 ## Known gaps
