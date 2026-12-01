@@ -2,6 +2,9 @@ mod field;
 mod keys;
 mod mouse;
 mod paste;
+#[cfg(unix)]
+#[path = "../support/private_state.rs"]
+mod private_state;
 mod selection;
 mod shortcuts;
 mod wheel;

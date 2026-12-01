@@ -3,6 +3,9 @@ mod cells;
 mod images;
 mod layout;
 mod marks;
+#[cfg(unix)]
+#[path = "../support/private_state.rs"]
+mod private_state;
 #[cfg(windows)]
 mod utf16;
 

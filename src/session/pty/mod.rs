@@ -16,6 +16,8 @@ use std::path::{Path, PathBuf};
 
 #[cfg(windows)]
 pub use shell::find_in_path;
+#[cfg(unix)]
+pub use shell::shell_with_prompt_hook;
 pub use shell::{ShellCommand, default_shell};
 
 pub const TERM_PROGRAM: &str = "trame";

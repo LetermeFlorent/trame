@@ -4,6 +4,9 @@ mod capture;
 mod icons;
 mod log;
 mod open;
+#[cfg(unix)]
+#[path = "../support/private_state.rs"]
+mod private_state;
 mod resample;
 #[path = "../support/sandbox.rs"]
 mod sandbox;

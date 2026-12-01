@@ -68,14 +68,19 @@ pub fn default_shell() -> ShellCommand {
         .map(PathBuf::from)
         .filter(|path| path.is_file())
         .unwrap_or_else(|| PathBuf::from("/bin/sh"));
+    shell_with_prompt_hook(program)
+}
+
+#[cfg(unix)]
+pub fn shell_with_prompt_hook(program: PathBuf) -> ShellCommand {
     let args = if cfg!(target_os = "macos") {
         vec![OsString::from("-l")]
     } else {
         Vec::new()
     };
-    ShellCommand {
+    super::platform::with_prompt_hook(ShellCommand {
         program,
         args,
         env: Vec::new(),
-    }
+    })
 }

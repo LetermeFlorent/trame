@@ -6,6 +6,9 @@ mod motion;
 mod overlay;
 mod paint;
 mod picture;
+#[cfg(unix)]
+#[path = "../support/private_state.rs"]
+mod private_state;
 mod sidebar;
 mod terminal;
 
@@ -88,6 +91,7 @@ pub fn input(workspace: &Workspace, metrics: UiMetrics) -> FrameInput<'_> {
         title: &title,
         folder: None,
         update: None,
+        peek: false,
         unsaved: false,
         update_failed: false,
         strings: Language::English.strings(),

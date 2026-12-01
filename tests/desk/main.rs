@@ -6,6 +6,9 @@ mod effects;
 mod folders;
 mod grids;
 mod paste;
+#[cfg(unix)]
+#[path = "../support/private_state.rs"]
+mod private_state;
 mod quit;
 mod restarts;
 #[path = "../support/sandbox.rs"]
