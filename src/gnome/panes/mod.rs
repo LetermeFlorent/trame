@@ -62,7 +62,7 @@ impl PaneViews {
         }
     }
 
-    pub fn sync(&mut self, ctx: &Rc<WindowCtx>, configure: ConfigureViewFn) {
+    pub fn sync(&mut self, ctx: &Rc<WindowCtx>, redraw: bool, configure: ConfigureViewFn) {
         let state = ctx.state.borrow();
         keep_views(&mut self.views, &state.desk, configure);
         let Some(inst) = state.desk.workspace.active_instance() else {
@@ -73,7 +73,7 @@ impl PaneViews {
             let leaf = self.leaves.entry(id).or_insert_with(|| Leaf::new(ctx, id));
             leaf.sync(pane, &self.views, &state);
             if let Some(tab) = pane.active_tab() {
-                self.style(tab, &state);
+                self.style(tab, &state, redraw);
             }
         }
         let kept = (self.shape.as_ref())
@@ -93,7 +93,7 @@ impl PaneViews {
         }
     }
 
-    fn style(&self, id: SessionId, state: &WindowState) {
+    fn style(&self, id: SessionId, state: &WindowState, redraw: bool) {
         let Some(view) = self.views.get(&id) else {
             return;
         };
@@ -103,7 +103,9 @@ impl PaneViews {
         view.set_detect_links(desk.preferences.detect_links);
         view.set_cwd(desk.sessions.cwd(id));
         view.set_scroll(state.motion.scroll_offset(id));
-        view.queue_draw();
+        if view.changed() || redraw {
+            view.queue_draw();
+        }
     }
 
     fn focus(&mut self, active: Option<SessionId>) {
