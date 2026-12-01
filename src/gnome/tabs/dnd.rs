@@ -45,6 +45,10 @@ pub fn wire(ctx: &Rc<WindowCtx>, view: &adw::TabView, pane: PaneId) {
         }
         arrived(&c, (view, page), (from, id), (pane, position));
     });
+    wire_create_window(ctx, view);
+}
+
+fn wire_create_window(ctx: &Rc<WindowCtx>, view: &adw::TabView) {
     let weak = Rc::downgrade(ctx);
     view.connect_create_window(move |view| {
         if let Some(landed) = CLAIMED.take() {

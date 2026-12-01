@@ -47,11 +47,6 @@ impl Paint<'_> {
 }
 
 pub fn draw(view: &TermView, snapshot: &gtk::Snapshot) {
-    let t = std::time::Instant::now();
-    draw_inner(view, snapshot);
-    crate::gnome::window::timer::dbg_add(3, t);
-}
-fn draw_inner(view: &TermView, snapshot: &gtk::Snapshot) {
     let imp = view.imp();
     let theme = dressed(view);
     let bounds = Rect::new(0.0, 0.0, view.width() as f32, view.height() as f32);

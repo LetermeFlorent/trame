@@ -82,6 +82,10 @@ pub fn wire_tab_drop(ctx: &Rc<WindowCtx>) {
         row_spot(&c, y).is_some_and(|(_, to)| land(&c, target, to))
     });
     ctx.shell.sidebar.list.add_controller(rows);
+    ctx.shell.sidebar.add.add_controller(add_target(ctx));
+}
+
+fn add_target(ctx: &Rc<WindowCtx>) -> gtk::DropTarget {
     let add = tab_target();
     let lit = overlay_area(ctx, &ctx.shell.sidebar.add);
     let (weak, shown) = (Rc::downgrade(ctx), lit.clone());
@@ -103,7 +107,7 @@ pub fn wire_tab_drop(ctx: &Rc<WindowCtx>) {
         let c = weak.upgrade();
         c.is_some_and(|c| land(&c, target, DropTarget::NewInstance))
     });
-    ctx.shell.sidebar.add.add_controller(add);
+    add
 }
 
 fn tab_target() -> gtk::DropTarget {

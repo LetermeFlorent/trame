@@ -20,27 +20,12 @@ pub fn refresh(ctx: &Rc<WindowCtx>) {
     update(ctx, true);
 }
 
-pub static DBG: [std::sync::atomic::AtomicU64; 8] = [const { std::sync::atomic::AtomicU64::new(0) }; 8];
-pub fn dbg_add(i: usize, t: Instant) {
-    DBG[i].fetch_add(t.elapsed().as_micros() as u64, std::sync::atomic::Ordering::Relaxed);
-    DBG[i + 4].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-}
 fn update(ctx: &Rc<WindowCtx>, redraw: bool) {
-    let t0 = Instant::now();
     sync_geometry(ctx);
     raise_if_asked(ctx);
-    let t1 = Instant::now();
     sync_panes_and_chrome(ctx, redraw);
-    dbg_add(1, t1);
     confirm::sync(ctx);
-    let t2 = Instant::now();
     schedule_wake(ctx);
-    dbg_add(2, t2);
-    dbg_add(0, t0);
-    if DBG[4].load(std::sync::atomic::Ordering::Relaxed) % 300 == 0 {
-        let v: Vec<u64> = DBG.iter().map(|a| a.load(std::sync::atomic::Ordering::Relaxed)).collect();
-        eprintln!("DBG update us/n {}/{} panes+chrome {} wake {} paint {}/{}", v[0], v[4], v[1], v[2], v[3], v[7]);
-    }
 }
 
 pub fn commit(ctx: &Rc<WindowCtx>, change: impl FnOnce(&mut WindowState)) {
@@ -108,11 +93,9 @@ fn sync_geometry(ctx: &WindowCtx) {
 
 fn sync_panes_and_chrome(ctx: &Rc<WindowCtx>, redraw: bool) {
     ctx.shell.syncing.set(true);
-    let tp = Instant::now();
     ctx.panes.borrow_mut().sync(ctx, redraw, &mut |id, view| {
         configure_pane(ctx, id, view);
     });
-    if DBG[4].load(std::sync::atomic::Ordering::Relaxed) % 300 == 0 { eprintln!("DBG panes {}us", tp.elapsed().as_micros()); }
     ctx.shell.syncing.set(false);
     let s = ctx.state.borrow();
     ctx.panes.borrow().sync_modals(&s, &ctx.picture);

@@ -35,6 +35,34 @@ pub fn page(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::PreferencesPa
     let mut form = fields.widgets();
     form.push(add.clone().upcast());
     let new_connection = group(Some(strings.new_connection), &form);
+    retitle_on_mode(&fields, &add, &new_connection, strings);
+    let tasks = [keep_tasks(rows, strings)];
+    let groups = [
+        group(Some(strings.servers), &[list.upcast()]),
+        new_connection,
+        group(None, &tasks),
+    ];
+    preferences_page(
+        "connections",
+        (strings.connections_tab, "network-server-symbolic"),
+        &groups,
+    )
+}
+
+fn keep_tasks(rows: &Rc<RowSync>, strings: &'static Strings) -> gtk::Widget {
+    let keep = SettingControl::KeepRemoteTasks;
+    switch(rows, strings.keep_remote_tasks, keep, |p| {
+        [p.keep_remote_tasks, true]
+    })
+    .upcast()
+}
+
+fn retitle_on_mode(
+    fields: &HostFields,
+    add: &adw::ButtonRow,
+    new_connection: &adw::PreferencesGroup,
+    strings: &'static Strings,
+) {
     let (button, titled) = (add.downgrade(), new_connection.downgrade());
     fields.on_mode(move |editing| {
         let (label, title) = match editing {
@@ -46,21 +74,6 @@ pub fn page(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::PreferencesPa
             titled.set_title(&heading(title));
         }
     });
-    let keep = SettingControl::KeepRemoteTasks;
-    let tasks = [switch(rows, strings.keep_remote_tasks, keep, |p| {
-        [p.keep_remote_tasks, true]
-    })
-    .upcast()];
-    let groups = [
-        group(Some(strings.servers), &[list.upcast()]),
-        new_connection,
-        group(None, &tasks),
-    ];
-    preferences_page(
-        "connections",
-        (strings.connections_tab, "network-server-symbolic"),
-        &groups,
-    )
 }
 
 fn forgetter(rows: &Weak<RowSync>, fields: &HostFields) -> OnHost {

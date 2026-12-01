@@ -31,6 +31,18 @@ pub fn buttons(ctx: &Rc<WindowCtx>, pane: PaneId) -> gtk::Box {
         menu.popup();
     });
     new_tab.add_controller(click);
+    let split = split_button(ctx, pane, strings);
+    let actions = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    actions.append(&new_tab);
+    actions.append(&split);
+    actions
+}
+
+fn split_button(
+    ctx: &Rc<WindowCtx>,
+    pane: PaneId,
+    strings: &trame::locale::Strings,
+) -> gtk::Button {
     let split = gtk::Button::builder().child(&columns_icon()).build();
     let pressed = Rc::new(Cell::new(None));
     let press = gtk::GestureClick::new();
@@ -57,10 +69,7 @@ pub fn buttons(ctx: &Rc<WindowCtx>, pane: PaneId) -> gtk::Box {
     });
     split.set_tooltip_text(command_label(strings, Command::SplitRight));
     split.add_css_class("flat");
-    let actions = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    actions.append(&new_tab);
-    actions.append(&split);
-    actions
+    split
 }
 
 fn context_menu(button: &gtk::Button, model: &gtk::gio::Menu) -> gtk::PopoverMenu {

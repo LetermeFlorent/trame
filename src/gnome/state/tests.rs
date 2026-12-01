@@ -118,8 +118,10 @@ fn minimized_suspended_or_unmapped_window_goes_to_background() {
 
 #[test]
 fn first_metrics_follow_the_window_scale_like_apply_scale() {
-    let mut preferences = Preferences::default();
-    preferences.interface_size = 150;
+    let preferences = Preferences {
+        interface_size: 150,
+        ..Preferences::default()
+    };
     let setup = DeskSetup {
         preferences,
         slot: Slot::new(None, 0),

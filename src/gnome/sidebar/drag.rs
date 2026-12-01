@@ -15,7 +15,22 @@ use crate::gnome::window::timer::{refresh, settle_now};
 type Carried = (WindowKey, InstanceId);
 
 pub fn wire_drag(ctx: &Rc<WindowCtx>) {
-    let list = &ctx.shell.sidebar.list;
+    ctx.shell.sidebar.list.add_controller(drag_source(ctx));
+    wire_tab_drop(ctx);
+    let target = gtk::DropTarget::new(u64::static_type(), gdk::DragAction::MOVE);
+    let weak = Rc::downgrade(ctx);
+    target.connect_drop(move |_, value, x, y| {
+        let (Some(c), Ok(packed)) = (live(&weak), value.get::<u64>()) else {
+            return false;
+        };
+        let to = drop_row(&c, x, y);
+        glib::idle_add_local_once(move || dropped(&c, unpack(packed), to));
+        true
+    });
+    ctx.window.add_controller(target);
+}
+
+fn drag_source(ctx: &Rc<WindowCtx>) -> gtk::DragSource {
     let source = gtk::DragSource::builder()
         .actions(gdk::DragAction::MOVE)
         .build();
@@ -36,6 +51,16 @@ pub fn wire_drag(ctx: &Rc<WindowCtx>) {
         source.set_icon(Some(&gtk::WidgetPaintable::new(Some(&row))), 0, 0);
         Some(gdk::ContentProvider::for_value(&value))
     });
+    cancel_to_window(ctx, &source);
+    source.connect_drag_end(|_, drag, _| {
+        if drag.content().value(u64::static_type()).is_err() {
+            CARRIED.set(None);
+        }
+    });
+    source
+}
+
+fn cancel_to_window(ctx: &Rc<WindowCtx>, source: &gtk::DragSource) {
     let weak = Rc::downgrade(ctx);
     source.connect_drag_cancel(move |_, drag, reason| {
         let value = drag.content().value(u64::static_type()).ok();
@@ -51,24 +76,6 @@ pub fn wire_drag(ctx: &Rc<WindowCtx>) {
         }
         false
     });
-    source.connect_drag_end(|_, drag, _| {
-        if drag.content().value(u64::static_type()).is_err() {
-            CARRIED.set(None);
-        }
-    });
-    list.add_controller(source);
-    wire_tab_drop(ctx);
-    let target = gtk::DropTarget::new(u64::static_type(), gdk::DragAction::MOVE);
-    let weak = Rc::downgrade(ctx);
-    target.connect_drop(move |_, value, x, y| {
-        let (Some(c), Ok(packed)) = (live(&weak), value.get::<u64>()) else {
-            return false;
-        };
-        let to = drop_row(&c, x, y);
-        glib::idle_add_local_once(move || dropped(&c, unpack(packed), to));
-        true
-    });
-    ctx.window.add_controller(target);
 }
 
 fn drop_row(ctx: &WindowCtx, x: f64, y: f64) -> Option<usize> {

@@ -63,8 +63,10 @@ fn ghost_scene_renders_after_fresh_gpu_sync_before_paint() {
     let after = render_ghost(&gpu, &mut renderer, &mut text, &theme);
     assert_eq!(after.len(), before.len());
     let differing = before
-        .chunks_exact(4)
-        .zip(after.chunks_exact(4))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .zip(after.as_chunks::<4>().0)
         .filter(|(a, b)| a != b)
         .count();
     assert_eq!(differing, 0, "{differing} ghost pixels differed");

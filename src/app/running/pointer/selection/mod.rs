@@ -123,6 +123,11 @@ impl Running {
             self.changed();
             return true;
         }
+        self.press_in_pane(id, button, cell, reports);
+        true
+    }
+
+    fn press_in_pane(&mut self, id: SessionId, button: MouseButton, cell: Cell, reports: bool) {
         self.selecting.cell = Some(cell);
         if reports {
             self.selecting.held = Some((id, button));
@@ -131,7 +136,6 @@ impl Running {
             self.begin_selection(id, cell);
         }
         self.changed();
-        true
     }
 
     fn terminal_release(&mut self, button: MouseButton) -> bool {

@@ -3,6 +3,7 @@ use std::rc::{Rc, Weak};
 
 use adw::prelude::*;
 use trame::desk::Edit;
+use trame::locale::Strings;
 use trame::preferences::SshHost;
 use trame::ui::frame::EditTarget;
 
@@ -33,16 +34,7 @@ pub fn open(ctx: &Rc<WindowCtx>, target: EditTarget) {
     page.add(&group(Some(strings.servers), &[list.clone().upcast()]));
     let new_connection = group(Some(strings.new_connection), &form);
     page.add(&new_connection);
-    let titled = new_connection.downgrade();
-    fields.on_mode(move |editing| {
-        let title = match editing {
-            true => strings.change,
-            false => strings.new_connection,
-        };
-        if let Some(titled) = titled.upgrade() {
-            titled.set_title(&super::heading(title));
-        }
-    });
+    retitle_on_mode(&fields, &new_connection, strings);
     page.add(&group(None, &[connect.clone().upcast()]));
     let dialog = sheet(strings.ssh_connection, &page);
     let saved = Rc::new(SshDialog {
@@ -66,7 +58,29 @@ pub fn open(ctx: &Rc<WindowCtx>, target: EditTarget) {
         let run = Rc::clone(&submit);
         row.connect_entry_activated(move |_| run());
     }
-    let kept = Rc::new(RefCell::new(Some(Rc::clone(&saved))));
+    keep_until_closed(ctx, &dialog, &saved);
+    dialog.present(Some(&ctx.window));
+}
+
+fn retitle_on_mode(
+    fields: &HostFields,
+    new_connection: &adw::PreferencesGroup,
+    strings: &'static Strings,
+) {
+    let titled = new_connection.downgrade();
+    fields.on_mode(move |editing| {
+        let title = match editing {
+            true => strings.change,
+            false => strings.new_connection,
+        };
+        if let Some(titled) = titled.upgrade() {
+            titled.set_title(&super::heading(title));
+        }
+    });
+}
+
+fn keep_until_closed(ctx: &Rc<WindowCtx>, dialog: &adw::Dialog, saved: &Rc<SshDialog>) {
+    let kept = Rc::new(RefCell::new(Some(Rc::clone(saved))));
     let dropped = Rc::clone(&kept);
     let on_destroy = ctx.window.connect_destroy(move |_| drop(dropped.take()));
     let (window, handler) = (ctx.window.downgrade(), RefCell::new(Some(on_destroy)));
@@ -76,7 +90,6 @@ pub fn open(ctx: &Rc<WindowCtx>, target: EditTarget) {
             window.disconnect(id);
         }
     });
-    dialog.present(Some(&ctx.window));
 }
 
 fn fill(saved: &Rc<SshDialog>) {

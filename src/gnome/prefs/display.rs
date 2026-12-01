@@ -12,7 +12,6 @@ use super::{group, page};
 use crate::app::explorer::{menu_installed, set_menu};
 
 pub fn display(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::PreferencesPage {
-    let (sizes, interface) = ranges();
     let languages = LanguageChoice::ALL.map(LanguageChoice::label);
     let sides = sides(strings);
     let densities = Density::ALL.map(|density| match density {
@@ -20,15 +19,7 @@ pub fn display(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::Preference
         Density::Spacious => strings.spacious,
     });
     let smooth = SettingControl::SmoothScroll;
-    let list = [
-        spin(rows, strings.text_size, sizes, (read_font, write_font)).upcast(),
-        spin(
-            rows,
-            strings.interface_size,
-            interface,
-            (read_interface, write_interface),
-        )
-        .upcast(),
+    let mut list = vec![
         combo(
             rows,
             strings.language,
@@ -49,12 +40,27 @@ pub fn display(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::Preference
         })
         .upcast(),
     ];
+    list.splice(0..0, size_rows(rows, strings));
     let groups = [group(None, &list)];
     page(
         "display",
         (strings.display, "preferences-desktop-display-symbolic"),
         &groups,
     )
+}
+
+fn size_rows(rows: &Rc<RowSync>, strings: &'static Strings) -> [gtk::Widget; 2] {
+    let (sizes, interface) = ranges();
+    [
+        spin(rows, strings.text_size, sizes, (read_font, write_font)).upcast(),
+        spin(
+            rows,
+            strings.interface_size,
+            interface,
+            (read_interface, write_interface),
+        )
+        .upcast(),
+    ]
 }
 
 fn ranges() -> ((f64, f64, f64), (f64, f64, f64)) {
