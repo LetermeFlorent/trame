@@ -3,6 +3,9 @@ mod lifecycle;
 mod marks;
 mod moving;
 mod panes;
+#[cfg(unix)]
+#[path = "../support/private_state.rs"]
+mod private_state;
 mod snapshot;
 mod tree;
 

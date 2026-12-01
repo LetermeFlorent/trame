@@ -3,6 +3,9 @@ mod editing;
 mod images;
 mod links;
 mod marks;
+#[cfg(unix)]
+#[path = "../support/private_state.rs"]
+mod private_state;
 mod scrolling;
 mod selection;
 mod vt;

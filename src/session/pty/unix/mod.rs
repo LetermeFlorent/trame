@@ -1,9 +1,11 @@
 mod cwd;
 mod foreground;
+mod hook;
 mod open;
 mod waiting;
 
 pub(super) use foreground::shell_in_foreground;
+pub(super) use hook::with_prompt_hook;
 use open::open_pty;
 pub(super) use waiting::waiting_bytes;
 

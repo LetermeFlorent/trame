@@ -2,6 +2,9 @@ mod atlas;
 mod formats;
 mod geometry;
 mod picture;
+#[cfg(unix)]
+#[path = "../support/private_state.rs"]
+mod private_state;
 
 use std::sync::Arc;
 

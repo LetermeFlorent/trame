@@ -22,6 +22,8 @@ const ICON_DIR: &str = "icons";
 const LOG_NAME: &str = "trame.log";
 const SSH_DIR: &str = ".ssh";
 const SSH_CONFIG: &str = "config";
+#[cfg(test)]
+const TEST_STATE_DIR: &str = "trame-test-state";
 
 pub fn ssh_config() -> Option<SshConfig> {
     home_dir().map(|home| SshConfig::at(home.join(SSH_DIR).join(SSH_CONFIG)))
@@ -35,17 +37,22 @@ pub fn ssh_entry(name: &str) -> Option<HostEntry> {
     })
 }
 
-#[cfg(windows)]
+#[cfg(test)]
+fn state_dir() -> Option<PathBuf> {
+    Some(std::env::temp_dir().join(TEST_STATE_DIR))
+}
+
+#[cfg(all(windows, not(test)))]
 fn state_dir() -> Option<PathBuf> {
     std::env::var_os("APPDATA").map(PathBuf::from)
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(all(target_os = "macos", not(test)))]
 fn state_dir() -> Option<PathBuf> {
     home_dir().map(|home| home.join("Library").join("Application Support"))
 }
 
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(all(unix, not(target_os = "macos"), not(test)))]
 fn state_dir() -> Option<PathBuf> {
     std::env::var_os("XDG_STATE_HOME")
         .map(PathBuf::from)
