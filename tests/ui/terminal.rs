@@ -1,7 +1,7 @@
 use trame::geometry::{Point, Rect};
 use trame::term::{CursorShape, SelectionKind, Terminal};
 use trame::text::CellMetrics;
-use trame::ui::terminal::{CursorPlace, ScreenCopy};
+use trame::ui::terminal::{CursorPlace, Preedit, ScreenCopy};
 
 use crate::{frame, text_system, workspace};
 
@@ -101,4 +101,25 @@ fn grid_size_counts_whole_cells_and_keeps_at_least_one() {
     let mut tiny = pane.clone();
     tiny.grid_area = Rect::new(0.0, 0.0, 1.0, 1.0);
     assert_eq!(tiny.grid_size(&metrics), (1, 1));
+}
+
+#[test]
+fn a_hidden_cursor_keeps_its_caret() {
+    let place = CursorPlace::caret(typed("ab\x1b[?25l").screen()).expect("a caret");
+    assert_eq!((place.row, place.col), (0, 2));
+}
+
+#[test]
+fn a_long_preedit_moves_left_so_its_end_stays_visible() {
+    let metrics = cell_metrics();
+    let right = COLS as f32 * metrics.width;
+    let cell = Rect::new(8.0 * metrics.width, 0.0, metrics.width, metrics.height);
+    let preedit = Preedit {
+        text: "abcd".to_owned(),
+        cursor: Some((2, 2)),
+    };
+    let place = preedit.place(cell, (0.0, right), &metrics);
+    assert_eq!(place.area.x, 6.0 * metrics.width);
+    assert_eq!(place.area.right(), right);
+    assert_eq!(place.caret.map(|caret| caret.x), Some(8.0 * metrics.width));
 }

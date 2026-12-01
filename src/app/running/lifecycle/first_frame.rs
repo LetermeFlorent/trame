@@ -22,6 +22,7 @@ pub(super) fn first_frame(surface: &mut Surface, desk: &Desk) -> FirstFrame {
         unsaved: !desk.saver.keeps_session(),
         update_failed: false,
         strings: desk.strings,
+        peek: false,
     };
     let frame = frame::compute(&mut surface.text, &layout_input, &mut motion, &|_| {
         String::new()

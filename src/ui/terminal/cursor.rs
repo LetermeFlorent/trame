@@ -19,10 +19,14 @@ pub struct CursorPlace {
 
 impl CursorPlace {
     pub fn locate(screen: &Screen) -> Option<Self> {
+        Self::caret(screen).filter(|_| screen.cursor().visible)
+    }
+
+    pub fn caret(screen: &Screen) -> Option<Self> {
         let view = screen.cursor();
         let grid = screen.grid();
         let row = view.row + grid.display_offset();
-        if !view.visible || row >= grid.rows() || grid.cols() == 0 {
+        if row >= grid.rows() || grid.cols() == 0 {
             return None;
         }
         let mut col = view.col.min(grid.cols() - 1);

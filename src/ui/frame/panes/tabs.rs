@@ -28,6 +28,7 @@ pub struct TabFrame {
     pub color: Option<Swatch>,
     pub fill: bool,
     pub working: bool,
+    pub waiting: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -143,6 +144,7 @@ fn layout_tabs(
             color: None,
             fill: false,
             working: false,
+            waiting: false,
         });
         x += width;
     }

@@ -1,4 +1,5 @@
 mod anchor;
+mod entry;
 mod field;
 mod form;
 mod menu;
@@ -13,12 +14,13 @@ use crate::theme::{Emblem, Swatch};
 pub use crate::workspace::EditTarget;
 use anchor::AnchorSpot;
 pub use anchor::EditAnchor;
+pub use entry::MenuEntry;
 pub use field::FieldFrame;
 pub(in crate::ui::frame) use field::place_field;
 use field::place_inline;
 pub use form::{FormAction, FormButton, FormFrame, FormRow, SECRET_MASK};
 pub(in crate::ui::frame) use form::{FormSpec, button_form, form_height, form_title, place_form};
-pub use menu::{MenuEntry, MenuFrame, MenuRequest};
+pub use menu::{MenuFrame, MenuRequest};
 use popups::ConnectDialog;
 pub use popups::{
     ColorsView, EmblemSlot, EmblemView, PickerFrame, PickerPart, PickerView, SwatchSlot,

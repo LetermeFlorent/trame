@@ -151,6 +151,33 @@ fn a_working_tab_marks_its_own_tab_and_its_instance() {
 }
 
 #[test]
+fn a_tab_waiting_for_its_shell_is_underlined_in_the_accent() {
+    let mut text = text_system();
+    let theme = Theme::new(Appearance::Dark);
+    let workspace = workspace();
+    let mut frame = frame(&mut text, &workspace);
+    let waiting = frame.panes[0].strip.tabs[1].clone();
+    let underlined = |scene: &Scene| {
+        scene.quads().iter().any(|quad| {
+            let rect = Rect::new(quad.rect[0], quad.rect[1], quad.rect[2], quad.rect[3]);
+            quad.color == theme.accent.to_array()
+                && rect.y >= waiting.rect.center().y
+                && rect.x >= waiting.label_x
+                && rect.right() <= waiting.close.x
+        })
+    };
+    assert!(!underlined(&paint(&mut text, &frame, &theme)));
+    frame.mark_waiting(&workspace, |id| id == waiting.id);
+    let tabs = &frame.panes[0].strip.tabs;
+    assert!(!tabs[0].waiting && tabs[1].waiting);
+    let sidebar = frame.sidebar.as_ref().expect("a sidebar");
+    let instance = SidebarItem::Instance(workspace.instances[0].id);
+    let row = sidebar.rows.iter().find(|row| row.item == instance);
+    assert!(row.expect("the instance row").waiting);
+    assert!(underlined(&paint(&mut text, &frame, &theme)));
+}
+
+#[test]
 fn a_working_tab_weaves_the_logo_in_place_of_its_close_button() {
     let mut text = text_system();
     let theme = Theme::new(Appearance::Dark);

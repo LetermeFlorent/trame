@@ -13,6 +13,8 @@ mod frame;
 pub use frame::{frame_border, round_corners};
 
 const APP_NAME: &str = "trame";
+#[cfg(all(unix, not(target_os = "macos")))]
+const APP_ID: &str = "io.github.LetermeFlorent.Trame";
 const INITIAL_SIZE: LogicalSize<f64> = LogicalSize::new(1180.0, 740.0);
 const MINIMUM_SIZE: LogicalSize<f64> = LogicalSize::new(520.0, 320.0);
 const MAXIMUM_SAVED_EXTENT: f64 = 16384.0;
@@ -99,8 +101,8 @@ fn platform_attributes(attributes: WindowAttributes) -> WindowAttributes {
 fn platform_attributes(attributes: WindowAttributes) -> WindowAttributes {
     use winit::platform::wayland::WindowAttributesExtWayland;
     use winit::platform::x11::WindowAttributesExtX11;
-    let attributes = WindowAttributesExtWayland::with_name(attributes, APP_NAME, APP_NAME);
-    WindowAttributesExtX11::with_name(attributes, APP_NAME, APP_NAME).with_decorations(false)
+    let attributes = WindowAttributesExtWayland::with_name(attributes, APP_ID, APP_NAME);
+    WindowAttributesExtX11::with_name(attributes, APP_ID, APP_NAME).with_decorations(false)
 }
 
 pub fn has_area(window: &Window) -> bool {

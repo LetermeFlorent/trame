@@ -2,6 +2,7 @@ use winit::window::WindowId;
 
 use trame::preferences::Preferences;
 
+use crate::app::UserEvent;
 use crate::app::running::Running;
 
 impl Running {
@@ -28,6 +29,10 @@ impl Running {
 
     pub fn hidden(&self) -> bool {
         self.desk.power.hidden()
+    }
+
+    pub(in crate::app::running) fn open_new_window(&self) {
+        let _ = self.proxy.send_event(UserEvent::Open(None));
     }
 
     pub fn bring_forward(&self) {

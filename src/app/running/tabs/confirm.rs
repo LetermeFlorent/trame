@@ -12,6 +12,7 @@ const CLOSE_ACTIONS: [FormAction; 2] = [FormAction::Cancel, FormAction::Close];
 const UPDATE_ACTIONS: [FormAction; 2] = [FormAction::Cancel, FormAction::Restart];
 const REMOVE_ACTIONS: [FormAction; 2] = [FormAction::Cancel, FormAction::Remove];
 const PASTE_ACTIONS: [FormAction; 2] = [FormAction::Cancel, FormAction::Paste];
+const ABOUT_ACTIONS: [FormAction; 1] = [FormAction::Close];
 
 impl Running {
     pub(in crate::app::running) fn ask_close(&mut self, closing: Closing) {
@@ -28,7 +29,10 @@ impl Running {
         let request = MessageRequest {
             title: &question.title,
             lines: &lines,
-            actions: actions_for(question.confirm),
+            actions: match self.desk.closing {
+                Some(Closing::About) => &ABOUT_ACTIONS,
+                _ => actions_for(question.confirm),
+            },
             strings: self.desk.strings,
         };
         self.frame.place_message(&mut self.text, &request);

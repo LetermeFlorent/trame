@@ -13,9 +13,24 @@ pub enum Lifted {
     Instance(InstanceId),
 }
 
+pub enum Carried {
+    Tab(TornTab),
+    Instance(MovedInstance),
+}
+
 impl Running {
-    pub fn can_tear(&self, tab: SessionId) -> bool {
-        self.desk.can_tear(tab)
+    pub fn can_lift(&self, lifted: Lifted) -> bool {
+        match lifted {
+            Lifted::Tab(tab) => self.desk.can_tear(tab),
+            Lifted::Instance(id) => self.desk.can_give(id),
+        }
+    }
+
+    pub fn lift(&mut self, lifted: Lifted) -> Option<Carried> {
+        match lifted {
+            Lifted::Tab(tab) => self.tear_tab(tab).map(Carried::Tab),
+            Lifted::Instance(id) => self.give_instance(id).map(Carried::Instance),
+        }
     }
 
     pub fn tear_tab(&mut self, tab: SessionId) -> Option<TornTab> {
@@ -30,8 +45,11 @@ impl Running {
         outcome.value
     }
 
-    pub(in crate::app::running) fn take_torn_tab(&mut self, torn: TornTab) {
-        let effects = self.desk.adopt_torn(torn);
+    pub(in crate::app::running) fn take_carried(&mut self, carried: Carried) {
+        let effects = match carried {
+            Carried::Tab(torn) => self.desk.adopt_torn(torn),
+            Carried::Instance(moved) => self.desk.receive_instance(moved, None),
+        };
         self.apply(effects);
     }
 

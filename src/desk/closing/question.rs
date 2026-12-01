@@ -3,6 +3,13 @@ use crate::locale::{ALIAS_SLOT, COUNT_SLOT};
 use super::Closing;
 use crate::desk::Desk;
 
+const ABOUT_TITLE: &str = concat!("trame ", env!("CARGO_PKG_VERSION"));
+const ABOUT_BODY: &str = concat!(
+    env!("CARGO_PKG_DESCRIPTION"),
+    "\n",
+    env!("CARGO_PKG_HOMEPAGE")
+);
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Confirm {
     Close,
@@ -16,6 +23,16 @@ pub struct Question {
     pub title: String,
     pub body: String,
     pub confirm: Confirm,
+}
+
+impl Question {
+    fn about() -> Self {
+        Self {
+            title: ABOUT_TITLE.to_owned(),
+            body: ABOUT_BODY.to_owned(),
+            confirm: Confirm::Close,
+        }
+    }
 }
 
 impl Desk {
@@ -35,6 +52,9 @@ impl Desk {
                 body: pending.body.clone(),
                 confirm: Confirm::Paste,
             });
+        }
+        if let Closing::About = closing {
+            return Some(Question::about());
         }
         if let Closing::Update = closing {
             let offer = self.update.offer.as_ref()?;

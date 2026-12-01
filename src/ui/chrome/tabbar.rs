@@ -1,5 +1,6 @@
 use super::{Icon, Painter};
 use crate::geometry::Rect;
+use crate::text::TextLayout;
 use crate::theme::{Emblem, Rgba};
 use crate::ui::frame::{HostBadge, PaneFrame, TabFrame};
 use crate::ui::hit::Hit;
@@ -61,6 +62,9 @@ fn draw_tab(painter: &mut Painter, pane: &PaneFrame, tab: &TabFrame, before_acti
     if !painter.renaming(|editor| editor.renames_tab(pane.id, tab.id)) {
         painter.label(&tab.label, tab.label_x, rect, color);
     }
+    if tab.waiting {
+        underline(painter, &tab.label, tab.label_x, rect, theme.accent);
+    }
     if tab.working {
         painter.scene.push_opacity(1.0 - glow);
         painter.weaving(tab.close, None);
@@ -120,6 +124,18 @@ fn draw_tab_fill(
         let width = (rect.width - radius * 2.0).max(0.0);
         painter.rule(Rect::new(rect.x + radius, top, width, height), color);
     }
+}
+
+pub(super) fn underline(
+    painter: &mut Painter,
+    label: &TextLayout,
+    x: f32,
+    rect: Rect,
+    color: Rgba,
+) {
+    let height = painter.metrics.px(ACCENT_HEIGHT);
+    let bottom = rect.bottom() - painter.metrics.line() - height;
+    painter.rule(Rect::new(x, bottom - height, label.width, height), color);
 }
 
 fn draw_host(painter: &mut Painter, host: &HostBadge) {

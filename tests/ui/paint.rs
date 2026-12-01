@@ -17,6 +17,7 @@ pub fn paint_with(
         hover,
         pressed: None,
         window_focused: true,
+        preedit: None,
     };
     let motion = Motion::default();
     let input = ChromeInput {

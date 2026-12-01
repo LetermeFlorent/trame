@@ -3,6 +3,7 @@ mod copy;
 mod cursor;
 pub mod links;
 mod pictures;
+mod preedit;
 mod row;
 mod strips;
 mod style;
@@ -19,6 +20,8 @@ pub use copy::ScreenCopy;
 pub use cursor::CursorPlace;
 use links::LinkSpan;
 use pictures::draw_images;
+use preedit::draw_preedit;
+pub use preedit::{Preedit, PreeditPlace};
 pub use row::preview_rect;
 use row::{RowPaint, draw_backgrounds, draw_glyphs};
 pub use style::colors;
@@ -30,6 +33,7 @@ pub struct TerminalPaint<'a> {
     pub scroll: f32,
     pub selected: &'a dyn Fn(isize, usize) -> bool,
     pub links: &'a [LinkSpan],
+    pub preedit: Option<&'a Preedit>,
 }
 
 #[derive(Clone, Copy)]
@@ -79,6 +83,15 @@ pub fn draw_terminal(
     draw_images(scene, text, &grid, &rows);
     if let Some(cursor) = grid.cursor {
         cursor.draw_outline(scene, &grid, cursor.rect(origin, &metrics));
+    }
+    if let (Some(preedit), Some(caret)) = (paint.preedit, paint.screen.caret) {
+        let right = paint.origin.x + paint.screen.cols as f32 * metrics.width;
+        let place = preedit.place(
+            caret.rect(origin, &metrics),
+            (paint.origin.x, right),
+            &metrics,
+        );
+        draw_preedit(scene, text, &grid, &place, &preedit.text);
     }
 }
 

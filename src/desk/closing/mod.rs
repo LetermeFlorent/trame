@@ -17,12 +17,13 @@ pub enum Closing {
     Update,
     Forget(SshHost),
     Paste(Rc<PendingPaste>),
+    About,
 }
 
 impl Desk {
     pub fn ask_close(&mut self, closing: Closing, loading: bool) -> Effects {
         let asks = match closing {
-            Closing::Update => true,
+            Closing::Update | Closing::About => true,
             _ => self
                 .preferences
                 .confirms_closing(self.tabs_closing(&closing)),
@@ -52,7 +53,7 @@ impl Desk {
                 .iter()
                 .find(|instance| instance.id == *id)
                 .map_or(0, Instance::tab_count),
-            Closing::Update | Closing::Forget(_) | Closing::Paste(_) => 0,
+            Closing::Update | Closing::Forget(_) | Closing::Paste(_) | Closing::About => 0,
         }
     }
 
@@ -67,6 +68,7 @@ impl Desk {
                 return effects;
             }
             Closing::Paste(pending) => return self.send_paste(&pending),
+            Closing::About => {}
         }
         Effects::default()
     }

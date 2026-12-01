@@ -79,6 +79,8 @@ impl Running {
             Hit::NewInstance => self.command(exiting, Command::NewInstance),
             Hit::Settings => self.toggle_settings(),
             Hit::Update => self.ask_close(Closing::Update),
+            Hit::About => self.ask_close(Closing::About),
+            Hit::NewWindow => self.open_new_window(),
             Hit::Setting(control) => self.apply_setting(control),
             Hit::List(control) => self.list_control(control),
             Hit::SidebarBar(BarPart::Track) => self.page_list(ListKind::Sidebar),

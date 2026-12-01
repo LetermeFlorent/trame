@@ -59,6 +59,7 @@ pub struct SidebarRow {
     pub fill: bool,
     pub emblem: Option<Emblem>,
     pub working: bool,
+    pub waiting: bool,
 }
 
 #[derive(Clone, Debug)]

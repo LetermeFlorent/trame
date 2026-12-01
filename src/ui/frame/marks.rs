@@ -1,4 +1,4 @@
-use super::{FrameLayout, PaneFrame, SidebarFrame, SidebarItem};
+use super::{FrameLayout, PaneFrame, SidebarFrame, SidebarItem, SidebarRow, TabFrame};
 use crate::session::SessionId;
 use crate::theme::{Emblem, Swatch};
 use crate::workspace::{InstanceId, Workspace};
@@ -34,22 +34,46 @@ fn instance_marks(workspace: &Workspace, id: InstanceId) -> (Option<Swatch>, Opt
 
 impl FrameLayout {
     pub fn mark_working(&mut self, workspace: &Workspace, working: impl Fn(SessionId) -> bool) {
+        self.mark(
+            workspace,
+            working,
+            |tab| &mut tab.working,
+            |row| &mut row.working,
+        );
+    }
+
+    pub fn mark_waiting(&mut self, workspace: &Workspace, waiting: impl Fn(SessionId) -> bool) {
+        self.mark(
+            workspace,
+            waiting,
+            |tab| &mut tab.waiting,
+            |row| &mut row.waiting,
+        );
+    }
+
+    fn mark(
+        &mut self,
+        workspace: &Workspace,
+        holds: impl Fn(SessionId) -> bool,
+        tab_flag: fn(&mut TabFrame) -> &mut bool,
+        row_flag: fn(&mut SidebarRow) -> &mut bool,
+    ) {
         for tab in self
             .panes
             .iter_mut()
             .flat_map(|pane| pane.strip.tabs.iter_mut())
         {
-            tab.working = working(tab.id);
+            *tab_flag(tab) = holds(tab.id);
         }
         let Some(sidebar) = self.sidebar.as_mut() else {
             return;
         };
         for row in &mut sidebar.rows {
-            row.working = match row.item {
-                SidebarItem::Tab(id) => working(id),
+            *row_flag(row) = match row.item {
+                SidebarItem::Tab(id) => holds(id),
                 SidebarItem::Instance(id) => workspace
                     .instance(id)
-                    .is_some_and(|instance| instance.tabs().into_iter().any(&working)),
+                    .is_some_and(|instance| instance.tabs().into_iter().any(&holds)),
             };
         }
     }

@@ -3,7 +3,7 @@ use trame::render::Scene;
 use trame::term::{Marks, Terminal};
 use trame::text::{CellText, TextSystem};
 use trame::theme::{Appearance, Rgba, Theme};
-use trame::ui::terminal::{ScreenCopy, TerminalPaint, draw_terminal};
+use trame::ui::terminal::{Preedit, ScreenCopy, TerminalPaint, draw_terminal};
 
 use crate::{plain, system};
 
@@ -30,7 +30,7 @@ fn drawn(text: &mut TextSystem, cell: CellText) -> Vec<Placed> {
         .collect()
 }
 
-fn painted(text: &mut TextSystem, input: &str) -> usize {
+fn painted(text: &mut TextSystem, input: &str, preedit: Option<&Preedit>) -> usize {
     let mut terminal = Terminal::new(2, 10, 0);
     terminal.feed(input.as_bytes());
     let mut scene = Scene::new(400.0, 200.0);
@@ -41,6 +41,7 @@ fn painted(text: &mut TextSystem, input: &str) -> usize {
         scroll: 0.0,
         selected: &|_, _| false,
         links: &[],
+        preedit,
     };
     draw_terminal(&mut scene, text, &Theme::new(Appearance::Dark), &paint);
     scene.quads().len()
@@ -83,5 +84,40 @@ fn joiners_and_selectors_add_no_glyph() {
 #[test]
 fn a_mark_on_a_space_is_painted() {
     let mut text = system();
-    assert_eq!(painted(&mut text, " \u{301}"), painted(&mut text, " ") + 1);
+    assert_eq!(
+        painted(&mut text, " \u{301}", None),
+        painted(&mut text, " ", None) + 1
+    );
+}
+
+#[test]
+fn the_preedit_is_drawn_underlined_at_the_cursor() {
+    let mut text = system();
+    let without = painted(&mut text, "", None);
+    assert_eq!(painted(&mut text, "", Some(&preedit(None))), without + 4);
+}
+
+#[test]
+fn the_preedit_caret_is_drawn_when_the_ime_gives_one() {
+    let mut text = system();
+    let plain = painted(&mut text, "", Some(&preedit(None)));
+    assert_eq!(
+        painted(&mut text, "", Some(&preedit(Some((1, 1))))),
+        plain + 1
+    );
+}
+
+#[test]
+fn the_preedit_is_drawn_while_the_cursor_is_hidden() {
+    let mut text = system();
+    let without = painted(&mut text, "\x1b[?25l", None);
+    let with = painted(&mut text, "\x1b[?25l", Some(&preedit(None)));
+    assert_eq!(with, without + 4);
+}
+
+fn preedit(cursor: Option<(usize, usize)>) -> Preedit {
+    Preedit {
+        text: "ab".to_owned(),
+        cursor,
+    }
 }

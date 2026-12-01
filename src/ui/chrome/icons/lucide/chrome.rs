@@ -30,6 +30,17 @@ const PENCIL: &[Element] = &[
 ];
 const CHEVRON_DOWN: &[Element] = &[Path("m6 9 6 6 6-6")];
 const CHEVRON_RIGHT: &[Element] = &[Path("m9 18 6-6-6-6")];
+const APP_WINDOW: &[Element] = &[
+    Rect(2.0, 4.0, 20.0, 16.0, 2.0),
+    Path("M14 4v4"),
+    Path("M2 8h20"),
+    Path("M18 4v4"),
+];
+const INFO: &[Element] = &[
+    Circle(12.0, 12.0, 10.0),
+    Path("M12 16v-4"),
+    Path("M12 8h.01"),
+];
 const BAN: &[Element] = &[Circle(12.0, 12.0, 10.0), Path("m4.9 4.9 14.2 14.2")];
 
 pub(super) fn source(glyph: Glyph) -> Option<&'static [Element]> {
@@ -47,6 +58,8 @@ pub(super) fn source(glyph: Glyph) -> Option<&'static [Element]> {
         Glyph::ArrowDown => ARROW_DOWN,
         Glyph::Pencil => PENCIL,
         Glyph::Ban => BAN,
+        Glyph::AppWindow => APP_WINDOW,
+        Glyph::Info => INFO,
         Glyph::ChevronDown => CHEVRON_DOWN,
         Glyph::ChevronRight => CHEVRON_RIGHT,
         _ => return None,

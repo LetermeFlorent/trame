@@ -18,7 +18,7 @@ use winit::keyboard::ModifiersState;
 use winit::window::Window;
 
 use trame::desk::{Closing, Desk};
-use trame::geometry::Point;
+use trame::geometry::{Point, Rect};
 use trame::input::{Keymap, Overrides};
 use trame::render::Scene;
 use trame::session::{SessionEvent, SessionId};
@@ -58,6 +58,7 @@ pub struct Running {
     editing: Option<Editing>,
     setting_field: Option<SettingField>,
     menu: Option<Menu>,
+    peek: bool,
     settings: Option<SettingsState>,
     picture: Option<PictureView>,
     selecting: Selecting,
@@ -65,6 +66,7 @@ pub struct Running {
     visibility: Visibility,
     loader: Option<Loader>,
     notifier: Notifier,
+    ime: Option<Rect>,
 }
 
 impl Running {
@@ -115,6 +117,7 @@ impl Running {
                 self.mouse_button(event_loop.exiting(), state, button)
             }
             WindowEvent::MouseWheel { delta, .. } => self.wheel(delta),
+            WindowEvent::Ime(ime) => self.ime(ime),
             WindowEvent::DroppedFile(path) => self.file_dropped(&path),
             _ => {}
         }

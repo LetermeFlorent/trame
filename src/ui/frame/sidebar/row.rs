@@ -85,5 +85,6 @@ pub(super) fn layout_row(
         fill: false,
         emblem: None,
         working: false,
+        waiting: false,
     }
 }

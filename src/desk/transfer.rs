@@ -21,6 +21,10 @@ impl Desk {
         self.workspace.locate(tab).is_some() && !self.workspace.is_only_tab(tab)
     }
 
+    pub fn can_give(&self, id: InstanceId) -> bool {
+        self.workspace.instances.len() > 1 && self.workspace.instance_index(id).is_some()
+    }
+
     pub fn tear_tab(&mut self, tab: SessionId) -> Outcome<Option<TornTab>> {
         let Some(mark) = self.workspace.take_tab(tab) else {
             return Outcome {

@@ -1,20 +1,21 @@
-use winit::event::{ElementState, KeyEvent, MouseButton};
+mod choose;
+mod keys;
+
+use winit::event::{ElementState, MouseButton};
 
 use trame::geometry::Point;
 use trame::input::Command;
-use trame::locale::Strings;
-use trame::ui::Hit;
 use trame::ui::frame::{EditAnchor, EditTarget, MenuEntry, MenuRequest};
 use trame::workspace::PaneId;
 
 use super::{Running, target_of};
-use crate::app::running::keys::is_escape;
 
 pub(in super::super) struct Menu {
     target: EditTarget,
     anchor: EditAnchor,
     at: Point,
     adding: bool,
+    chosen: Option<usize>,
 }
 
 impl Running {
@@ -46,6 +47,7 @@ impl Running {
                 anchor,
                 at: point,
                 adding: false,
+                chosen: None,
             });
         }
         let handled = was_open || target.is_some();
@@ -72,33 +74,9 @@ impl Running {
             anchor: EditAnchor::Strip(pane),
             at,
             adding: true,
+            chosen: None,
         });
         self.changed();
-    }
-
-    fn choose(&mut self, exiting: bool, menu: Menu, hit: Option<Hit>) {
-        match hit {
-            Some(Hit::Menu) => self.menu = Some(menu),
-            Some(Hit::MenuEntry(MenuEntry::NewTab)) => {
-                if let EditAnchor::Strip(pane) = menu.anchor {
-                    self.desk.focus_pane(pane);
-                }
-                self.command(exiting, Command::NewTab);
-            }
-            Some(Hit::MenuEntry(entry)) => self.start_edit(menu.target, menu.anchor, entry),
-            _ => {}
-        }
-    }
-
-    pub(in super::super) fn menu_key(&mut self, event: &KeyEvent) -> bool {
-        if self.menu.is_none() {
-            return false;
-        }
-        if is_escape(event) {
-            self.menu = None;
-            self.changed();
-        }
-        true
     }
 
     pub(in super::super) fn place_menu(&mut self) {
@@ -107,25 +85,13 @@ impl Running {
         };
         let entries = match menu.adding {
             true => MenuEntry::adding(self.desk.strings).to_vec(),
-            false => edit_entries(menu.target, self.desk.strings),
+            false => MenuEntry::editing(menu.target, self.desk.strings),
         };
         let request = MenuRequest {
             at: menu.at,
             entries: &entries,
+            chosen: menu.chosen,
         };
         self.frame.place_menu(&mut self.text, &request);
     }
-}
-
-fn edit_entries(target: EditTarget, strings: &'static Strings) -> Vec<(MenuEntry, &'static str)> {
-    let mut entries = vec![
-        (MenuEntry::Rename, strings.rename),
-        (MenuEntry::Color, strings.change_color),
-    ];
-    if let EditTarget::Instance(_) = target {
-        entries.push((MenuEntry::Icon, strings.change_icon));
-    }
-    entries.push((MenuEntry::Folder, strings.change_folder));
-    entries.push((MenuEntry::Ssh, strings.ssh_connection));
-    entries
 }

@@ -87,3 +87,64 @@ fn compact_keeps_roomy_rows_under_a_lower_tab_bar() {
     assert_eq!(row_height(&frame), (UiMetrics::SIDEBAR_ROW * 1.25).round());
     assert_eq!(frame.panes[0].strip.rect.height, UiMetrics::COMPACT_TAB_BAR);
 }
+
+#[test]
+fn a_window_narrower_than_600_folds_the_open_sidebar_to_the_rail() {
+    let mut text = text_system();
+    let workspace = workspace();
+    for scale in [1.0, 2.0] {
+        let mut input = crate::input(&workspace, UiMetrics::new(scale));
+        input.width = 599.0 * scale;
+        let narrow = FrameLayout::compute(&mut text, &input);
+        assert!(narrow.sidebar.is_none(), "scale {scale}");
+        assert!(narrow.rail.is_some(), "scale {scale}");
+        input.width = 600.0 * scale;
+        let wide = FrameLayout::compute(&mut text, &input);
+        assert!(wide.sidebar.is_some(), "scale {scale}");
+    }
+}
+
+#[test]
+fn a_peeked_sidebar_floats_over_the_terminals_of_a_narrow_window() {
+    let mut text = text_system();
+    let workspace = workspace();
+    let mut input = crate::input(&workspace, UiMetrics::new(1.0));
+    input.width = 500.0;
+    let folded = FrameLayout::compute(&mut text, &input);
+    input.peek = true;
+    let peeked = FrameLayout::compute(&mut text, &input);
+    let sidebar = peeked.sidebar.as_ref().expect("the sidebar floats");
+    let floating = |frame: &FrameLayout| frame.side.intersect(frame.content).width > 0.0;
+    assert!(floating(&peeked) && !floating(&folded));
+    assert_eq!(peeked.content, folded.content);
+    assert!(sidebar.rect.right() > peeked.content.x);
+    let row = sidebar.rows[0].rect.center();
+    assert!(row.x > peeked.content.x);
+    assert_eq!(peeked.hit(row, false), Some(Hit::Row(sidebar.rows[0].item)));
+    input.width = 900.0;
+    let wide = FrameLayout::compute(&mut text, &input);
+    assert!(!floating(&wide));
+}
+
+#[test]
+fn releasing_on_a_row_or_pressing_the_terminals_folds_the_overlay_sidebar() {
+    let mut text = text_system();
+    let workspace = workspace();
+    let mut input = crate::input(&workspace, UiMetrics::new(1.0));
+    input.width = 500.0;
+    let folded = FrameLayout::compute(&mut text, &input);
+    input.peek = true;
+    let peeked = FrameLayout::compute(&mut text, &input);
+    let sidebar = peeked.sidebar.as_ref().expect("the sidebar floats");
+    let row = sidebar.rows[1].rect.center();
+    let terminal = Point::new(peeked.side.right() + 40.0, peeked.content.center().y);
+    let blank = Point::new(
+        row.x,
+        sidebar.rows.last().expect("rows").rect.bottom() + 40.0,
+    );
+    assert!(!peeked.folds_overlay(row, false));
+    assert!(peeked.folds_overlay(row, true));
+    assert!(peeked.folds_overlay(terminal, false));
+    assert!(!peeked.folds_overlay(blank, true));
+    assert!(!folded.folds_overlay(terminal, false));
+}

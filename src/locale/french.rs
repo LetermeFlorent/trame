@@ -69,6 +69,7 @@ pub const FRENCH: Strings = Strings {
     smooth_scroll: "Défilement doux",
     explorer_menu: "Ouvrir dans trame dans le menu clic droit des dossiers",
     open_in_trame: "Ouvrir dans trame",
+    suggested_folder: "Dossier actuel, aucun choisi pour l'instant",
     instances_section: "Instances",
     numbered_instances: "Numéros au lieu des icônes",
     renumber_on_close: "Renuméroter après une fermeture",

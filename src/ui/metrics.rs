@@ -18,6 +18,7 @@ impl UiMetrics {
     pub const SIDEBAR_MIN_WIDTH: f32 = 160.0;
     pub const SIDEBAR_MAX_WIDTH: f32 = 480.0;
     pub const SIDEBAR_COLLAPSE_WIDTH: f32 = 96.0;
+    pub const NARROW_WINDOW: f32 = 600.0;
     pub const RAIL_WIDTH: f32 = 38.0;
     pub const SIDEBAR_HEADER: f32 = 30.0;
     pub const SIDEBAR_ROW: f32 = 26.0;
@@ -97,6 +98,10 @@ impl UiMetrics {
             true => WINDOWS_SHADOW_SHIFT + self.frame_border,
             false => 0.0,
         }
+    }
+
+    pub fn narrow(&self, width: f32) -> bool {
+        width < self.px(Self::NARROW_WINDOW)
     }
 
     pub fn px(&self, logical: f32) -> f32 {

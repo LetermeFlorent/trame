@@ -1,8 +1,7 @@
 use std::sync::Arc;
 
-use super::clamp_x;
+use super::{MenuEntry, clamp_x};
 use crate::geometry::{Point, Rect};
-use crate::locale::Strings;
 use crate::text::{TextLayout, TextSystem};
 use crate::ui::frame::{FrameLayout, PaneFrame};
 use crate::ui::metrics::UiMetrics;
@@ -11,28 +10,10 @@ const MENU_PAD: f32 = 4.0;
 const ROW_PAD_X: f32 = 10.0;
 const MIN_WIDTH: f32 = 148.0;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MenuEntry {
-    Rename,
-    Color,
-    Icon,
-    Folder,
-    Ssh,
-    NewTab,
-}
-
-impl MenuEntry {
-    pub fn adding(strings: &Strings) -> [(MenuEntry, &'static str); 2] {
-        [
-            (MenuEntry::NewTab, strings.new_tab),
-            (MenuEntry::Ssh, strings.ssh_connection),
-        ]
-    }
-}
-
 pub struct MenuRequest<'a> {
     pub at: Point,
     pub entries: &'a [(MenuEntry, &'a str)],
+    pub chosen: Option<usize>,
 }
 
 #[derive(Clone, Debug)]
@@ -47,6 +28,7 @@ pub struct MenuRow {
 pub struct MenuFrame {
     pub rect: Rect,
     pub rows: Vec<MenuRow>,
+    pub chosen: Option<usize>,
 }
 
 impl MenuFrame {
@@ -99,7 +81,11 @@ impl FrameLayout {
                 label_x: inner.x + row_pad,
             })
             .collect();
-        self.menu = Some(MenuFrame { rect, rows });
+        self.menu = Some(MenuFrame {
+            rect,
+            rows,
+            chosen: request.chosen,
+        });
     }
 }
 

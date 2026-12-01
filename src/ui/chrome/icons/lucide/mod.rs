@@ -25,6 +25,8 @@ pub(super) enum Glyph {
     ArrowDown,
     Pencil,
     Ban,
+    AppWindow,
+    Info,
     LayoutGrid,
     Terminal,
     Folder,
@@ -38,7 +40,7 @@ pub(super) enum Glyph {
 }
 
 impl Glyph {
-    pub(super) const ALL: [Glyph; 23] = [
+    pub(super) const ALL: [Glyph; 25] = [
         Glyph::PanelLeftClose,
         Glyph::PanelLeftOpen,
         Glyph::Plus,
@@ -52,6 +54,8 @@ impl Glyph {
         Glyph::ArrowDown,
         Glyph::Pencil,
         Glyph::Ban,
+        Glyph::AppWindow,
+        Glyph::Info,
         Glyph::LayoutGrid,
         Glyph::Terminal,
         Glyph::Folder,
