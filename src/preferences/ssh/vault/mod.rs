@@ -1,3 +1,7 @@
+#[cfg(all(unix, not(target_vendor = "apple")))]
+mod secret_service;
+#[cfg(all(test, unix, not(target_vendor = "apple")))]
+mod tests;
 #[cfg(windows)]
 mod windows;
 
@@ -43,7 +47,10 @@ impl Vault {
 #[cfg(windows)]
 use windows as backend;
 
-#[cfg(not(windows))]
+#[cfg(all(unix, not(target_vendor = "apple")))]
+use secret_service as backend;
+
+#[cfg(not(any(windows, all(unix, not(target_vendor = "apple")))))]
 mod backend {
     use std::io;
 
