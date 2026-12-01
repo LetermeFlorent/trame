@@ -13,6 +13,7 @@ use crate::gnome::window::WindowCtx;
 
 const NEW_TAB_ICON: &str = "list-add-symbolic";
 const SPLIT_SIZE: i32 = 16;
+const ICON_GRID: f64 = 24.0;
 
 pub fn buttons(ctx: &Rc<WindowCtx>, pane: PaneId) -> gtk::Box {
     let strings = ctx.state.borrow().desk.strings;
@@ -25,7 +26,9 @@ pub fn buttons(ctx: &Rc<WindowCtx>, pane: PaneId) -> gtk::Box {
     new_tab.set_tooltip_text(Some(strings.new_tab));
     new_tab.add_css_class("flat");
     let menu = context_menu(&new_tab, &pane_menu(strings, pane));
-    let click = gtk::GestureClick::builder().button(3).build();
+    let click = gtk::GestureClick::builder()
+        .button(gdk::BUTTON_SECONDARY)
+        .build();
     click.connect_pressed(move |_, _, x, y| {
         menu.set_pointing_to(Some(&gtk::gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
         menu.popup();
@@ -102,17 +105,11 @@ fn columns_icon() -> gtk::DrawingArea {
         .content_height(SPLIT_SIZE)
         .build();
     area.set_draw_func(|area, cr, width, height| {
-        let color = area.color();
-        cr.set_source_rgba(
-            color.red().into(),
-            color.green().into(),
-            color.blue().into(),
-            color.alpha().into(),
-        );
-        let unit = f64::from(width.min(height)) / 24.0;
+        cr.set_source_color(&area.color());
+        let unit = f64::from(width.min(height)) / ICON_GRID;
         cr.translate(
-            (f64::from(width) - 24.0 * unit) / 2.0,
-            (f64::from(height) - 24.0 * unit) / 2.0,
+            (f64::from(width) - ICON_GRID * unit) / 2.0,
+            (f64::from(height) - ICON_GRID * unit) / 2.0,
         );
         cr.scale(unit, unit);
         cr.set_line_width(2.0);
