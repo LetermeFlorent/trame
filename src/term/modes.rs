@@ -49,6 +49,8 @@ impl Modes {
     pub const ALTERNATE_SCROLL: Self = Self(1 << 14);
     pub const SYNC_UPDATE: Self = Self(1 << 15);
     pub const WIN32_INPUT: Self = Self(1 << 16);
+    pub const MOUSE_UTF8: Self = Self(1 << 17);
+    pub const MOUSE_URXVT: Self = Self(1 << 18);
     pub const MOUSE_ANY: Self =
         Self(Self::MOUSE_CLICK.0 | Self::MOUSE_DRAG.0 | Self::MOUSE_MOTION.0);
 }

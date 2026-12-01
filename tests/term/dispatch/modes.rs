@@ -67,6 +67,14 @@ fn cursor_shape_follows_decscusr() {
 }
 
 #[test]
+fn cursor_shape_remembers_whether_the_program_chose_it() {
+    assert!(!feed(1, 4, "").screen().cursor().shape_set);
+    assert!(feed(1, 4, "\x1b[2 q").screen().cursor().shape_set);
+    assert!(!feed(1, 4, "\x1b[2 q\x1b[0 q").screen().cursor().shape_set);
+    assert!(!feed(1, 4, "\x1b[1 q\x1bc").screen().cursor().shape_set);
+}
+
+#[test]
 fn save_and_restore_cursor() {
     let term = feed(3, 6, "\x1b[2;3H\x1b7\x1b[1;1H\x1b8x");
     assert_eq!(lines(&term)[1], "  x");

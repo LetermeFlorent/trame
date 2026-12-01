@@ -54,6 +54,8 @@ impl Screen {
     pub(crate) fn forget_mouse(&mut self) {
         self.modes.set(Modes::MOUSE_ANY, false);
         self.modes.set(Modes::MOUSE_SGR, false);
+        self.modes.set(Modes::MOUSE_UTF8, false);
+        self.modes.set(Modes::MOUSE_URXVT, false);
     }
 
     fn save_or_restore(&mut self, save: bool) {
@@ -105,6 +107,8 @@ pub(crate) fn simple_private_mode(mode: u16) -> Option<Modes> {
         private::MOUSE_MOTION => Modes::MOUSE_MOTION,
         private::FOCUS_EVENTS => Modes::FOCUS_EVENTS,
         private::MOUSE_SGR => Modes::MOUSE_SGR,
+        private::MOUSE_UTF8 => Modes::MOUSE_UTF8,
+        private::MOUSE_URXVT => Modes::MOUSE_URXVT,
         private::ALTERNATE_SCROLL => Modes::ALTERNATE_SCROLL,
         private::BRACKETED_PASTE => Modes::BRACKETED_PASTE,
         private::SYNC_UPDATE => Modes::SYNC_UPDATE,

@@ -1,7 +1,7 @@
 mod sequences;
 mod win32;
 
-use trame::input::{KeyInput, encode};
+use trame::input::{KeyInput, encode, opens_menu};
 use trame::term::Modes;
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 
@@ -104,4 +104,13 @@ fn types_alt_graph_characters_as_text() {
         send(character("€"), Some("€"), alt_graph, Modes::default()),
         bytes("€")
     );
+}
+
+#[test]
+fn the_menu_key_and_shift_f10_open_a_menu() {
+    assert!(opens_menu(&Key::Named(NamedKey::ContextMenu), NONE));
+    assert!(opens_menu(&Key::Named(NamedKey::F10), SHIFT));
+    assert!(!opens_menu(&Key::Named(NamedKey::F10), NONE));
+    assert!(!opens_menu(&Key::Named(NamedKey::F10), SHIFT | CONTROL));
+    assert!(!opens_menu(&character("m"), NONE));
 }
