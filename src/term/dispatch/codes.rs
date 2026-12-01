@@ -17,8 +17,10 @@ pub(super) mod private_mode {
     pub const MOUSE_DRAG: u16 = 1002;
     pub const MOUSE_MOTION: u16 = 1003;
     pub const FOCUS_EVENTS: u16 = 1004;
+    pub const MOUSE_UTF8: u16 = 1005;
     pub const MOUSE_SGR: u16 = 1006;
     pub const ALTERNATE_SCROLL: u16 = 1007;
+    pub const MOUSE_URXVT: u16 = 1015;
     pub const ALT_SCREEN: u16 = 1047;
     pub const SAVE_CURSOR: u16 = 1048;
     pub const ALT_SCREEN_AND_CURSOR: u16 = 1049;

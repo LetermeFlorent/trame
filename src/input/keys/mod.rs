@@ -18,6 +18,14 @@ pub struct KeyInput<'a> {
     pub modifiers: ModifiersState,
 }
 
+pub fn opens_menu(key: &Key, modifiers: ModifiersState) -> bool {
+    match key {
+        Key::Named(NamedKey::ContextMenu) => true,
+        Key::Named(NamedKey::F10) => modifiers == ModifiersState::SHIFT,
+        _ => false,
+    }
+}
+
 pub fn encode(input: KeyInput, modes: Modes) -> Option<Vec<u8>> {
     let modifiers = input.modifiers;
     match input.key {

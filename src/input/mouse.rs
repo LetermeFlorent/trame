@@ -2,6 +2,7 @@ use crate::term::Modes;
 
 const LEGACY_PREFIX: &[u8] = b"\x1b[M";
 const LEGACY_MAX_COORDINATE: usize = 223;
+const UTF8_MAX_COORDINATE: usize = 2015;
 const LEGACY_OFFSET: u8 = 32;
 const LEGACY_RELEASE: u8 = 3;
 const NO_BUTTON: u8 = 3;
@@ -50,20 +51,38 @@ pub fn encode_mouse(event: &MouseEvent, modes: Modes) -> Option<Vec<u8>> {
     }
     let sgr = modes.contains(Modes::MOUSE_SGR);
     let code = button_code(event, sgr)? | modifier_bits(event.modifiers);
+    let (col, row) = (event.col + 1, event.row + 1);
     if sgr {
         let last = if event.action == MouseAction::Release {
             'm'
         } else {
             'M'
         };
-        let report = format!("\x1b[<{code};{};{}{last}", event.col + 1, event.row + 1);
+        return Some(format!("\x1b[<{code};{col};{row}{last}").into_bytes());
+    }
+    if modes.contains(Modes::MOUSE_URXVT) {
+        let report = format!("\x1b[{};{col};{row}M", LEGACY_OFFSET + code);
         return Some(report.into_bytes());
     }
     let mut bytes = LEGACY_PREFIX.to_vec();
     bytes.push(LEGACY_OFFSET + code);
-    bytes.push(legacy_coordinate(event.col));
-    bytes.push(legacy_coordinate(event.row));
+    for at in [col, row] {
+        if modes.contains(Modes::MOUSE_UTF8) {
+            push_utf8_coordinate(&mut bytes, at);
+        } else {
+            bytes.push(LEGACY_OFFSET + at.min(LEGACY_MAX_COORDINATE) as u8);
+        }
+    }
     Some(bytes)
+}
+
+fn push_utf8_coordinate(bytes: &mut Vec<u8>, one_based: usize) {
+    let value = u32::from(LEGACY_OFFSET) + one_based.min(UTF8_MAX_COORDINATE) as u32;
+    let mut buffer = [0; 4];
+    let encoded = char::from_u32(value)
+        .unwrap_or(' ')
+        .encode_utf8(&mut buffer);
+    bytes.extend_from_slice(encoded.as_bytes());
 }
 
 fn is_wanted(event: &MouseEvent, modes: Modes) -> bool {
@@ -102,9 +121,4 @@ fn base_code(button: MouseButton) -> u8 {
 fn modifier_bits(modifiers: MouseModifiers) -> u8 {
     let bit = |held: bool, value: u8| if held { value } else { 0 };
     bit(modifiers.shift, SHIFT_BIT) | bit(modifiers.alt, ALT_BIT) | bit(modifiers.ctrl, CTRL_BIT)
-}
-
-fn legacy_coordinate(zero_based: usize) -> u8 {
-    let one_based = (zero_based + 1).min(LEGACY_MAX_COORDINATE);
-    LEGACY_OFFSET + one_based as u8
 }

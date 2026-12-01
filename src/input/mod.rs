@@ -8,7 +8,7 @@ mod wheel;
 
 pub use command::Command;
 pub use field::{MAX_CHARS, TextField};
-pub use keys::{KeyInput, encode};
+pub use keys::{KeyInput, encode, opens_menu};
 pub use mouse::{MouseAction, MouseButton, MouseEvent, MouseModifiers, encode_mouse};
 pub use paste::{PREVIEW_CHARS, PastePreview, asks_before_pasting, paste_bytes, paste_preview};
 pub use shortcuts::{

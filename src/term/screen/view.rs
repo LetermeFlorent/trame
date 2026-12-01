@@ -32,6 +32,7 @@ pub struct CursorView {
     pub col: usize,
     pub visible: bool,
     pub shape: CursorShape,
+    pub shape_set: bool,
 }
 
 impl Screen {
@@ -61,6 +62,7 @@ impl Screen {
             col: self.cursor.col,
             visible: self.modes.contains(Modes::CURSOR_VISIBLE),
             shape: self.cursor_shape,
+            shape_set: self.cursor_shape_set,
         }
     }
 
