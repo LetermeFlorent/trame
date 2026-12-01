@@ -2,9 +2,9 @@ mod bg;
 mod boxes;
 mod cursor;
 mod hover;
+pub(super) mod layouts;
 mod pictures;
 mod preedit;
-#[cfg(test)]
 pub mod strips;
 mod style;
 mod text;
@@ -19,7 +19,6 @@ use trame::ui::terminal::links::LinkSpan;
 use trame::ui::terminal::{CursorPlace, drawn_rows};
 
 use super::TermView;
-use super::live;
 use super::metrics::{self, Metrics};
 use super::theme::{dressed, fill};
 use strips::{RowCells, to_graphene};
@@ -60,7 +59,7 @@ pub fn draw(view: &TermView, snapshot: &gtk::Snapshot) {
     let scroll = imp.scroll.get();
     let detect_links = imp.detect_links.get();
     enter_pixels(view, snapshot, zoom);
-    live::with_terminal(view, |id, terminal, cwd| {
+    layouts::framed(view, &metrics, |id, terminal, cwd| {
         let range = drawn_rows(terminal.screen(), scroll);
         let mut link_cache = imp.links.borrow_mut();
         let links: &[LinkSpan] = if detect_links {

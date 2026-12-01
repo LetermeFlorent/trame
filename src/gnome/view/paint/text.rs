@@ -11,8 +11,9 @@ use trame::ui::terminal::links::LinkSpan;
 
 use super::Paint;
 use super::boxes;
+use super::layouts;
 use super::strips::{RowCells, fit_scale};
-use super::style::{Style, attributes, decorate, font, style};
+use super::style::{Style, decorate, style};
 use crate::gnome::view::theme::rgba;
 
 const NUL_CHAR: char = '\0';
@@ -119,11 +120,9 @@ fn flush(paint: &Paint, y: f32, run: Option<Run>) {
 }
 
 fn draw_text(paint: &Paint, run: &Run, area: graphene::Rect) {
-    let layout = paint.view.create_pango_layout(Some(&run.text));
-    layout.set_font_description(Some(&font(paint, run.style)));
+    let layout = layouts::of_run(paint, &run.text, run.style);
     let m = paint.metrics;
     let fitted = if run.text.is_ascii() {
-        layout.set_attributes(Some(&attributes(paint)));
         None
     } else {
         let (ink, logical) = layout.pixel_extents();

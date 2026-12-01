@@ -15,6 +15,7 @@ use super::hover::HoverState;
 use super::images::PreviewCache;
 use super::live::BoundSession;
 use super::metrics::Metrics;
+use super::paint::layouts::Layouts;
 use super::ptyxis::Look;
 use super::{images, input, live, paint, ptyxis, theme};
 use crate::gnome::worker::{ImageWorker, ReadyPixels};
@@ -48,6 +49,7 @@ pub struct TermView {
     pub(super) theme: RefCell<Theme>,
     pub(super) look: RefCell<Look>,
     pub(super) links: RefCell<LinkCache>,
+    pub(super) layouts: RefCell<Layouts>,
     pub(super) images: RefCell<PreviewCache>,
     pub(super) hover: RefCell<HoverState>,
     pub(super) worker: RefCell<Option<ImageWorker>>,
@@ -77,6 +79,7 @@ impl Default for TermView {
             theme: RefCell::new(Theme::new(Appearance::Dark)),
             look: RefCell::default(),
             links: RefCell::default(),
+            layouts: RefCell::default(),
             images: RefCell::default(),
             hover: RefCell::default(),
             worker: RefCell::default(),
