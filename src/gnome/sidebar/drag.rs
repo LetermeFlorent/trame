@@ -38,16 +38,7 @@ fn drag_source(ctx: &Rc<WindowCtx>) -> gtk::DragSource {
     source.connect_prepare(move |source, _, y| {
         let c = live(&weak)?;
         let row = c.shell.sidebar.list.row_at_y(y as i32)?;
-        let value = match c.shell.sidebar.instance_at(&row) {
-            Some(id) => pack((c.key, id)).to_value(),
-            None => {
-                let SidebarItem::Tab(id) = c.shell.sidebar.item_at(&row)? else {
-                    return None;
-                };
-                CARRIED.set(Some((c.key, id)));
-                row.upcast_ref::<gtk::Widget>().to_value()
-            }
-        };
+        let value = drag_value(&c, &row)?;
         source.set_icon(Some(&gtk::WidgetPaintable::new(Some(&row))), 0, 0);
         Some(gdk::ContentProvider::for_value(&value))
     });
@@ -85,6 +76,17 @@ fn drop_row(ctx: &WindowCtx, x: f64, y: f64) -> Option<usize> {
     let (x, y) = (f64::from(at.x()), f64::from(at.y()));
     let row = list.row_at_y(y as i32).filter(|_| list.contains(x, y))?;
     ctx.shell.sidebar.slot_at(&row)
+}
+
+fn drag_value(c: &WindowCtx, row: &gtk::ListBoxRow) -> Option<glib::Value> {
+    if let Some(id) = c.shell.sidebar.instance_at(row) {
+        return Some(pack((c.key, id)).to_value());
+    }
+    let SidebarItem::Tab(id) = c.shell.sidebar.item_at(row)? else {
+        return None;
+    };
+    CARRIED.set(Some((c.key, id)));
+    Some(row.upcast_ref::<gtk::Widget>().to_value())
 }
 
 fn live(weak: &Weak<WindowCtx>) -> Option<Rc<WindowCtx>> {

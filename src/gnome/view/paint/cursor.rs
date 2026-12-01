@@ -1,5 +1,5 @@
 use gtk::graphene;
-use trame::term::CursorShape;
+use trame::term::{CursorShape, Screen};
 use trame::ui::terminal::CursorPlace;
 
 use super::Paint;
@@ -42,4 +42,24 @@ fn hollow(x: f32, y: f32, width: f32, height: f32) -> Vec<(f32, f32, f32, f32)> 
         (x, y, stroke, height),
         (x + width - stroke, y, stroke, height),
     ]
+}
+
+pub fn place(screen: &Screen, fallback: CursorShape) -> Option<CursorPlace> {
+    let chosen = screen.cursor().shape_set;
+    CursorPlace::locate(screen).map(|place| CursorPlace {
+        shape: if chosen { place.shape } else { fallback },
+        ..place
+    })
+}
+
+pub fn hidden(screen: &Screen) -> Option<CursorPlace> {
+    let view = screen.cursor();
+    let grid = screen.grid();
+    let row = view.row + grid.display_offset();
+    (row < grid.rows() && grid.cols() > 0).then(|| CursorPlace {
+        row,
+        col: view.col.min(grid.cols() - 1),
+        columns: 1,
+        shape: view.shape,
+    })
 }

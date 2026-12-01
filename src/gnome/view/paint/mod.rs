@@ -15,8 +15,8 @@ use gtk::subclass::prelude::*;
 use trame::geometry::Rect;
 use trame::term::{CursorShape, Screen};
 use trame::theme::Theme;
+use trame::ui::terminal::drawn_rows;
 use trame::ui::terminal::links::LinkSpan;
-use trame::ui::terminal::{CursorPlace, drawn_rows};
 
 use super::TermView;
 use super::metrics::{self, Metrics};
@@ -57,12 +57,12 @@ pub fn draw(view: &TermView, snapshot: &gtk::Snapshot) {
     let zoom = metrics.zoom;
     let pixels = Rect::new(0.0, 0.0, bounds.width * zoom, bounds.height * zoom);
     let scroll = imp.scroll.get();
-    let detect_links = imp.detect_links.get();
+    let scroll_y = (scroll * metrics.height).round();
     enter_pixels(view, snapshot, zoom);
     layouts::framed(view, &metrics, |id, terminal, cwd| {
         let range = drawn_rows(terminal.screen(), scroll);
         let mut link_cache = imp.links.borrow_mut();
-        let links: &[LinkSpan] = if detect_links {
+        let links: &[LinkSpan] = if imp.detect_links.get() {
             link_cache.spans(id, terminal, range.clone(), cwd)
         } else {
             &[]
@@ -78,12 +78,7 @@ pub fn draw(view: &TermView, snapshot: &gtk::Snapshot) {
             bold_is_bright,
             cursor,
         };
-        screen(
-            &paint,
-            terminal.screen(),
-            range,
-            (scroll * metrics.height).round(),
-        );
+        screen(&paint, terminal.screen(), range, scroll_y);
     });
     snapshot.restore();
     hover::draw_card(view, snapshot, &theme, bounds);
@@ -125,11 +120,7 @@ fn screen(paint: &Paint, screen: &Screen, range: std::ops::Range<isize>, scroll_
         })
         .collect();
     let focused = paint.view.has_focus();
-    let chosen = screen.cursor().shape_set;
-    let place = CursorPlace::locate(screen).map(|place| CursorPlace {
-        shape: if chosen { place.shape } else { paint.cursor },
-        ..place
-    });
+    let place = cursor::place(screen, paint.cursor);
     let block = place.filter(|place| place.fills_cell(focused));
     for item in &rows {
         bg::backgrounds(paint, screen, item);
@@ -149,19 +140,7 @@ fn screen(paint: &Paint, screen: &Screen, range: std::ops::Range<isize>, scroll_
     if let Some(place) = place.filter(|_| block.is_none()) {
         cursor::outline(paint, place, focused, scroll_y);
     }
-    if let Some(place) = place.or_else(|| hidden_cursor(screen)) {
+    if let Some(place) = place.or_else(|| cursor::hidden(screen)) {
         preedit::draw(paint, place, scroll_y);
     }
-}
-
-fn hidden_cursor(screen: &Screen) -> Option<CursorPlace> {
-    let view = screen.cursor();
-    let grid = screen.grid();
-    let row = view.row + grid.display_offset();
-    (row < grid.rows() && grid.cols() > 0).then(|| CursorPlace {
-        row,
-        col: view.col.min(grid.cols() - 1),
-        columns: 1,
-        shape: view.shape,
-    })
 }

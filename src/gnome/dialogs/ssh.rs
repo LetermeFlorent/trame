@@ -28,11 +28,10 @@ pub fn open(ctx: &Rc<WindowCtx>, target: EditTarget) {
         .css_classes(["boxed-list"])
         .build();
     let fields = host_fields(strings);
-    let form = fields.widgets();
     let connect = adw::ButtonRow::builder().title(strings.connect).build();
     connect.add_css_class("suggested-action");
     page.add(&group(Some(strings.servers), &[list.clone().upcast()]));
-    let new_connection = group(Some(strings.new_connection), &form);
+    let new_connection = group(Some(strings.new_connection), &fields.widgets());
     page.add(&new_connection);
     retitle_on_mode(&fields, &new_connection, strings);
     page.add(&group(None, &[connect.clone().upcast()]));
@@ -41,7 +40,7 @@ pub fn open(ctx: &Rc<WindowCtx>, target: EditTarget) {
         ctx: Rc::downgrade(ctx),
         dialog: dialog.clone(),
         list,
-        fields: fields.clone(),
+        fields,
         target,
     });
     fill(&saved);
@@ -51,13 +50,7 @@ pub fn open(ctx: &Rc<WindowCtx>, target: EditTarget) {
             fill(&saved);
         }
     });
-    let submit = Rc::new(submitter(&saved));
-    let run = Rc::clone(&submit);
-    connect.connect_activated(move |_| run());
-    for row in fields.rows() {
-        let run = Rc::clone(&submit);
-        row.connect_entry_activated(move |_| run());
-    }
+    wire_submit(&saved, &connect);
     keep_until_closed(ctx, &dialog, &saved);
     dialog.present(Some(&ctx.window));
 }
@@ -138,17 +131,20 @@ fn forget_host(saved: &Rc<SshDialog>, host: SshHost) {
     fill(saved);
 }
 
-fn submitter(saved: &Rc<SshDialog>) -> impl Fn() + 'static {
-    let saved = Rc::downgrade(saved);
-    move || {
-        let Some(saved) = saved.upgrade() else {
-            return;
-        };
-        let Some(ctx) = saved.ctx.upgrade() else {
-            return;
-        };
-        if let Some(host) = saved.fields.store(&ctx) {
+fn wire_submit(saved: &Rc<SshDialog>, connect: &adw::ButtonRow) {
+    let weak = Rc::downgrade(saved);
+    let submit = Rc::new(move || {
+        if let Some(saved) = weak.upgrade()
+            && let Some(ctx) = saved.ctx.upgrade()
+            && let Some(host) = saved.fields.store(&ctx)
+        {
             connect_to(&saved, host);
         }
+    });
+    let run = Rc::clone(&submit);
+    connect.connect_activated(move |_| run());
+    for row in saved.fields.rows() {
+        let run = Rc::clone(&submit);
+        row.connect_entry_activated(move |_| run());
     }
 }
