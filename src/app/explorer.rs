@@ -1,18 +1,27 @@
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 use std::io;
 
 #[cfg(windows)]
 pub use registry::{menu_installed, set_menu};
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub use linux::{menu_installed, set_menu};
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn menu_installed() -> bool {
     false
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn set_menu(_on: bool, _label: &str) -> io::Result<()> {
     Ok(())
 }
+
+#[cfg(target_os = "linux")]
+mod linux;
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests;
 
 #[cfg(windows)]
 mod registry {

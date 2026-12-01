@@ -98,7 +98,7 @@ depends = "$auto, fontconfig, libxkbcommon0, libvulkan1 | libegl1"
 recommends = "libxkbcommon-x11-0, libx11-6, libx11-xcb1, libxcursor1, libxi6, libxrandr2, libwayland-client0, libwayland-cursor0"
 assets = [
     ["target/release/trame", "usr/bin/", "755"],
-    ["packaging/linux/trame.desktop", "usr/share/applications/", "644"],
+    ["packaging/linux/io.github.LetermeFlorent.Trame.desktop", "usr/share/applications/", "644"],
     ["assets/logo-256.png", "usr/share/icons/hicolor/256x256/apps/trame.png", "644"],
     ["assets/logo-512.png", "usr/share/icons/hicolor/512x512/apps/trame.png", "644"],
     ["assets/lucide/LICENSE", "usr/share/doc/trame/LICENSE-lucide", "644"],
@@ -107,7 +107,7 @@ assets = [
 [package.metadata.generate-rpm]
 assets = [
     { source = "target/release/trame", dest = "/usr/bin/trame", mode = "755" },
-    { source = "packaging/linux/trame.desktop", dest = "/usr/share/applications/trame.desktop", mode = "644" },
+    { source = "packaging/linux/io.github.LetermeFlorent.Trame.desktop", dest = "/usr/share/applications/io.github.LetermeFlorent.Trame.desktop", mode = "644" },
     { source = "assets/logo-256.png", dest = "/usr/share/icons/hicolor/256x256/apps/trame.png", mode = "644" },
     { source = "assets/logo-512.png", dest = "/usr/share/icons/hicolor/512x512/apps/trame.png", mode = "644" },
     { source = "LICENSE", dest = "/usr/share/licenses/trame/LICENSE", mode = "644", doc = true },

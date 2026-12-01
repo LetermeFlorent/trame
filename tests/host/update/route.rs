@@ -2,6 +2,7 @@ use std::fs;
 use std::path::Path;
 
 use trame::host::update::installer::Package;
+use trame::host::update::installer::home::Build;
 use trame::host::update::replace::swap;
 use trame::host::update::route::{PROBE_SUFFIX, Route, writable};
 
@@ -51,4 +52,16 @@ fn each_route_downloads_a_file_the_release_publishes() {
     assert_eq!(Route::Bundle.asset("0.4.0"), "trame-0.4.0-macos.zip");
     assert!(WORKFLOW.contains("dist/trame-$version-macos.zip"));
     assert!(WORKFLOW.contains("trame.exe"));
+}
+
+#[test]
+fn a_program_the_user_can_write_on_linux_updates_itself() {
+    let folder = std::env::temp_dir().join(format!("trame-route-home-{}", std::process::id()));
+    fs::create_dir_all(&folder).expect("scratch folder");
+    let exe = folder.join("trame");
+    let route = Route::of(&exe);
+    fs::remove_dir_all(&folder).expect("cleanup");
+    if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+        assert_eq!(route, Some(Route::Home(Build::current())));
+    }
 }

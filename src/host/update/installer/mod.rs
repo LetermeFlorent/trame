@@ -1,3 +1,4 @@
+pub mod home;
 pub mod package;
 pub mod setup;
 
@@ -48,6 +49,7 @@ pub fn run(route: Route, number: &str, exe: &Path) -> io::Result<()> {
     let file = folder.join(asset);
     match route {
         Route::Package(package) => package.install(&file, &expected, exe),
+        Route::Home(_) => home::install(&file, &expected, exe),
         _ => setup::run(&file, &expected),
     }
 }
@@ -56,6 +58,13 @@ fn ready(folder: &Path, asset: &str, version: Version) -> io::Result<()> {
     let file = folder.join(asset);
     check::release(&file)?;
     SignedList::load(folder, version)?.check(asset, &file)
+}
+
+pub fn offered(route: Route, number: &str) -> bool {
+    match (route, Version::parse(number)) {
+        (Route::Home(build), Some(version)) => home::published(build, version),
+        _ => true,
+    }
 }
 
 pub fn clear(route: Route) {
@@ -69,7 +78,7 @@ pub fn clear(route: Route) {
 
 fn folder(route: Route) -> Option<PathBuf> {
     match route {
-        Route::Package(_) => package::folder(),
+        Route::Package(_) | Route::Home(_) => package::folder(),
         _ => Some(env::temp_dir().join(FOLDER)),
     }
 }

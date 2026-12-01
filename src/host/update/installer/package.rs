@@ -6,7 +6,7 @@ use std::process::{Command, Stdio};
 use super::super::UPDATED_FLAG;
 
 const INSTALLED_AT: &str = "/usr/bin/trame";
-const ARCHITECTURE: &str = "x86_64";
+pub const ARCHITECTURE: &str = "x86_64";
 const DPKG_RECORD: &str = "/var/lib/dpkg/info/trame.list";
 const RPM: &str = "/usr/bin/rpm";
 pub const PKEXEC: &str = "/usr/bin/pkexec";

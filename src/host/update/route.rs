@@ -3,6 +3,7 @@ use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 
 use super::installer::Package;
+use super::installer::home::{self, Build};
 use super::replace::{bundle, swap};
 
 pub const PROBE_SUFFIX: &str = ".probe";
@@ -15,6 +16,7 @@ pub enum Route {
     Bundle,
     Setup,
     Package(Package),
+    Home(Build),
 }
 
 impl Route {
@@ -24,7 +26,9 @@ impl Route {
             "macos" => bundle::root(exe)
                 .filter(|app| writable(app))
                 .map(|_| Self::Bundle),
-            "linux" => Package::of(exe).map(Self::Package),
+            "linux" => Package::of(exe)
+                .map(Self::Package)
+                .or_else(|| home::of(exe).map(Self::Home)),
             _ => None,
         }
     }
@@ -62,6 +66,7 @@ impl Route {
             Self::Bundle => format!("trame-{number}-macos.zip"),
             Self::Setup => format!("trame-{number}-setup.exe"),
             Self::Package(package) => package.asset(number),
+            Self::Home(build) => build.asset(number),
         }
     }
 }
