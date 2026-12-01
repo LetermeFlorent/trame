@@ -33,6 +33,8 @@ const SKIP_VARIABLE: &str = "TRAME_NO_UPDATE";
 pub const UPDATED_FLAG: &str = "--updated";
 #[doc(hidden)]
 pub const INSTALL_FLAG: &str = "--install";
+#[doc(hidden)]
+pub const PROBE_FLAG: &str = "--probe-start";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum UpdateStatus {
@@ -91,7 +93,12 @@ fn follow(route: Route, installs: bool, plain: bool, exe: PathBuf, notify: &dyn 
     if installs {
         notify(check(route, &exe, notify));
     }
-    watch::watch(plain, notify);
+    let offer = |status: UpdateStatus| match &status {
+        UpdateStatus::Available(number) | UpdateStatus::AvailableAtStart(number)
+            if !installer::offered(route, number) => {}
+        _ => notify(status),
+    };
+    watch::watch(plain, &offer);
 }
 
 fn check(route: Route, exe: &Path, notify: &dyn Fn(UpdateStatus)) -> UpdateStatus {

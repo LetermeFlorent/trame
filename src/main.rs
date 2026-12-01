@@ -4,10 +4,19 @@ mod app;
 mod fatal;
 #[cfg(gnome_ui)]
 mod gnome;
+#[cfg(all(test, unix))]
+#[path = "../tests/support/private_state.rs"]
+mod private_state;
 
 use std::error::Error;
 
 fn main() {
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|flag| flag == trame::host::update::PROBE_FLAG)
+    {
+        return;
+    }
     if let Err(error) = start() {
         fatal::report(&format!("trame could not start: {error}"));
         std::process::exit(1);
