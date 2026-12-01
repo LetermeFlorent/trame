@@ -2,6 +2,7 @@ mod drag;
 mod emblem;
 mod menu;
 mod moves;
+mod rail;
 mod row;
 mod sync;
 mod tab_row;
@@ -9,16 +10,19 @@ mod tab_row;
 mod tests;
 pub mod weave;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use adw::prelude::*;
+use trame::theme::{Swatch, Theme};
 use trame::ui::frame::SidebarItem;
 use trame::workspace::InstanceId;
 
 pub use drag::wire_drag;
+pub use emblem::Paint;
 use emblem::Swatches;
-pub use emblem::icon_name;
+pub use emblem::{icon_name, restyle};
 pub use menu::wire_menu;
+pub use rail::RAIL_WIDTH;
 pub use row::RowAction;
 use row::{Handler, Row};
 
@@ -28,7 +32,9 @@ pub struct Sidebar {
     pub view: adw::ToolbarView,
     pub list: gtk::ListBox,
     pub add: gtk::Button,
+    header: adw::HeaderBar,
     rows: RefCell<Vec<Row>>,
+    rail: Cell<bool>,
     handler: Handler,
     swatches: Swatches,
 }
@@ -53,7 +59,9 @@ impl Sidebar {
             view,
             list,
             add,
+            header,
             rows: RefCell::new(Vec::new()),
+            rail: Cell::new(false),
             handler: Handler::default(),
             swatches: Swatches::default(),
         }
@@ -61,6 +69,10 @@ impl Sidebar {
 
     pub fn attach(&self, display: &gtk::gdk::Display) {
         self.swatches.attach(display);
+    }
+
+    pub fn class_for(&self, theme: &Theme, swatch: Swatch, paint: Paint) -> String {
+        self.swatches.class_for(theme, swatch, paint)
     }
 
     pub fn on_action(&self, run: impl Fn(RowAction) + 'static) {

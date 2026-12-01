@@ -11,6 +11,7 @@ use std::collections::HashMap;
 
 use trame::desk::{Desk, DeskSetup};
 use trame::geometry::Point;
+use trame::host::update::UpdateStatus;
 use trame::input::{Keymap, Overrides};
 use trame::session::SessionId;
 use trame::text::{DEFAULT_LINE_HEIGHT, TextSystem};
@@ -32,6 +33,8 @@ pub struct WindowState {
     pub maximized: bool,
     pub fullscreen: bool,
     pub hidden: bool,
+    pub minimized: bool,
+    pub update: UpdateStatus,
     pub cell_size: (f32, f32),
     pub view_grids: HashMap<SessionId, (usize, usize)>,
     pub(super) keymap: Option<(Overrides, Keymap)>,
@@ -52,7 +55,8 @@ impl WindowState {
         let font_px = setup.preferences.font_pixels(scale);
         let mut text = TextSystem::new(font_px, DEFAULT_LINE_HEIGHT)
             .map_err(|e| format!("fonts unavailable: {e}"))?;
-        let metrics = setup.preferences.ui_metrics(scale, 0.0);
+        let mut metrics = setup.preferences.ui_metrics(scale, 0.0);
+        metrics.scale = scale;
         let desk = Desk::new(setup);
         let mut motion = Motion::default();
         let frame = queries::initial_frame(&mut text, &desk, size, metrics, &mut motion);
@@ -73,6 +77,8 @@ impl WindowState {
             maximized: false,
             fullscreen: false,
             hidden: false,
+            minimized: false,
+            update: UpdateStatus::Done,
             cell_size: START_CELL,
             view_grids: HashMap::new(),
             keymap: None,

@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use adw::prelude::*;
-use gtk::glib;
+use gtk::{gdk, glib};
 use trame::theme::Appearance;
 
 use super::WindowCtx;
@@ -39,6 +39,37 @@ pub fn window_signals(ctx: &Rc<WindowCtx>) {
         }
     });
     theme_and_maximize_signals(ctx);
+    visibility_signals(ctx);
+}
+
+fn visibility_signals(ctx: &Rc<WindowCtx>) {
+    let weak = Rc::downgrade(ctx);
+    ctx.window.connect_realize(move |win| {
+        let Some(surface) = win.surface().and_downcast::<gdk::Toplevel>() else {
+            return;
+        };
+        let weak = weak.clone();
+        surface.connect_state_notify(move |_| {
+            if let Some(c) = weak.upgrade() {
+                sync_shown(&c);
+            }
+        });
+    });
+    let weak = Rc::downgrade(ctx);
+    ctx.window.connect_visible_notify(move |_| {
+        if let Some(c) = weak.upgrade() {
+            sync_shown(&c);
+        }
+    });
+}
+
+fn sync_shown(c: &Rc<WindowCtx>) {
+    let surface = c.window.surface().and_downcast::<gdk::Toplevel>();
+    let state = surface.map_or(gdk::ToplevelState::empty(), |s| s.state());
+    if c.state.borrow_mut().set_shown(c.window.is_visible(), state) {
+        refresh(c);
+        settle_now(c);
+    }
 }
 
 fn theme_and_maximize_signals(ctx: &Rc<WindowCtx>) {

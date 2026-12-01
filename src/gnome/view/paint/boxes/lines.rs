@@ -43,7 +43,7 @@ pub(super) struct Span {
 
 impl Span {
     pub(super) fn centered(self, thickness: f32) -> f32 {
-        self.lo + ((self.size - thickness) / 2.0).floor()
+        self.lo + (self.size / 2.0).floor() - (thickness / 2.0).floor()
     }
 
     pub(super) fn center(self) -> f32 {

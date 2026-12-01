@@ -3,10 +3,12 @@ use std::rc::{Rc, Weak};
 use adw::prelude::*;
 use gtk::{gdk, glib};
 use trame::host::key::WindowKey;
+use trame::ui::frame::SidebarItem;
 use trame::workspace::InstanceId;
 
-use super::moves::{MIN_TO_GIVE, carry_instance, move_row};
+use super::moves::{MIN_TO_GIVE, carry_instance, move_row, wire_tab_drop};
 use crate::gnome::fleet::OpenSpec;
+use crate::gnome::tabs::{CARRIED, torn_out};
 use crate::gnome::window::WindowCtx;
 use crate::gnome::window::timer::{refresh, settle_now};
 
@@ -21,24 +23,41 @@ pub fn wire_drag(ctx: &Rc<WindowCtx>) {
     source.connect_prepare(move |source, _, y| {
         let c = live(&weak)?;
         let row = c.shell.sidebar.list.row_at_y(y as i32)?;
-        let id = c.shell.sidebar.instance_at(&row)?;
+        let value = match c.shell.sidebar.instance_at(&row) {
+            Some(id) => pack((c.key, id)).to_value(),
+            None => {
+                let SidebarItem::Tab(id) = c.shell.sidebar.item_at(&row)? else {
+                    return None;
+                };
+                CARRIED.set(Some((c.key, id)));
+                row.upcast_ref::<gtk::Widget>().to_value()
+            }
+        };
         source.set_icon(Some(&gtk::WidgetPaintable::new(Some(&row))), 0, 0);
-        let value = pack((c.key, id)).to_value();
         Some(gdk::ContentProvider::for_value(&value))
     });
     let weak = Rc::downgrade(ctx);
     source.connect_drag_cancel(move |_, drag, reason| {
         let value = drag.content().value(u64::static_type()).ok();
         let carried = value.and_then(|v| v.get::<u64>().ok()).map(unpack);
-        if let (Some(c), Some((key, id))) = (live(&weak), carried)
-            && key == c.key
-            && reason == gdk::DragCancelReason::NoTarget
-        {
+        let tab = CARRIED.take().filter(|_| carried.is_none());
+        let Some(c) = live(&weak).filter(|_| reason == gdk::DragCancelReason::NoTarget) else {
+            return false;
+        };
+        if let Some((_, id)) = carried.filter(|(key, _)| *key == c.key) {
             glib::idle_add_local_once(move || given_out(&c, id));
+        } else if let Some((_, id)) = tab.filter(|(key, _)| *key == c.key) {
+            glib::idle_add_local_once(move || torn_out(&c, id));
         }
         false
     });
+    source.connect_drag_end(|_, drag, _| {
+        if drag.content().value(u64::static_type()).is_err() {
+            CARRIED.set(None);
+        }
+    });
     list.add_controller(source);
+    wire_tab_drop(ctx);
     let target = gtk::DropTarget::new(u64::static_type(), gdk::DragAction::MOVE);
     let weak = Rc::downgrade(ctx);
     target.connect_drop(move |_, value, x, y| {

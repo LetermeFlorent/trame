@@ -1,5 +1,6 @@
 use std::time::{Duration, Instant};
 
+use gtk::gdk::ToplevelState;
 use trame::desk::Closing;
 use trame::input::Command;
 use trame::session::{SessionEvent, SessionId};
@@ -52,7 +53,7 @@ impl WindowState {
     pub fn snapshot(&self) -> Option<WindowSnapshot> {
         let w = (self.window_size.0 / self.window_scale).round() as u32;
         let h = (self.window_size.1 / self.window_scale).round() as u32;
-        (!self.hidden && w > 0 && h > 0).then_some(WindowSnapshot {
+        (!self.minimized && w > 0 && h > 0).then_some(WindowSnapshot {
             width: w,
             height: h,
             maximized: self.maximized,
@@ -71,6 +72,16 @@ impl WindowState {
         }
         self.relayout();
         true
+    }
+
+    pub fn set_shown(&mut self, visible: bool, surface: ToplevelState) -> bool {
+        let away = ToplevelState::MINIMIZED | ToplevelState::SUSPENDED;
+        let hidden = !visible || surface.intersects(away);
+        let minimized = surface.contains(ToplevelState::MINIMIZED);
+        let changed = (self.hidden, self.minimized) != (hidden, minimized);
+        self.hidden = hidden;
+        self.minimized = minimized;
+        changed
     }
 
     pub fn about_to_wait(&mut self, now: Instant) -> Option<Instant> {

@@ -1,9 +1,11 @@
 use trame::session::SessionId;
-use trame::workspace::{Edge, PaneId, Workspace};
+use trame::workspace::{DropTarget, Edge, PaneId, Workspace};
 
-use super::carry::{carry_tab, move_page};
-use super::pages::host_label;
+use super::carry::{carry_tab, carry_to};
+use super::dnd::move_page;
+use super::pages::{add, host_label, page_session};
 use crate::gnome::actions::tests::test_state;
+use crate::gnome::view::TermView;
 use trame::preferences::SshHost;
 
 fn order(ws: &Workspace, pane: PaneId) -> Vec<u64> {
@@ -77,4 +79,37 @@ fn even_toggle_flips_the_pane_flag() {
     assert!(even(&ws));
     ws.toggle_even_tabs(SessionId(1));
     assert!(!even(&ws));
+}
+
+#[test]
+fn tab_carried_onto_a_pane_edge_splits_the_target_window() {
+    let (mut source, mut target) = (test_state(), test_state());
+    source.desk.workspace.add_instance(None, SessionId(1));
+    source.desk.workspace.add_tab(SessionId(2));
+    source.desk.workspace.add_tab(SessionId(3));
+    let instance = target.desk.workspace.add_instance(None, SessionId(7));
+    let pane = pane_of(&target.desk.workspace, 7);
+    let edge = Edge::Bottom;
+    let split = DropTarget::Split {
+        instance,
+        pane,
+        edge,
+    };
+    assert!(carry_to(&mut source, &mut target, SessionId(2), split));
+    let ws = &target.desk.workspace;
+    assert_eq!(ws.active_instance().unwrap().panes.len(), 2);
+    let swap = DropTarget::Swap { instance, pane };
+    assert!(carry_to(&mut source, &mut target, SessionId(3), swap));
+    assert_eq!(source.desk.workspace.tabs(), [SessionId(1)]);
+    assert_eq!(order(&target.desk.workspace, pane).len(), 2);
+    assert!(!carry_to(&mut source, &mut target, SessionId(1), split));
+}
+
+#[test]
+fn restored_page_knows_its_tab_before_its_view_is_bound() {
+    crate::gnome::actions::tests::with_gtk(|| {
+        let view = adw::TabView::new();
+        let page = add(&view, &TermView::new(), SessionId(5));
+        assert_eq!(page_session(&page), Some(SessionId(5)));
+    });
 }

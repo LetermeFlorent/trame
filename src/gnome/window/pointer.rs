@@ -10,6 +10,7 @@ use super::timer::refresh;
 use crate::gnome::input::scroll::scroll_lines;
 use crate::gnome::input::update_modifiers;
 use crate::gnome::panes::session_at;
+use crate::gnome::shell::zoom_of;
 use crate::gnome::state::WindowState;
 
 pub(super) fn attach_pointer(ctx: &Rc<WindowCtx>) {
@@ -58,7 +59,12 @@ pub(super) fn attach_scroll(ctx: &Rc<WindowCtx>) {
         let Some(target) = s.pointer.and_then(|at| terminal_at(&c, &s, at)) else {
             return glib::Propagation::Proceed;
         };
-        scroll_lines(&mut s, dy as f32, pixel, target);
+        let dy = if pixel {
+            dy as f32 / zoom_of(&c.stack)
+        } else {
+            dy as f32
+        };
+        scroll_lines(&mut s, dy, pixel, target);
         drop(s);
         refresh(&c);
         glib::Propagation::Stop
@@ -70,5 +76,5 @@ fn terminal_at(ctx: &WindowCtx, s: &WindowState, at: Point) -> Option<(SessionId
     let sc = s.window_scale.max(1.0);
     let (x, y) = (f64::from(at.x / sc), f64::from(at.y / sc));
     let (id, x, y) = session_at(ctx.stack.upcast_ref(), x, y)?;
-    Some((id, frame_point(s, x, y)))
+    Some((id, Point::new(x as f32, y as f32)))
 }

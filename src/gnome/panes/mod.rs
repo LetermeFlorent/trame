@@ -1,6 +1,7 @@
 mod drop;
 mod flexes;
 mod handle;
+mod mark;
 #[cfg(test)]
 mod tests;
 mod tree;
@@ -10,6 +11,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::graphene;
+use trame::desk::Desk;
 use trame::session::SessionId;
 use trame::workspace::{InstanceId, Node, PaneId};
 
@@ -19,7 +21,8 @@ use super::tabs::Leaf;
 use super::view::TermView;
 use super::window::WindowCtx;
 
-pub use drop::attach_drop;
+pub use drop::{attach_drop, wire_bar_drop, wire_body_drop};
+pub use mark::overlay_area;
 pub use tree::detach;
 
 pub type ConfigureViewFn<'a> = &'a mut dyn FnMut(SessionId, &TermView);
@@ -30,6 +33,7 @@ pub struct PaneViews {
     leaves: HashMap<PaneId, Leaf>,
     shape: Option<(InstanceId, Node)>,
     focused: Option<SessionId>,
+    mark: mark::MarkLayer,
 }
 
 impl PaneViews {
@@ -43,6 +47,7 @@ impl PaneViews {
             leaves: HashMap::new(),
             shape: None,
             focused: None,
+            mark: mark::MarkLayer::default(),
         }
     }
 
@@ -59,18 +64,10 @@ impl PaneViews {
 
     pub fn sync(&mut self, ctx: &Rc<WindowCtx>, configure: ConfigureViewFn) {
         let state = ctx.state.borrow();
-        let sessions = &state.desk.sessions;
-        self.views.retain(|id, _| sessions.get(*id).is_some());
+        keep_views(&mut self.views, &state.desk, configure);
         let Some(inst) = state.desk.workspace.active_instance() else {
             return;
         };
-        for id in inst.tabs() {
-            self.views.entry(id).or_insert_with(|| {
-                let view = TermView::new();
-                configure(id, &view);
-                view
-            });
-        }
         self.leaves.retain(|id, _| inst.panes.contains_key(id));
         for (&id, pane) in &inst.panes {
             let leaf = self.leaves.entry(id).or_insert_with(|| Leaf::new(ctx, id));
@@ -116,6 +113,22 @@ impl PaneViews {
         let view = active.and_then(|id| self.views.get(&id));
         if view.is_some_and(|v| v.grab_focus()) {
             self.focused = active;
+        }
+    }
+}
+
+fn keep_views(views: &mut HashMap<SessionId, TermView>, desk: &Desk, configure: ConfigureViewFn) {
+    views.retain(|id, _| desk.sessions.get(*id).is_some() || desk.workspace.locate(*id).is_some());
+    let Some(inst) = desk.workspace.active_instance() else {
+        return;
+    };
+    for id in inst.tabs() {
+        let view = views.entry(id).or_insert_with(TermView::new);
+        if view.session().is_none() {
+            configure(id, view);
+            if view.session().is_some() {
+                view.queue_resize();
+            }
         }
     }
 }

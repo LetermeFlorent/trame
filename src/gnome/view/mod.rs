@@ -5,6 +5,7 @@ mod input;
 pub mod live;
 mod metrics;
 pub mod paint;
+mod ptyxis;
 mod spawn;
 mod theme;
 
@@ -19,6 +20,7 @@ use trame::ui::terminal::links::LinkCache;
 
 use super::worker::{ImageWorker, ReadyPixels};
 pub use live::BoundSession;
+pub use ptyxis::reported as dressed_colors;
 
 glib::wrapper! {
     pub struct TermView(ObjectSubclass<imp::TermView>)

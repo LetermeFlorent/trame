@@ -58,19 +58,37 @@ fn scroll_session(state: &mut WindowState, id: SessionId, lines: isize, point: P
             session.write(arrow_keys(count, up, modes));
         }
         WheelAction::Report => {
-            let bytes = wheel_packets(state, lines, point, modes);
+            let grid = (terminal.screen().rows(), terminal.screen().cols());
             drop(terminal);
-            session.write(bytes);
+            if let Some(cell) = clamped_cell((point.x, point.y), state.cell_size, grid) {
+                session.write(wheel_packets(state, lines, cell, modes));
+            }
         }
         WheelAction::Ignore => {}
     }
 }
 
-fn wheel_packets(state: &WindowState, lines: isize, point: Point, modes: Modes) -> Vec<u8> {
-    let cell = (
-        (point.x.max(0.0) / state.cell_size.0.max(1.0)) as usize,
-        (point.y.max(0.0) / state.cell_size.1.max(1.0)) as usize,
-    );
+pub fn clamped_cell(
+    point: (f32, f32),
+    cell_size: (f32, f32),
+    (rows, cols): (usize, usize),
+) -> Option<(usize, usize)> {
+    if cell_size.0 <= 0.0 || cell_size.1 <= 0.0 || rows == 0 || cols == 0 {
+        return None;
+    }
+    let index = |at: f32, size: f32| (at / size).floor().max(0.0) as usize;
+    Some((
+        index(point.1, cell_size.1).min(rows - 1),
+        index(point.0, cell_size.0).min(cols - 1),
+    ))
+}
+
+pub(super) fn wheel_packets(
+    state: &WindowState,
+    lines: isize,
+    (row, col): (usize, usize),
+    modes: Modes,
+) -> Vec<u8> {
     let event = MouseEvent {
         action: MouseAction::Press,
         button: Some(if lines > 0 {
@@ -78,8 +96,8 @@ fn wheel_packets(state: &WindowState, lines: isize, point: Point, modes: Modes) 
         } else {
             MouseButton::WheelDown
         }),
-        col: cell.0,
-        row: cell.1,
+        col,
+        row,
         modifiers: mouse_mods(state.modifiers),
     };
     encode_mouse(&event, modes)

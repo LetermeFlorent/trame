@@ -1,12 +1,22 @@
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
 use adw::prelude::*;
-use gtk::glib;
+use gtk::{gdk, glib};
 use trame::workspace::Node;
 
 use super::flexes::set_share;
 use crate::gnome::window::WindowCtx;
+
+type Held = (
+    glib::WeakRef<gtk::Paned>,
+    glib::WeakRef<gtk::GestureDrag>,
+    i32,
+);
+
+thread_local! {
+    static HELD: RefCell<Option<Held>> = const { RefCell::new(None) };
+}
 
 struct Handle {
     share: Cell<f32>,
@@ -35,6 +45,47 @@ pub fn track(ctx: &Rc<WindowCtx>, paned: &gtk::Paned, share: f32, divider: Divid
     });
     keep_share(paned, handle.clone());
     write_back(paned, handle);
+    watch_hold(paned);
+}
+
+pub fn wire_escape(ctx: &Rc<WindowCtx>) {
+    let keys = gtk::EventControllerKey::new();
+    keys.set_propagation_phase(gtk::PropagationPhase::Capture);
+    keys.connect_key_pressed(|_, key, _, _| {
+        if key != gdk::Key::Escape {
+            return glib::Propagation::Proceed;
+        }
+        let Some((paned, gesture, start)) = HELD.take() else {
+            return glib::Propagation::Proceed;
+        };
+        if let Some(gesture) = gesture.upgrade() {
+            gesture.reset();
+        }
+        if let Some(paned) = paned.upgrade() {
+            paned.set_position(start);
+        }
+        glib::Propagation::Stop
+    });
+    ctx.window.add_controller(keys);
+}
+
+fn watch_hold(paned: &gtk::Paned) {
+    let controllers = paned.observe_controllers();
+    let drags = controllers.iter::<glib::Object>().flatten();
+    for gesture in drags.filter_map(|c| c.downcast::<gtk::GestureDrag>().ok()) {
+        let start = Rc::new(Cell::new(paned.position()));
+        let (weak, begun) = (paned.downgrade(), Rc::clone(&start));
+        gesture.connect_drag_begin(move |_, _, _| {
+            if let Some(paned) = weak.upgrade() {
+                begun.set(paned.position());
+            }
+        });
+        let weak = paned.downgrade();
+        gesture.connect_drag_update(move |gesture, _, _| {
+            HELD.set(Some((weak.clone(), gesture.downgrade(), start.get())));
+        });
+        gesture.connect_drag_end(|_, _, _| HELD.set(None));
+    }
 }
 
 fn extent(paned: &gtk::Paned) -> i32 {

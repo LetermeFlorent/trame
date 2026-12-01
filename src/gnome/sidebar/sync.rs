@@ -2,6 +2,7 @@ use trame::ui::frame::SidebarItem;
 use trame::workspace::Workspace;
 
 use super::Sidebar;
+use super::emblem::Paint;
 use super::row::Row;
 use super::weave::WEAVE_PERIOD;
 use crate::gnome::state::WindowState;
@@ -25,14 +26,7 @@ impl Sidebar {
         let phase = s.motion.phase(WEAVE_PERIOD);
         let mut rows = self.rows.borrow_mut();
         if rows.iter().map(Row::item).ne(items.iter().copied()) {
-            for row in rows.drain(..) {
-                self.list.remove(row.widget());
-            }
-            for item in items {
-                let row = Row::new(item, &self.handler);
-                self.list.append(row.widget());
-                rows.push(row);
-            }
+            self.rebuild(&mut rows, items);
         }
         for row in rows.iter() {
             match row {
@@ -42,13 +36,38 @@ impl Sidebar {
                     }
                 }
                 Row::Tab(row) => {
-                    row.update(&s.tab_title(row.id), desk.sessions.working(row.id), phase)
+                    let look = (ws.tab_color(row.id), desk.theme.appearance);
+                    row.paint(look, |c| {
+                        self.swatches.class_for(&desk.theme, c, Paint::Icon)
+                    });
+                    let working = desk.sessions.working(row.id);
+                    row.update(&s.tab_title(row.id), working, phase);
                 }
             }
         }
+        self.select(ws, &rows);
+    }
+
+    fn rebuild(&self, rows: &mut Vec<Row>, items: Vec<SidebarItem>) {
+        for row in rows.drain(..) {
+            self.list.remove(row.widget());
+        }
+        for item in items {
+            let row = Row::new(item, &self.handler);
+            if self.rail.get() {
+                row.compact(true);
+            }
+            self.list.append(row.widget());
+            rows.push(row);
+        }
+    }
+
+    fn select(&self, ws: &Workspace, rows: &[Row]) {
         let instance = ws.instances.get(ws.active).map(|i| i.id);
         let wanted = [
-            ws.active_tab().map(SidebarItem::Tab),
+            ws.active_tab()
+                .filter(|_| !self.rail.get())
+                .map(SidebarItem::Tab),
             instance.map(SidebarItem::Instance),
         ];
         let active = wanted

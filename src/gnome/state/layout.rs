@@ -5,11 +5,13 @@ use trame::preferences::Preferences;
 use trame::session::SessionId;
 use trame::text::DEFAULT_LINE_HEIGHT;
 use trame::theme::{Appearance, Emblem, Theme};
+use trame::ui::metrics::UiMetrics;
 use trame::ui::{FrameInput, FrameLayout, SidebarMode};
 use trame::workspace::Instance;
 
 use super::WindowState;
 use super::queries::title_of;
+use crate::gnome::view::dressed_colors;
 
 impl WindowState {
     pub fn relayout(&mut self) {
@@ -26,7 +28,6 @@ impl WindowState {
 
     fn prepare_relayout(&mut self) {
         self.text.receive_fonts();
-        scale_chrome(self.desk.preferences.interface_size);
         for inst in &self.desk.workspace.instances {
             if let Emblem::Image(id) = inst.emblem {
                 self.desk.icons.load(id);
@@ -65,6 +66,7 @@ impl WindowState {
             unsaved: !self.desk.saver.keeps_session(),
             update_failed: self.desk.update.failed,
             strings: self.desk.strings,
+            peek: false,
         };
         self.frame = FrameLayout::compute_with(&mut self.text, &input, &mut self.motion);
         self.desk.workspace.sidebar = mode;
@@ -100,7 +102,9 @@ impl WindowState {
     }
 
     pub fn apply_scale(&mut self) {
-        self.metrics = self.desk.preferences.ui_metrics(self.window_scale, 0.0);
+        let preferences = &self.desk.preferences;
+        self.metrics = UiMetrics::new(self.window_scale)
+            .with_display(preferences.panel_side, preferences.density);
         let font = self.desk.preferences.font_pixels(self.window_scale);
         self.text.set_terminal_font(font, DEFAULT_LINE_HEIGHT);
         self.relayout();
@@ -116,38 +120,21 @@ impl WindowState {
             self.desk.theme = Theme::new(appearance);
             self.desk
                 .sessions
-                .set_colors(self.desk.theme.reported_colors());
-        }
-    }
-}
-
-const BASE_DPI: i32 = 96 * 1024;
-const PERCENT: i32 = 100;
-
-fn chrome_dpi(size: u16) -> i32 {
-    BASE_DPI * i32::from(size) / PERCENT
-}
-
-fn scale_chrome(size: u16) {
-    if !gtk::is_initialized_main_thread() {
-        return;
-    }
-    if let Some(settings) = gtk::Settings::default() {
-        let dpi = chrome_dpi(size);
-        if settings.gtk_xft_dpi() != dpi {
-            settings.set_gtk_xft_dpi(dpi);
+                .set_colors(dressed_colors(&self.desk.theme));
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::gnome::actions::tests::test_state;
 
     #[test]
-    fn chrome_dpi_follows_interface_size() {
-        assert_eq!(chrome_dpi(100), BASE_DPI);
-        assert_eq!(chrome_dpi(150), BASE_DPI * 3 / 2);
-        assert_eq!(chrome_dpi(80), BASE_DPI * 4 / 5);
+    fn interface_size_is_left_to_the_widget_scale() {
+        let mut state = test_state();
+        state.window_scale = 2.0;
+        state.desk.preferences.interface_size = 150;
+        state.apply_scale();
+        assert!((state.metrics.scale - 2.0).abs() < f32::EPSILON);
     }
 }

@@ -3,10 +3,10 @@ use std::collections::HashSet;
 use trame::session::SessionId;
 use trame::theme::{Appearance, Emblem, Letters, Swatch, Theme};
 use trame::ui::frame::SidebarItem;
-use trame::workspace::InstanceId;
+use trame::workspace::{DropTarget, InstanceId};
 
-use super::emblem::{icon_name, swatch_rule};
-use super::moves::{carry_instance, move_row};
+use super::emblem::{Paint, icon_name, swatch_rule};
+use super::moves::{carry_instance, move_row, row_target};
 use super::sync::items;
 use crate::gnome::actions::tests::test_state;
 
@@ -31,10 +31,18 @@ fn named_emblems_have_distinct_adwaita_icons() {
 
 #[test]
 fn swatch_rule_names_its_color() {
-    let (class, rule) = swatch_rule(&Theme::new(Appearance::Dark), Swatch::Red);
-    assert_eq!(class, "trame-swatch-e5757d");
-    assert!(rule.starts_with("avatar.trame-swatch-e5757d {"));
-    assert!(rule.contains("background-color: #e5757d;"));
+    let theme = Theme::new(Appearance::Dark);
+    let (class, rule) = swatch_rule(&theme, Swatch::Red, Paint::Avatar);
+    assert_eq!(class, "trame-paint-swatch-e5757d");
+    assert!(rule.starts_with(".trame-paint-swatch-e5757d > avatar {"));
+    assert!(rule.contains("background: #e5757d;"));
+    let (class, rule) = swatch_rule(&theme, Swatch::Red, Paint::Fill);
+    assert_eq!(class, "trame-paint-fill-e5757d");
+    assert!(rule.contains("row.trame-paint-fill-e5757d:selected {"));
+    let (class, rule) = swatch_rule(&theme, Swatch::Red, Paint::Tint);
+    assert!(rule.contains(&format!("row.{class} {{ background-image")));
+    let (_, rule) = swatch_rule(&theme, Swatch::Red, Paint::TabFill);
+    assert!(rule.contains("inset 0 2px #e5757d, inset 0 0 0 ") && !rule.contains("color:"));
 }
 
 #[test]
@@ -68,4 +76,21 @@ fn tree_lists_tabs_under_unfolded_instances() {
     assert_eq!(items(ws), [a, tab(1), tab(2), b, tab(3)]);
     ws.toggle_folded(first);
     assert_eq!(items(ws), [a, b, tab(3)]);
+}
+
+#[test]
+fn tab_dropped_on_a_row_or_the_add_button_changes_instance() {
+    let mut state = test_state();
+    let ws = &mut state.desk.workspace;
+    let first = ws.add_instance(None, SessionId(1));
+    ws.add_tab(SessionId(2));
+    let second = ws.add_instance(None, SessionId(3));
+    assert_eq!(row_target(ws, 0), Some(DropTarget::Instance(first)));
+    assert_eq!(row_target(ws, 2), None);
+    assert!(ws.move_tab(SessionId(2), row_target(ws, 1).unwrap()));
+    assert_eq!(ws.instances[1].id, second);
+    assert_eq!(ws.instances[1].tab_count(), 2);
+    assert!(ws.move_tab(SessionId(2), DropTarget::NewInstance));
+    assert_eq!(ws.instances.len(), 3);
+    assert!(!ws.move_tab(SessionId(1), DropTarget::NewInstance));
 }

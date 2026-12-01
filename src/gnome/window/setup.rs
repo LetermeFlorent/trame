@@ -36,6 +36,7 @@ pub(super) fn init_desk(
 ) -> Result<(), String> {
     let mut s = state.borrow_mut();
     s.desk.saver.remember_window(snap);
+    s.update = update.clone();
     if matches!(update, UpdateStatus::Failed) {
         let eff = s.desk.update_failed();
         s.apply(eff);

@@ -6,6 +6,9 @@ mod pointer;
 
 pub use motion::refresh_hover;
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use gtk::{gdk, gio, glib};
@@ -18,8 +21,13 @@ const PASTE_SHORTCUT: gdk::ModifierType =
     gdk::ModifierType::CONTROL_MASK.union(gdk::ModifierType::SHIFT_MASK);
 
 pub fn attach(view: &TermView) {
-    let im = gtk::IMMulticontext::new();
-    im.set_client_widget(Some(view));
+    let im = &view.imp().im;
+    let drawn = view.downgrade();
+    im.connect_preedit_changed(move |_| {
+        if let Some(view) = drawn.upgrade() {
+            view.queue_draw();
+        }
+    });
     let typed = view.downgrade();
     im.connect_commit(move |_, text| {
         if let Some(view) = typed.upgrade()
@@ -28,9 +36,39 @@ pub fn attach(view: &TermView) {
             live::write(&view, text.as_bytes().to_vec());
         }
     });
-    view.add_controller(key_controller(view, &im));
-    view.add_controller(focus_watch(view, &im));
+    view.add_controller(key_controller(view, im));
+    view.add_controller(focus_watch(view, im));
+    watch_window(view);
     pointer::attach(view);
+}
+
+fn watch_window(view: &TermView) {
+    let watched: Rc<RefCell<Option<(gtk::Window, glib::SignalHandlerId)>>> = Rc::default();
+    let on = Rc::clone(&watched);
+    view.connect_realize(move |view| {
+        view.imp().im.set_client_widget(Some(view));
+        let Some(window) = view.root().and_downcast::<gtk::Window>() else {
+            return;
+        };
+        let target = view.downgrade();
+        let handler = window.connect_is_active_notify(move |window| {
+            if let Some(view) = target.upgrade()
+                && view.is_focus()
+            {
+                live::report_focus(&view, window.is_active());
+            }
+        });
+        if let Some((old, id)) = on.replace(Some((window, handler))) {
+            old.disconnect(id);
+        }
+    });
+    view.connect_unrealize(move |view| {
+        view.imp().im.set_client_widget(None::<&gtk::Widget>);
+        view.imp().im_spot.set(None);
+        if let Some((window, id)) = watched.take() {
+            window.disconnect(id);
+        }
+    });
 }
 
 fn key_controller(view: &TermView, im: &gtk::IMMulticontext) -> gtk::EventControllerKey {
@@ -109,7 +147,7 @@ fn focus_watch(view: &TermView, im: &gtk::IMMulticontext) -> gtk::EventControlle
     focus.connect_enter(move |focus| {
         entered_im.focus_in();
         if let Some(view) = entered_view.upgrade() {
-            live::notify_focus(&view, true);
+            live::focused(&view);
         }
         if let Some(widget) = focus.widget() {
             widget.queue_draw();
@@ -122,7 +160,6 @@ fn focus_watch(view: &TermView, im: &gtk::IMMulticontext) -> gtk::EventControlle
         if let Some(view) = left_view.upgrade() {
             motion::clear_mods(&view);
             hover::clear_hover(&view);
-            live::notify_focus(&view, false);
         }
         if let Some(widget) = focus.widget() {
             widget.queue_draw();

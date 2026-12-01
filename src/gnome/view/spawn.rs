@@ -6,7 +6,7 @@ use trame::preferences::DEFAULT_HISTORY_LINES;
 use trame::session::pty::default_shell;
 use trame::session::{Session, SessionEvent, SessionId, SessionOptions};
 
-use super::{TermView, input};
+use super::{TermView, input, theme};
 use crate::gnome::events;
 
 const FIRST_SESSION: SessionId = SessionId(1);
@@ -22,7 +22,7 @@ pub(super) fn start(view: &TermView, rows: usize, cols: usize) -> Option<Session
         rows,
         cols,
         history: DEFAULT_HISTORY_LINES,
-        colors: view.imp().theme.borrow().reported_colors(),
+        colors: theme::dressed(view).reported_colors(),
         transcript: &[],
     };
     let session = Session::spawn(FIRST_SESSION, &options, notify)

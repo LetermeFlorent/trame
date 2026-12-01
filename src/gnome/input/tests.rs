@@ -13,7 +13,7 @@ use winit::keyboard::ModifiersState;
 
 use super::file_drop::{DropOutcome, apply_file_drop, drop_target, dropped_text};
 use super::keys::{DecodedKey, takes_key};
-use super::scroll::{scroll_history, scroll_lines};
+use super::scroll::{clamped_cell, scroll_history, scroll_lines, wheel_packets};
 use super::{CaptureOutcome, accel_of, handle_capture_key, run_shortcut};
 use crate::gnome::actions::tests::test_state;
 
@@ -140,4 +140,23 @@ fn dropped_paths_skip_empty_and_control_text() {
     assert!(!apply_file_drop(&mut state, None, &[Path::new("/tmp")]));
     state.picture_open = false;
     assert!(apply_file_drop(&mut state, None, &[Path::new("/tmp")]));
+}
+
+#[test]
+fn wheel_cells_clamp_to_the_grid_from_logical_points() {
+    let cell = (10.0, 20.0);
+    assert_eq!(clamped_cell((25.0, 41.0), cell, (24, 80)), Some((2, 2)));
+    assert_eq!(clamped_cell((-6.0, -7.0), cell, (24, 80)), Some((0, 0)));
+    assert_eq!(
+        clamped_cell((5000.0, 900.0), cell, (24, 80)),
+        Some((23, 79))
+    );
+    assert_eq!(clamped_cell((5.0, 5.0), cell, (0, 80)), None);
+    let state = test_state();
+    let mut sgr = Modes::MOUSE_CLICK;
+    sgr.insert(Modes::MOUSE_SGR);
+    assert_eq!(
+        wheel_packets(&state, 2, (3, 7), sgr),
+        b"\x1b[<64;8;4M".repeat(2)
+    );
 }

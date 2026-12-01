@@ -1,6 +1,8 @@
+use std::path::Path;
 use std::rc::Rc;
 
 use adw::prelude::*;
+use gtk::accessible::Property::Description;
 use gtk::glib;
 use trame::desk::FolderTarget;
 use trame::files::{home_dir, short_path};
@@ -17,7 +19,7 @@ use crate::gnome::dialogs::choose_folder;
 const TABS: (f64, f64, f64) = (MIN_INSTANCE_TABS as f64, MAX_INSTANCE_TABS as f64, 1.0);
 const LINES: (f64, f64, f64) = (MIN_HISTORY_LINES as f64, MAX_HISTORY_LINES as f64, 100.0);
 
-pub fn general(rows: &Rc<RowSync>, strings: &Strings) -> adw::PreferencesPage {
+pub fn general(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::PreferencesPage {
     let launch = Recall::ALL.map(|recall| {
         let label = match recall {
             Recall::Instances => strings.remember_instances,
@@ -116,10 +118,9 @@ fn command_row(rows: &Rc<RowSync>, title: &str) -> adw::EntryRow {
     row
 }
 
-fn folder_row(rows: &Rc<RowSync>, strings: &Strings) -> adw::ActionRow {
+fn folder_row(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::ActionRow {
     let row = adw::ActionRow::builder()
-        .title(strings.default_folder)
-        .use_markup(false)
+        .title(glib::markup_escape_text(strings.default_folder))
         .build();
     let choose = icon_button("folder-open-symbolic", strings.choose);
     let clear = icon_button("edit-clear-symbolic", strings.remove);
@@ -129,14 +130,33 @@ fn folder_row(rows: &Rc<RowSync>, strings: &Strings) -> adw::ActionRow {
     choose.connect_clicked(move |_| pick_folder(&picker));
     let writer = Rc::clone(rows);
     clear.connect_clicked(move |_| writer.write(|p| p.with(|n| n.default_folder = None)));
-    let (shown, cleared) = (row.clone(), clear.clone());
+    let (shown, cleared, later) = (row.clone(), clear.clone(), Rc::downgrade(rows));
     rows.keep(move |p| {
+        let ctx = later.upgrade().and_then(|r| r.ctx.upgrade());
+        let current = ctx.and_then(|c| c.state.borrow().desk.active_folder());
         let folder = p.default_folder.as_deref();
-        let short = folder.map(|f| short_path(f, home_dir().as_deref()));
-        shown.set_subtitle(&short.unwrap_or_default());
+        let hint = folder_hint(folder, current.as_deref());
+        let suggested = hint.as_ref().is_some_and(|(_, suggested)| *suggested);
+        let hint = hint.map(|(text, _)| {
+            let text = glib::markup_escape_text(&text);
+            match suggested {
+                true => format!("<span alpha=\"60%\"><i>{text}</i></span>"),
+                false => text.to_string(),
+            }
+        });
+        shown.set_subtitle(&hint.unwrap_or_default());
+        match suggested {
+            true => shown.update_property(&[Description(strings.suggested_folder)]),
+            false => shown.reset_property(gtk::AccessibleProperty::Description),
+        }
         cleared.set_sensitive(folder.is_some());
     });
     row
+}
+
+pub(super) fn folder_hint(chosen: Option<&Path>, current: Option<&Path>) -> Option<(String, bool)> {
+    let shown = chosen.or(current)?;
+    Some((short_path(shown, home_dir().as_deref()), chosen.is_none()))
 }
 
 fn pick_folder(rows: &Rc<RowSync>) {

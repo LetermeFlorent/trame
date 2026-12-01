@@ -34,17 +34,24 @@ pub fn apply_theme(view: &TermView, theme: Theme) {
     if *imp.theme.borrow() == theme {
         return;
     }
-    if imp.bound.borrow().is_none()
-        && let Some(session) = imp.session.borrow().as_ref()
-    {
-        let colors = theme.reported_colors();
-        session.terminal().screen_mut().set_reported_colors(colors);
-    }
     if let Some(changed) = imp.theme_changed.borrow().as_ref() {
         changed(&theme);
     }
     imp.theme.replace(theme);
+    report(view);
     view.queue_draw();
+}
+
+pub fn report(view: &TermView) {
+    let colors = dressed(view).reported_colors();
+    super::live::with_terminal(view, |_, terminal, _| {
+        terminal.screen_mut().set_reported_colors(colors);
+    });
+}
+
+pub fn dressed(view: &TermView) -> Theme {
+    let imp = view.imp();
+    imp.look.borrow().dress(&imp.theme.borrow())
 }
 
 pub fn rgba(color: Rgba) -> gdk::RGBA {

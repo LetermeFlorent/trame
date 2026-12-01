@@ -1,23 +1,24 @@
-use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
 use adw::prelude::*;
 use gtk::glib;
 use trame::host::key::WindowKey;
 use trame::session::SessionId;
-use trame::workspace::PaneId;
+use trame::workspace::{DropTarget, PaneId, Workspace};
 
-use super::carry::{carry_tab, move_page};
+use super::carry::{CARRIED, CLAIMED, carry_tab};
+use super::lone::torn_out;
 use super::pages::{page_session, page_term};
-use crate::gnome::fleet::OpenSpec;
+use crate::gnome::panes::{wire_bar_drop, wire_body_drop};
 use crate::gnome::window::WindowCtx;
 use crate::gnome::window::timer::{refresh, settle_now};
 
-thread_local! {
-    static CARRIED: Cell<Option<(WindowKey, SessionId)>> = const { Cell::new(None) };
-}
-
 pub fn wire(ctx: &Rc<WindowCtx>, view: &adw::TabView, pane: PaneId) {
+    wire_body_drop(ctx, view, pane);
+    if let Some(bar) = view.prev_sibling().and_downcast::<adw::TabBar>() {
+        wire_bar_drop(ctx, &bar, pane);
+        super::lone::wire_lone_drag(ctx, view, &bar);
+    }
     let weak = Rc::downgrade(ctx);
     view.connect_page_reordered(move |view, page, position| {
         if let (Some(c), Some(id)) = (live(&weak), page_session(page)) {
@@ -46,6 +47,10 @@ pub fn wire(ctx: &Rc<WindowCtx>, view: &adw::TabView, pane: PaneId) {
     });
     let weak = Rc::downgrade(ctx);
     view.connect_create_window(move |view| {
+        if let Some(landed) = CLAIMED.take() {
+            glib::idle_add_local_once(landed);
+            return Some(view.clone());
+        }
         let c = live(&weak)?;
         let id = view.selected_page().as_ref().and_then(page_session)?;
         glib::idle_add_local_once(move || torn_out(&c, id));
@@ -114,19 +119,20 @@ fn arrived(
     });
 }
 
-fn torn_out(ctx: &Rc<WindowCtx>, id: SessionId) {
-    let torn = {
-        let mut s = ctx.state.borrow_mut();
-        if !s.desk.can_tear(id) {
-            return;
-        }
-        let torn = s.desk.tear_tab(id);
-        s.apply(torn.effects);
-        torn.value
+pub fn move_page(ws: &mut Workspace, tab: SessionId, pane: PaneId, position: usize) -> bool {
+    let Some(instance) = ws.active_instance() else {
+        return false;
     };
-    refresh(ctx);
-    if let (Some(torn), Some(fleet)) = (torn, ctx.fleet.upgrade()) {
-        fleet.borrow_mut().open_carried(OpenSpec::Torn(torn));
-    }
-    settle_now(ctx);
+    let from = instance.panes.get(&pane).and_then(|p| p.position(tab));
+    let index = match from {
+        Some(from) if position > from => position + 1,
+        _ => position,
+    };
+    let instance = instance.id;
+    let target = DropTarget::Tabs {
+        instance,
+        pane,
+        index: Some(index),
+    };
+    ws.move_tab(tab, target)
 }

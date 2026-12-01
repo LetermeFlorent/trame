@@ -1,4 +1,7 @@
-use std::sync::Arc;
+use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
+use std::sync::mpsc::{Sender, channel};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::thread;
 
 use trame::desk::DeskSetup;
 use trame::display::Platform;
@@ -13,6 +16,33 @@ use trame::workspace::Edge;
 use super::commands::{NAMES, accel_table};
 use super::targets::{Act, INSTANCE_ACTS, PANE_ACTS, TAB_ACTS, run_on};
 use crate::gnome::state::WindowState;
+
+type GtkJob = Box<dyn FnOnce() + Send>;
+type GtkDone = Sender<thread::Result<()>>;
+
+pub(crate) fn with_gtk(job: impl FnOnce() + Send + 'static) {
+    static QUEUE: OnceLock<Mutex<Sender<(GtkJob, GtkDone)>>> = OnceLock::new();
+    let queue = QUEUE.get_or_init(|| {
+        let (queue, jobs) = channel::<(GtkJob, GtkDone)>();
+        thread::spawn(move || {
+            let ready = adw::init().is_ok();
+            for (job, done) in jobs {
+                let result = match ready {
+                    true => catch_unwind(AssertUnwindSafe(job)),
+                    false => Ok(()),
+                };
+                let _ = done.send(result);
+            }
+        });
+        Mutex::new(queue)
+    });
+    let (done, wait) = channel();
+    let sent = queue.lock().map(|q| q.send((Box::new(job), done)));
+    assert!(matches!(sent, Ok(Ok(()))));
+    if let Ok(Err(panic)) = wait.recv() {
+        resume_unwind(panic);
+    }
+}
 
 pub(crate) fn test_state() -> WindowState {
     let setup = DeskSetup {

@@ -9,6 +9,7 @@ use super::WindowCtx;
 use super::actions::configure_pane;
 use super::input::raise_if_asked;
 use crate::gnome::dialogs::confirm;
+use crate::gnome::prefs::density;
 use crate::gnome::state::WindowState;
 
 const MIN_WAKE_WAIT: Duration = Duration::from_millis(4);
@@ -95,6 +96,8 @@ fn sync_panes_and_chrome(ctx: &Rc<WindowCtx>) {
     let s = ctx.state.borrow();
     ctx.panes.borrow().sync_modals(&s, &ctx.picture);
     ctx.picture.apply_theme(&s.desk.theme);
+    density::apply(s.desk.preferences.density);
+    ctx.shell.notices.set_progress(&s.update, s.desk.strings);
     ctx.shell.sync(&ctx.window, &s);
 }
 

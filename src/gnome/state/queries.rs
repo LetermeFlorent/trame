@@ -81,6 +81,7 @@ pub(super) fn initial_frame(
         unsaved: !desk.saver.keeps_session(),
         update_failed: false,
         strings: desk.strings,
+        peek: false,
     };
     let frame = FrameLayout::compute_with(text, &input, motion);
     motion.finish_layout();

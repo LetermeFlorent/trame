@@ -42,7 +42,7 @@ fn draw_preview(paint: &Paint, screen: &Screen, tile: &TileHit) {
     let cell_size = (paint.metrics.width, paint.metrics.height);
     let strips = image_strips(tile.rows, tile.id, cell_size);
     let Some(stored) = screen.image(tile.id) else {
-        draw_broken(paint, strips_bounds(&strips), &strips);
+        draw_tile(paint, strips_bounds(&strips), &strips, true);
         return;
     };
     let Some(tile_at) = tile.row.cells[tile.col].image_tile() else {
@@ -62,8 +62,8 @@ fn draw_preview(paint: &Paint, screen: &Screen, tile: &TileHit) {
     };
     match images::lookup_inline(paint.view, key, limit, &stored.bytes) {
         InlineTexture::Ready(texture) => draw_strips(paint, &texture, target, &strips),
-        InlineTexture::Broken => draw_broken(paint, box_rect, &strips),
-        InlineTexture::Pending => {}
+        InlineTexture::Broken => draw_tile(paint, box_rect, &strips, true),
+        InlineTexture::Pending => draw_tile(paint, target, &strips, false),
     }
 }
 
@@ -94,7 +94,7 @@ fn draw_strips(paint: &Paint, texture: &gdk::MemoryTexture, target: Rect, strips
     }
 }
 
-fn draw_broken(paint: &Paint, rect: Rect, strips: &[Rect]) {
+fn draw_tile(paint: &Paint, rect: Rect, strips: &[Rect], broken: bool) {
     let area = to_graphene(rect);
     let outline = gsk::RoundedRect::from_rect(area, FLAT_RADIUS);
     let border = rgba(paint.theme.border_strong);
@@ -107,7 +107,9 @@ fn draw_broken(paint: &Paint, rect: Rect, strips: &[Rect]) {
         }
         paint.snapshot.push_clip(&to_graphene(clip));
         fill(paint.snapshot, paint.theme.hover, area);
-        paint.snapshot.append_border(&outline, &widths, &colors);
+        if broken {
+            paint.snapshot.append_border(&outline, &widths, &colors);
+        }
         paint.snapshot.pop();
     }
 }

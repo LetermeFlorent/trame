@@ -1,9 +1,9 @@
 use trame::term::{Cell, Screen};
-use trame::theme::{Rgba, Theme};
-use trame::ui::terminal::colors;
+use trame::theme::Rgba;
 
 use super::Paint;
 use super::strips::RowCells;
+use super::style::shown_colors;
 use crate::gnome::view::theme::fill;
 
 pub(super) fn backgrounds(paint: &Paint, screen: &Screen, item: &RowCells) {
@@ -18,7 +18,7 @@ pub(super) fn backgrounds(paint: &Paint, screen: &Screen, item: &RowCells) {
         }
     };
     for (col, cell) in item.cells.iter().enumerate() {
-        let background = cell_bg(paint.theme, screen, item.row, col, cell);
+        let background = cell_bg(paint, screen, item.row, col, cell);
         match (run, background) {
             (Some((start, end, color)), Some(next)) if end == col && color == next => {
                 run = Some((start, col + 1, color));
@@ -32,10 +32,10 @@ pub(super) fn backgrounds(paint: &Paint, screen: &Screen, item: &RowCells) {
     flush(run);
 }
 
-fn cell_bg(theme: &Theme, screen: &Screen, row: isize, col: usize, cell: &Cell) -> Option<Rgba> {
+fn cell_bg(paint: &Paint, screen: &Screen, row: isize, col: usize, cell: &Cell) -> Option<Rgba> {
+    let (foreground, background) = shown_colors(paint, cell);
     if screen.grid().is_selected_in_view(row, col) {
-        return Some(theme.selection);
+        return Some(foreground);
     }
-    let (_, background) = colors(theme, cell);
-    (background != theme.terminal).then_some(background)
+    (background != paint.theme.terminal).then_some(background)
 }

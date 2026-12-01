@@ -25,6 +25,7 @@ pub fn bind(view: &TermView, bound: BoundSession) {
     *imp.origin.borrow_mut() = bound.cwd.clone();
     *imp.bound.borrow_mut() = Some(bound);
     *imp.links.borrow_mut() = LinkCache::default();
+    super::theme::report(view);
     view.queue_draw();
 }
 
@@ -77,18 +78,20 @@ pub fn session_cwd(view: &TermView) -> Option<PathBuf> {
     known.or_else(|| imp.origin.borrow().clone())
 }
 
-pub fn notify_focus(view: &TermView, entered: bool) {
-    let imp = view.imp();
-    if entered && let Some(bound) = imp.bound.borrow().as_ref() {
+pub fn focused(view: &TermView) {
+    if let Some(bound) = view.imp().bound.borrow().as_ref() {
         (bound.focus)();
     }
+}
+
+pub fn report_focus(view: &TermView, active: bool) {
     if with_terminal(view, |_, t, _| {
         t.screen().modes().contains(Modes::FOCUS_EVENTS)
     }) == Some(true)
     {
         write(
             view,
-            if entered {
+            if active {
                 b"\x1b[I".to_vec()
             } else {
                 b"\x1b[O".to_vec()

@@ -8,6 +8,10 @@ use super::Fleet;
 
 impl Fleet {
     pub fn updated(&mut self, app: &adw::Application, status: UpdateStatus) {
+        for w in &self.windows {
+            w.state.borrow_mut().update = status.clone();
+            (w.refresh)();
+        }
         match status {
             UpdateStatus::Installed(handoff) => {
                 if let Err(err) = self.do_restart(app, || handoff.start()) {
@@ -37,6 +41,7 @@ impl Fleet {
         self.update = UpdateStatus::Failed;
         for w in &self.windows {
             let mut s = w.state.borrow_mut();
+            s.update = UpdateStatus::Failed;
             let effects = s.desk.update_failed();
             s.apply(effects);
             drop(s);

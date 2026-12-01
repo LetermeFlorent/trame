@@ -1,11 +1,13 @@
 mod adding;
 mod carry;
 mod dnd;
+mod lone;
 mod offline;
 mod pages;
 #[cfg(test)]
 mod tests;
 
+use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 
 use adw::prelude::*;
@@ -19,6 +21,8 @@ use super::dialogs;
 use super::window::WindowCtx;
 use super::window::timer::{commit, relayout};
 
+pub use carry::{CARRIED, fits, land, tab_types};
+pub use lone::torn_out;
 use pages::{HostBadge, page_session};
 
 pub struct Leaf {
@@ -27,6 +31,7 @@ pub struct Leaf {
     bar: adw::TabBar,
     host: HostBadge,
     ctx: Weak<WindowCtx>,
+    painted: RefCell<Option<pages::TabLook>>,
 }
 
 impl Leaf {
@@ -59,6 +64,7 @@ impl Leaf {
             bar,
             host,
             ctx: Rc::downgrade(ctx),
+            painted: RefCell::new(None),
         }
     }
 }

@@ -76,6 +76,7 @@ impl RowSync {
 }
 
 fn push(ctx: &Rc<WindowCtx>) {
+    super::density::apply(ctx.state.borrow().desk.preferences.density);
     refresh(ctx);
     settle_now(ctx);
     bind_accels(ctx);

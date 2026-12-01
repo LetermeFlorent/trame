@@ -50,6 +50,20 @@ fn straight_lines_span_the_whole_cell() {
 }
 
 #[test]
+fn light_lines_sit_on_the_cell_half_like_vte() {
+    let mut sink = Sink::default();
+    let ink = Ink {
+        rect: Rect::new(0.0, 0.0, 9.0, 20.0),
+        ..cell()
+    };
+    assert!(draw(&mut sink, '─', ink));
+    assert!(sink.ops.iter().all(|op| match op {
+        Op::Fill(rect, _) => rect.y == 10.0,
+        _ => true,
+    }));
+}
+
+#[test]
 fn double_lines_draw_two_strokes_per_arm() {
     assert_eq!(fills('═').len(), 4);
     assert_eq!(fills('╬').len(), 8);

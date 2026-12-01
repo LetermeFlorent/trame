@@ -1,8 +1,14 @@
+use std::sync::Arc;
+use std::time::Instant;
+
 use gtk::gdk;
+use trame::desk::DeskSetup;
+use trame::host::persist::Slot;
 use trame::input::Command;
-use trame::preferences::SshHost;
+use trame::preferences::{Preferences, SshHost};
 use trame::session::SessionId;
 use trame::term::Terminal;
+use trame::theme::Appearance;
 use trame::ui::frame::{KeyNotice, SettingControl, ShortcutsView};
 use trame::workspace::WindowSnapshot;
 
@@ -72,7 +78,7 @@ fn grids_take_the_size_a_view_was_given() {
 }
 
 #[test]
-fn snapshot_rounds_the_logical_size_and_skips_hidden_or_empty_windows() {
+fn snapshot_rounds_the_logical_size_and_skips_minimized_or_empty_windows() {
     let mut state = test_state();
     state.window_size = (1181.0, 741.0);
     state.window_scale = 2.0;
@@ -86,8 +92,46 @@ fn snapshot_rounds_the_logical_size_and_skips_hidden_or_empty_windows() {
     state.window_size = (0.4, 741.0);
     assert_eq!(state.snapshot(), None);
     state.window_size = (1181.0, 741.0);
-    state.hidden = true;
+    state.set_shown(true, gdk::ToplevelState::SUSPENDED);
+    assert_eq!(state.snapshot(), Some(expected));
+    state.set_shown(true, gdk::ToplevelState::MINIMIZED);
     assert_eq!(state.snapshot(), None);
+}
+
+#[test]
+fn minimized_suspended_or_unmapped_window_goes_to_background() {
+    let mut state = test_state();
+    let now = Instant::now();
+    assert!(!state.set_shown(true, gdk::ToplevelState::FOCUSED));
+    state.about_to_wait(now);
+    assert!(!state.desk.power.hidden());
+    assert!(state.set_shown(true, gdk::ToplevelState::MINIMIZED));
+    state.about_to_wait(now);
+    assert!(state.hidden && state.desk.power.hidden());
+    assert!(state.set_shown(false, gdk::ToplevelState::empty()));
+    assert!(state.hidden && !state.minimized);
+    assert!(!state.set_shown(true, gdk::ToplevelState::SUSPENDED));
+    assert!(state.set_shown(true, gdk::ToplevelState::MAXIMIZED));
+    state.about_to_wait(now);
+    assert!(!state.hidden && !state.desk.power.hidden());
+}
+
+#[test]
+fn first_metrics_follow_the_window_scale_like_apply_scale() {
+    let mut preferences = Preferences::default();
+    preferences.interface_size = 150;
+    let setup = DeskSetup {
+        preferences,
+        slot: Slot::new(None, 0),
+        notifier: Arc::new(|_| {}),
+        appearance: Appearance::Dark,
+        icon_dir: None,
+    };
+    let mut state = WindowState::new(setup, (1180.0, 740.0), 2.0).unwrap();
+    assert_eq!(state.metrics.scale, 2.0);
+    let first = state.metrics;
+    state.apply_scale();
+    assert_eq!(state.metrics.scale, first.scale);
 }
 
 fn capture(state: &mut WindowState, keyval: gdk::Key, keycode: u32, mask: gdk::ModifierType) {

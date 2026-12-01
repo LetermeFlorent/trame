@@ -5,7 +5,7 @@ use gtk::subclass::prelude::*;
 use trame::input::{MouseAction, MouseButton, MouseEvent, MouseModifiers, encode_mouse};
 use trame::term::SelectionKind;
 
-use crate::gnome::picture::rules::grid_cell;
+use crate::gnome::input::scroll::clamped_cell;
 use crate::gnome::view::{TermView, live, metrics};
 
 const MULTI_CLICK: Duration = Duration::from_millis(500);
@@ -18,7 +18,7 @@ const CLICK_KINDS: [SelectionKind; 3] = [
 pub fn cell_under(view: &TermView, point: (f32, f32)) -> Option<(usize, usize)> {
     let m = metrics::current(view);
     live::with_terminal(view, |_, t, _| {
-        grid_cell(
+        clamped_cell(
             point,
             (m.width, m.height),
             (t.screen().rows(), t.screen().cols()),

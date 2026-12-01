@@ -8,8 +8,9 @@ use crate::gnome::view::theme::fill;
 const BAR_RATIO: f32 = 1.0 / 7.0;
 const HOLLOW_STROKE: f32 = 1.0;
 
-pub fn outline(paint: &Paint, place: CursorPlace, focused: bool) {
-    let cell = paint.cell(place.row, place.col, place.columns);
+pub fn outline(paint: &Paint, place: CursorPlace, focused: bool, scroll_y: f32) {
+    let top = place.row as f32 * paint.metrics.height + scroll_y;
+    let cell = paint.cell_y(top, place.col, place.columns);
     let (x, y, width, height) = (cell.x(), cell.y(), cell.width(), cell.height());
     let edges = match place.shape {
         CursorShape::Bar => vec![(x, y, thickness(width), height)],

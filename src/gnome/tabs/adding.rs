@@ -1,7 +1,9 @@
+use std::cell::Cell;
 use std::f64::consts::PI;
 use std::rc::Rc;
 
 use adw::prelude::*;
+use gtk::gdk;
 use trame::input::Command;
 use trame::workspace::PaneId;
 
@@ -22,26 +24,67 @@ pub fn buttons(ctx: &Rc<WindowCtx>, pane: PaneId) -> gtk::Box {
         .build();
     new_tab.set_tooltip_text(Some(strings.new_tab));
     new_tab.add_css_class("flat");
-    let menu = gtk::PopoverMenu::from_model(Some(&pane_menu(strings, pane)));
-    menu.set_parent(&new_tab);
-    menu.set_has_arrow(false);
+    let menu = context_menu(&new_tab, &pane_menu(strings, pane));
     let click = gtk::GestureClick::builder().button(3).build();
     click.connect_pressed(move |_, _, x, y| {
         menu.set_pointing_to(Some(&gtk::gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
         menu.popup();
     });
     new_tab.add_controller(click);
-    let split = gtk::Button::builder()
-        .child(&columns_icon())
-        .action_name("win.pane-split-right")
-        .action_target(&target)
-        .build();
+    let split = gtk::Button::builder().child(&columns_icon()).build();
+    let pressed = Rc::new(Cell::new(None));
+    let press = gtk::GestureClick::new();
+    press.set_propagation_phase(gtk::PropagationPhase::Capture);
+    let seen = Rc::clone(&pressed);
+    press.connect_pressed(move |gesture, _, _, _| {
+        let shift = gesture
+            .current_event_state()
+            .contains(gdk::ModifierType::SHIFT_MASK);
+        seen.set(Some(shift));
+    });
+    split.add_controller(press);
+    let weak = Rc::downgrade(ctx);
+    split.connect_clicked(move |button| {
+        let shift = pressed.take().unwrap_or_else(|| shift_held(button));
+        let Some(c) = weak.upgrade() else {
+            return;
+        };
+        if c.state.borrow().picture_open {
+            return;
+        }
+        c.state.borrow_mut().desk.focus_pane(pane);
+        let _ = button.activate_action(split_action(shift), None);
+    });
     split.set_tooltip_text(command_label(strings, Command::SplitRight));
     split.add_css_class("flat");
     let actions = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     actions.append(&new_tab);
     actions.append(&split);
     actions
+}
+
+fn context_menu(button: &gtk::Button, model: &gtk::gio::Menu) -> gtk::PopoverMenu {
+    let menu = gtk::PopoverMenu::from_model(Some(model));
+    menu.set_parent(button);
+    menu.set_has_arrow(false);
+    let child = menu.clone();
+    button.connect_destroy(move |_| child.unparent());
+    menu
+}
+
+fn shift_held(button: &gtk::Button) -> bool {
+    let keyboard = button
+        .display()
+        .default_seat()
+        .and_then(|seat| seat.keyboard());
+    keyboard.is_some_and(|k| k.modifier_state().contains(gdk::ModifierType::SHIFT_MASK))
+}
+
+fn split_action(shift: bool) -> &'static str {
+    match shift {
+        true => "win.split-down",
+        false => "win.split-right",
+    }
 }
 
 fn columns_icon() -> gtk::DrawingArea {
@@ -75,4 +118,27 @@ fn columns_icon() -> gtk::DrawingArea {
         let _ = cr.stroke();
     });
     area
+}
+
+#[cfg(test)]
+mod tests {
+    use adw::prelude::*;
+
+    use super::{context_menu, split_action};
+
+    #[test]
+    fn shift_click_on_split_button_splits_down() {
+        assert_eq!(split_action(false), "win.split-right");
+        assert_eq!(split_action(true), "win.split-down");
+    }
+
+    #[test]
+    fn context_menu_leaves_its_button_when_the_button_goes() {
+        crate::gnome::actions::tests::with_gtk(|| {
+            let button = gtk::Button::new();
+            let menu = context_menu(&button, &gtk::gio::Menu::new());
+            unsafe { button.run_dispose() };
+            assert!(menu.parent().is_none());
+        });
+    }
 }

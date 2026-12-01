@@ -15,7 +15,8 @@ use super::hover::HoverState;
 use super::images::PreviewCache;
 use super::live::BoundSession;
 use super::metrics::Metrics;
-use super::{images, input, live, paint, theme};
+use super::ptyxis::Look;
+use super::{images, input, live, paint, ptyxis, theme};
 use crate::gnome::worker::{ImageWorker, ReadyPixels};
 
 pub(super) type PictureOpenFn = Box<dyn Fn(ImageSource, Option<PathBuf>)>;
@@ -45,11 +46,14 @@ pub struct TermView {
     pub(super) scroll: Cell<f32>,
     pub(super) metrics: RefCell<Option<Metrics>>,
     pub(super) theme: RefCell<Theme>,
+    pub(super) look: RefCell<Look>,
     pub(super) links: RefCell<LinkCache>,
     pub(super) images: RefCell<PreviewCache>,
     pub(super) hover: RefCell<HoverState>,
     pub(super) worker: RefCell<Option<ImageWorker>>,
     pub(super) pointer: Cell<PointerState>,
+    pub(super) im: gtk::IMMulticontext,
+    pub(super) im_spot: Cell<Option<(i32, i32, i32, i32)>>,
     pub(super) clicks: Cell<ClickState>,
     pub(super) picture_open: Cell<bool>,
     pub(super) picture: RefCell<Option<PictureOpenFn>>,
@@ -71,11 +75,14 @@ impl Default for TermView {
             scroll: Cell::new(0.0),
             metrics: RefCell::default(),
             theme: RefCell::new(Theme::new(Appearance::Dark)),
+            look: RefCell::default(),
             links: RefCell::default(),
             images: RefCell::default(),
             hover: RefCell::default(),
             worker: RefCell::default(),
             pointer: Cell::default(),
+            im: gtk::IMMulticontext::new(),
+            im_spot: Cell::default(),
             clicks: Cell::default(),
             picture_open: Cell::new(false),
             picture: RefCell::default(),
@@ -104,6 +111,7 @@ impl ObjectImpl for TermView {
         view.set_vexpand(true);
         view.set_overflow(gtk::Overflow::Hidden);
         let _ = images::ensure_worker(&view);
+        ptyxis::follow(&view);
         theme::follow(&view);
         input::attach(&view);
     }

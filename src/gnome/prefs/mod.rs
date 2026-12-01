@@ -1,4 +1,5 @@
 mod connections;
+pub mod density;
 mod display;
 mod general;
 pub mod hosts;
@@ -18,6 +19,7 @@ use crate::gnome::window::WindowCtx;
 use rows::RowSync;
 
 pub fn install(ctx: &Rc<WindowCtx>) {
+    density::apply(ctx.state.borrow().desk.preferences.density);
     let action = gio::SimpleAction::new("preferences", None);
     let weak = Rc::downgrade(ctx);
     action.connect_activate(move |_, _| {
