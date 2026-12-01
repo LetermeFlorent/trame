@@ -16,7 +16,7 @@ impl Desk {
         window: impl FnOnce() -> Option<WindowSnapshot>,
     ) -> Outcome<Option<Instant>> {
         self.saver.watch(&self.workspace);
-        let due = self.saver.due();
+        let due = self.saver.due(now);
         if due.is_none_or(|due| due > now) {
             return Outcome {
                 value: due,

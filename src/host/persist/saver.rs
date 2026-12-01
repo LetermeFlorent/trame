@@ -71,14 +71,11 @@ impl Saver {
         self.last_window
     }
 
-    pub fn due(&self) -> Option<Instant> {
+    pub fn due(&self, now: Instant) -> Option<Instant> {
         if !self.dirty || !self.slot.owns() {
             return None;
         }
-        Some(
-            self.last_write
-                .map_or_else(Instant::now, |last| last + SAVE_INTERVAL),
-        )
+        Some(self.last_write.map_or(now, |last| last + SAVE_INTERVAL))
     }
 
     pub fn save(&mut self, snapshot: &Snapshot) {

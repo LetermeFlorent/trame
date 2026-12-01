@@ -2,6 +2,7 @@ mod slot;
 
 use std::fs;
 use std::io;
+use std::time::Instant;
 
 use trame::host::persist::{Role, Saver, load_from};
 use trame::preferences::Preferences;
@@ -111,10 +112,19 @@ fn a_failed_save_stays_dirty() {
     fs::create_dir(&blocker).expect("a folder in the way");
     saver.touch();
     saver.save(&snapshot());
-    assert!(saver.due().is_some());
+    assert!(saver.due(Instant::now()).is_some());
     fs::remove_dir(&blocker).expect("the folder goes");
     saver.save(&snapshot());
-    assert!(saver.due().is_none());
+    assert!(saver.due(Instant::now()).is_none());
+}
+
+#[test]
+fn an_unsaved_change_is_due_at_the_given_time() {
+    let scratch = Scratch::new("persist-due");
+    let mut saver = Saver::new(claim(&scratch).slot(0));
+    saver.touch();
+    let now = Instant::now();
+    assert_eq!(saver.due(now), Some(now));
 }
 
 #[test]
