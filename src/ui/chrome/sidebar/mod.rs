@@ -2,6 +2,7 @@ mod footer;
 mod row_end;
 mod scroll;
 
+use super::tabbar::underline;
 use super::{Icon, Painter, Press};
 use crate::display::PanelSide;
 use crate::geometry::Rect;
@@ -137,6 +138,10 @@ fn draw_row(painter: &mut Painter, row: &SidebarRow) {
     let text_color = ink.unwrap_or_else(|| theme.label_text(row.active, glow));
     if !painter.renaming(|editor| editor.renames_row(row.item)) {
         painter.label(&row.label, row.label_x, row.rect, text_color);
+    }
+    if row.waiting {
+        let color = ink.unwrap_or(theme.accent);
+        underline(painter, &row.label, row.label_x, row.rect, color);
     }
     draw_row_end(painter, row, glow, ink);
 }

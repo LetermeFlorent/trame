@@ -92,6 +92,7 @@ fn picture_selecting_clear_resets_all_fields() {
         held: Some((SessionId(1), MouseButton::Left)),
         cell: Some((2, 3)),
         clicks: Some((Instant::now(), (2, 3), 2)),
+        ..Selecting::default()
     };
     assert!(!selecting.is_clear());
     selecting.clear();

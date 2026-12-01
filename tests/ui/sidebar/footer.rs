@@ -49,6 +49,26 @@ fn the_open_sidebar_widens_the_button_to_hold_its_name() {
     assert_eq!(settings.rect, settings.icon);
 }
 
+#[test]
+fn new_window_and_about_sit_above_the_settings_open_or_folded() {
+    let mut text = text_system();
+    for layout in [
+        frame(&mut text, &workspace()),
+        frame(&mut text, &closed_sidebar()),
+    ] {
+        let footer = &layout.footer;
+        assert!(footer.about.rect.bottom() < footer.settings.rect.y);
+        assert!(footer.new_window.rect.bottom() < footer.about.rect.y);
+        for (hit, button) in [
+            (Hit::NewWindow, &footer.new_window),
+            (Hit::About, &footer.about),
+        ] {
+            assert!(footer.rect.contains(button.rect.center()));
+            assert_eq!(layout.hit(button.rect.center(), false), Some(hit));
+        }
+    }
+}
+
 fn on(platform: Platform, scale: f32) -> UiMetrics {
     UiMetrics {
         platform,
@@ -65,7 +85,7 @@ fn the_settings_button_has_as_much_visible_room_above_as_below() {
             let layout = frame_with_metrics(&mut text, &workspace(), metrics);
             let footer = &layout.footer;
             let visible = layout.side.bottom() - metrics.hidden_bottom(false);
-            let above = footer.settings.rect.y - footer.rect.y - metrics.line();
+            let above = footer.new_window.rect.y - footer.rect.y - metrics.line();
             let below = visible - footer.settings.rect.bottom();
             assert_eq!(above, below, "scale {scale} border {border}");
             assert!(above > 0.0, "scale {scale} border {border}");

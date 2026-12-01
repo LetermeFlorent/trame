@@ -3,12 +3,13 @@ use std::path::PathBuf;
 
 use winit::dpi::PhysicalPosition;
 
-use trame::desk::{Placement, TornTab};
+use trame::desk::Placement;
 use trame::host::update::UpdateStatus;
 use trame::preferences::Recall;
 use trame::workspace::Snapshot;
 
 use super::super::Running;
+use super::super::tabs::Carried;
 use crate::app::window;
 
 const TORN_OFFSET: f32 = 48.0;
@@ -46,13 +47,18 @@ impl Opened {
         Ok(running)
     }
 
-    pub fn adopt(self, update: &UpdateStatus, torn: TornTab, at: PhysicalPosition<i32>) -> Running {
+    pub fn adopt(
+        self,
+        update: &UpdateStatus,
+        carried: Carried,
+        at: PhysicalPosition<i32>,
+    ) -> Running {
         let mut running = self.running;
         running.set_update(update);
         let offset = running.metrics.px(TORN_OFFSET).round() as i32;
         let corner = window::place_near(&running.window, at, offset);
         running.window.set_outer_position(corner);
-        running.take_torn_tab(torn);
+        running.take_carried(carried);
         running.draw();
         running.window.set_visible(true);
         running

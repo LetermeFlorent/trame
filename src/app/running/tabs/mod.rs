@@ -2,4 +2,4 @@ mod confirm;
 mod folder;
 mod tear;
 
-pub use tear::Lifted;
+pub use tear::{Carried, Lifted};

@@ -47,6 +47,7 @@ pub struct FrameInput<'a> {
     pub unsaved: bool,
     pub update_failed: bool,
     pub strings: &'static Strings,
+    pub peek: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -75,11 +76,10 @@ impl FrameLayout {
     }
 
     pub fn compute_with(text: &mut TextSystem, input: &FrameInput, motion: &mut Motion) -> Self {
-        let metrics = input.metrics;
         let bounds = Rect::new(0.0, 0.0, input.width, input.height);
-        let (bar, rest) = bounds.split_top(metrics.px(UiMetrics::TITLE_BAR));
+        let (bar, rest) = bounds.split_top(input.metrics.px(UiMetrics::TITLE_BAR));
         let title_bar = titlebar::layout_title_bar(text, input, bar);
-        let columns = sidebar::Columns::split(input, rest, motion.sidebar(input.workspace.sidebar));
+        let columns = sidebar::Columns::split(input, rest, motion);
         let (side, content, reveal) = (columns.side, columns.content, columns.reveal);
         let footer = sidebar::layout_footer(text, input, side);
         let mut sidebar = (reveal > 0.0)
@@ -89,7 +89,7 @@ impl FrameLayout {
             .then(|| sidebar::layout_rail(input, footer.above(side)));
         let mut context = panes::PaneContext {
             text,
-            metrics,
+            metrics: input.metrics,
             title: input.title,
             workspace: input.workspace,
             motion,
@@ -99,7 +99,7 @@ impl FrameLayout {
         marks::apply(input.workspace, sidebar.as_mut(), &mut panes);
         Self {
             bounds,
-            metrics,
+            metrics: input.metrics,
             title_bar,
             side,
             reveal,

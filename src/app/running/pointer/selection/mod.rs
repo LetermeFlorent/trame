@@ -19,6 +19,7 @@ use trame::session::SessionId;
 use trame::ui::Hit;
 
 use crate::app::running::Running;
+use clipboard::Primary;
 
 type Cell = (usize, usize);
 
@@ -28,11 +29,16 @@ pub(in crate::app::running) struct Selecting {
     held: Option<(SessionId, MouseButton)>,
     cell: Option<Cell>,
     clicks: Option<(Instant, Cell, usize)>,
+    primary: Primary,
 }
 
 impl Selecting {
     pub(super) fn clear(&mut self) {
-        *self = Self::default();
+        let primary = std::mem::take(&mut self.primary);
+        *self = Self {
+            primary,
+            ..Self::default()
+        };
     }
 
     #[cfg(test)]
@@ -97,6 +103,12 @@ impl Running {
         };
         let cell = self.cell_in_pane(pane, point);
         let reports = self.reports_mouse(id);
+        if !reports && button == MouseButton::Middle {
+            self.desk.focus_pane(pane_id);
+            self.paste_primary();
+            self.changed();
+            return true;
+        }
         if !reports && button != MouseButton::Left {
             return false;
         }
@@ -123,7 +135,10 @@ impl Running {
     }
 
     fn terminal_release(&mut self, button: MouseButton) -> bool {
-        if button == MouseButton::Left && self.selecting.drag.take().is_some() {
+        if button == MouseButton::Left
+            && let Some(id) = self.selecting.drag.take()
+        {
+            self.copy_primary(id);
             return true;
         }
         let Some((id, _)) = self.selecting.held.filter(|(_, held)| *held == button) else {

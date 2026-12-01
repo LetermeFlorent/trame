@@ -75,6 +75,7 @@ pub struct Strings {
     pub smooth_scroll: &'static str,
     pub explorer_menu: &'static str,
     pub open_in_trame: &'static str,
+    pub suggested_folder: &'static str,
     pub instances_section: &'static str,
     pub numbered_instances: &'static str,
     pub renumber_on_close: &'static str,

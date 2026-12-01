@@ -109,12 +109,14 @@ impl Running {
             editing: None,
             setting_field: None,
             menu: None,
+            peek: false,
             settings: None,
             picture: None,
             selecting: Selecting::default(),
             modifiers: ModifiersState::empty(),
             visibility: Visibility::default(),
             loader: None,
+            ime: None,
         }
     }
 }

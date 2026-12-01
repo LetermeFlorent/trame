@@ -91,6 +91,22 @@ fn an_adopted_torn_tab_keeps_its_transcript_key() {
 }
 
 #[test]
+fn only_one_of_several_instances_can_be_given() {
+    let (mut source, _, _) = with_two_tabs();
+    let only = source.workspace.instances[0].id;
+    assert!(!source.can_give(only));
+    let _ = source.open(Placement::Instance);
+    assert!(source.can_give(only));
+    let moved = source.give_instance(only).value.expect("an instance");
+    assert!(!source.can_give(only));
+    let (mut target, _) = listening();
+    target.workspace.instances.clear();
+    let _ = target.receive_instance(moved, None);
+    assert_eq!(target.workspace.instances.len(), 1);
+    assert_eq!(target.workspace.instances[0].tabs().len(), 2);
+}
+
+#[test]
 fn a_given_instance_moves_all_its_tabs() {
     let (mut source, first, second) = with_two_tabs();
     source.transcripts.adopt(first, Some("first-tab"));

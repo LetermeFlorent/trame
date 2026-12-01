@@ -12,6 +12,21 @@ impl Running {
         }
     }
 
+    pub(super) fn copy_primary(&mut self, id: SessionId) {
+        let session = self.desk.sessions.get(id);
+        let text = session.and_then(|session| session.terminal().screen().selected_text());
+        if let Some(text) = text.filter(|text| !text.is_empty()) {
+            self.selecting.primary.write(text);
+        }
+    }
+
+    pub(super) fn paste_primary(&mut self) {
+        if let Some(text) = self.selecting.primary.read() {
+            let effects = self.desk.paste(text);
+            self.apply(effects);
+        }
+    }
+
     pub(in crate::app::running) fn forward_clipboard(&self, id: SessionId) {
         let session = self.desk.sessions.get(id);
         let text = session.and_then(|session| session.terminal().screen_mut().take_clipboard());
@@ -45,5 +60,83 @@ fn write_clipboard(text: &str) {
     let written = arboard::Clipboard::new().and_then(|mut clipboard| clipboard.set_text(text));
     if let Err(error) = written {
         log_error!("the clipboard could not be written: {error}");
+    }
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+#[derive(Default)]
+pub(super) struct Primary {
+    clipboard: Option<arboard::Clipboard>,
+    unsupported: bool,
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+impl Primary {
+    fn clipboard(&mut self) -> Option<&mut arboard::Clipboard> {
+        if self.clipboard.is_none() && !self.unsupported {
+            match arboard::Clipboard::new() {
+                Ok(clipboard) => self.clipboard = Some(clipboard),
+                Err(error) => self.give_up(&error),
+            }
+        }
+        self.clipboard.as_mut()
+    }
+
+    fn give_up(&mut self, error: &arboard::Error) {
+        log_error!("the primary selection is not available: {error}");
+        self.clipboard = None;
+        self.unsupported = true;
+    }
+
+    fn write(&mut self, text: String) {
+        use arboard::{LinuxClipboardKind, SetExtLinux};
+        let Some(clipboard) = self.clipboard() else {
+            return;
+        };
+        let written = clipboard
+            .set()
+            .clipboard(LinuxClipboardKind::Primary)
+            .text(text);
+        match written {
+            Ok(()) => {}
+            Err(error @ arboard::Error::ClipboardNotSupported) => self.give_up(&error),
+            Err(error) => log_error!("the primary selection could not be written: {error}"),
+        }
+    }
+
+    fn read(&mut self) -> Option<String> {
+        use arboard::{GetExtLinux, LinuxClipboardKind};
+        let read = self
+            .clipboard()?
+            .get()
+            .clipboard(LinuxClipboardKind::Primary)
+            .text();
+        match read {
+            Ok(text) => Some(text),
+            Err(arboard::Error::ContentNotAvailable) => None,
+            Err(error @ arboard::Error::ClipboardNotSupported) => {
+                self.give_up(&error);
+                None
+            }
+            Err(error) => {
+                log_error!("the primary selection could not be read: {error}");
+                None
+            }
+        }
+    }
+}
+
+#[cfg(not(all(unix, not(target_os = "macos"))))]
+#[derive(Default)]
+pub(super) struct Primary(Option<String>);
+
+#[cfg(not(all(unix, not(target_os = "macos"))))]
+impl Primary {
+    fn write(&mut self, text: String) {
+        self.0 = Some(text);
+    }
+
+    fn read(&mut self) -> Option<String> {
+        self.0.clone()
     }
 }

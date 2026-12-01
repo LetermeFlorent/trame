@@ -14,13 +14,14 @@ use crate::ui::frame::{FrameLayout, PaneFrame};
 use crate::ui::hit::Hit;
 use crate::ui::motion::Motion;
 use crate::ui::terminal::links::LinkCache;
-use crate::ui::terminal::{ScreenCopy, TerminalPaint, draw_terminal, drawn_rows};
+use crate::ui::terminal::{Preedit, ScreenCopy, TerminalPaint, draw_terminal, drawn_rows};
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FrameView {
     pub hover: Option<Hit>,
     pub pressed: Option<Hit>,
     pub window_focused: bool,
+    pub preedit: Option<Preedit>,
 }
 
 impl FrameView {
@@ -62,8 +63,7 @@ pub fn draw_frame(scene: &mut Scene, text: &mut TextSystem, sources: &FrameSourc
     for pane in &sources.frame.panes {
         draw_body(scene, text, pane, sources);
     }
-    chrome::draw_offline(scene, text, &input);
-    chrome::draw_dividers(scene, sources.theme, sources.frame, sources.view);
+    chrome::draw_above_panes(scene, text, &input);
     draw_overlays(scene, text, &input, sources);
     if let Some(loader) = sources.loader {
         chrome::draw_loader(scene, text, &input, loader);
@@ -142,6 +142,7 @@ fn draw_body(scene: &mut Scene, text: &mut TextSystem, pane: &PaneFrame, sources
         scroll,
         selected: &|row, col| screen.is_selected(row, col),
         links,
+        preedit: sources.view.preedit.as_ref().filter(|_| pane.focused),
     };
     scene.push_clip(pane.body);
     draw_terminal(scene, text, theme, &paint);

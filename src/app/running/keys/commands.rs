@@ -6,6 +6,11 @@ use crate::app::running::pointer::Scroll;
 
 impl Running {
     pub(in crate::app::running) fn command(&mut self, exiting: bool, command: Command) {
+        if command == Command::ToggleSidebar && self.narrow() {
+            self.peek = !self.peek;
+            self.motion.animate_next();
+            return self.changed();
+        }
         let panes = self.pane_layout();
         match self.desk.command(exiting, command, &panes) {
             Some(effects) => self.apply(effects),
@@ -15,6 +20,10 @@ impl Running {
                 self.changed();
             }
         }
+    }
+
+    pub(in crate::app::running) fn narrow(&self) -> bool {
+        self.metrics.narrow(self.window.inner_size().width as f32)
     }
 
     fn view_command(&mut self, command: Command) {

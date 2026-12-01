@@ -19,8 +19,10 @@ pub(in crate::ui::chrome) fn draw_footer(
         Rect::new(rect.x, rect.y, rect.width - line, line),
         theme.border,
     );
-    if let Some(update) = &footer.update {
-        draw_update(painter, update, reveal);
+    for (hit, button) in footer.buttons() {
+        if let Some(icon) = plain_icon(hit) {
+            draw_plain(painter, button, hit, icon, reveal);
+        }
     }
     let settings = &footer.settings;
     draw_backdrop(painter, settings.rect, Hit::Settings, open, None);
@@ -31,10 +33,19 @@ pub(in crate::ui::chrome) fn draw_footer(
     draw_content(painter, settings, Icon::Gear, color, reveal);
 }
 
-fn draw_update(painter: &mut Painter, button: &FooterButton, reveal: f32) {
-    draw_backdrop(painter, button.rect, Hit::Update, false, None);
-    let color = painter.theme.muted_text(painter.glow(Hit::Update));
-    draw_content(painter, button, Icon::Update, color, reveal);
+fn plain_icon(hit: Hit) -> Option<Icon> {
+    match hit {
+        Hit::Update => Some(Icon::Update),
+        Hit::NewWindow => Some(Icon::Window),
+        Hit::About => Some(Icon::Info),
+        _ => None,
+    }
+}
+
+fn draw_plain(painter: &mut Painter, button: &FooterButton, hit: Hit, icon: Icon, reveal: f32) {
+    draw_backdrop(painter, button.rect, hit, false, None);
+    let color = painter.theme.muted_text(painter.glow(hit));
+    draw_content(painter, button, icon, color, reveal);
 }
 
 fn draw_content(

@@ -35,6 +35,9 @@ impl FrameLayout {
                 let tab = strip.tabs.iter().find(|tab| tab.id == id)?;
                 Some(self.labelled_spot(tab.rect, &tab.label, tab.label_x, tab.close))
             }
+            (EditAnchor::Sidebar, EditTarget::Instance(_)) if self.sidebar.is_none() => {
+                self.anchor_spot(EditAnchor::Rail, target)
+            }
             (EditAnchor::Sidebar, target) => {
                 let item = SidebarItem::from(target);
                 let rows = &self.sidebar.as_ref()?.rows;

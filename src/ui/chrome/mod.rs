@@ -9,11 +9,12 @@ mod titlebar;
 pub use icons::Icon;
 pub use overlay::{
     HoverPreviewFrame, LoaderProgress, LoaderView, PictureButton, PictureFrame, draw_editor,
-    draw_hover_preview, draw_loader, draw_menu, draw_message, draw_offline, draw_picture,
-    draw_settings, draw_tooltip, hover_preview_limit, picture_area_limit, picture_close_rect,
-    place_hover_preview, place_picture, place_picture_open,
+    draw_hover_preview, draw_loader, draw_menu, draw_message, draw_picture, draw_settings,
+    draw_tooltip, hover_preview_limit, picture_area_limit, picture_close_rect, place_hover_preview,
+    place_picture, place_picture_open,
 };
 
+use self::overlay::draw_offline;
 use self::painter::{Painter, Press, centered};
 use crate::files::IconStore;
 use crate::render::Scene;
@@ -40,14 +41,44 @@ pub fn draw_chrome(scene: &mut Scene, text: &mut TextSystem, input: &ChromeInput
     let mut painter = Painter::new(scene, text, input);
     let shown = frame.side.width > 0.0;
     titlebar::draw(&mut painter, &frame.title_bar, shown);
-    if shown {
-        painter.scene.push_clip(frame.side);
-        draw_side(&mut painter, frame);
-        painter.scene.pop_clip();
+    if shown && !floating(frame) {
+        draw_clipped_side(&mut painter, frame);
     }
     for pane in &frame.panes {
         tabbar::draw(&mut painter, pane);
     }
+}
+
+pub fn draw_above_panes(scene: &mut Scene, text: &mut TextSystem, input: &ChromeInput) {
+    draw_offline(scene, text, input);
+    let (theme, frame, view) = (input.theme, input.frame, input.view);
+    let active =
+        |hit: Hit| view.pressed == Some(hit) || (view.pressed.is_none() && view.hover == Some(hit));
+    let grow = ((frame.metrics.px(ACTIVE_DIVIDER) - frame.metrics.line()) / 2.0).max(0.0);
+    for (index, divider) in frame.dividers.iter().enumerate() {
+        match active(Hit::Divider(index)) {
+            true => scene.fill(divider.widened(grow), theme.accent, 0.0),
+            false => scene.fill(divider.rect, theme.border, 0.0),
+        }
+    }
+    if floating(frame) {
+        draw_clipped_side(&mut Painter::new(scene, text, input), frame);
+    }
+    if active(Hit::SidebarEdge) {
+        let grab = frame.metrics.px(UiMetrics::DIVIDER_GRAB);
+        let edge = frame.sidebar_edge().inset_by(grab - grow, 0.0);
+        scene.fill(edge, theme.accent, 0.0);
+    }
+}
+
+fn floating(frame: &FrameLayout) -> bool {
+    frame.side.intersect(frame.content).width > 0.0
+}
+
+fn draw_clipped_side(painter: &mut Painter, frame: &FrameLayout) {
+    painter.scene.push_clip(frame.side);
+    draw_side(painter, frame);
+    painter.scene.pop_clip();
 }
 
 fn draw_side(painter: &mut Painter, frame: &FrameLayout) {
@@ -64,26 +95,4 @@ fn draw_side(painter: &mut Painter, frame: &FrameLayout) {
     }
     let open = frame.settings.is_some();
     sidebar::draw_footer(painter, &frame.footer, open, frame.reveal);
-}
-
-pub fn draw_dividers(scene: &mut Scene, theme: &Theme, frame: &FrameLayout, view: &FrameView) {
-    let active =
-        |hit: Hit| view.pressed == Some(hit) || (view.pressed.is_none() && view.hover == Some(hit));
-    let grow = ((frame.metrics.px(ACTIVE_DIVIDER) - frame.metrics.line()) / 2.0).max(0.0);
-    if active(Hit::SidebarEdge) {
-        let grab = frame.metrics.px(UiMetrics::DIVIDER_GRAB);
-        scene.fill(
-            frame.sidebar_edge().inset_by(grab - grow, 0.0),
-            theme.accent,
-            0.0,
-        );
-    }
-    for (index, divider) in frame.dividers.iter().enumerate() {
-        if !active(Hit::Divider(index)) {
-            scene.fill(divider.rect, theme.border, 0.0);
-            continue;
-        }
-        let rect = divider.widened(grow);
-        scene.fill(rect, theme.accent, 0.0);
-    }
 }

@@ -1,13 +1,17 @@
+use winit::event::ElementState;
+
 use trame::geometry::Point;
 use trame::ui::frame::dragged_width;
 use trame::ui::{PanelSide, SidebarMode};
 
+use super::Drag;
 use crate::app::running::Running;
 
 #[derive(Clone, Copy)]
 pub(in crate::app::running) struct SidebarDrag {
     width: Option<f32>,
     mode: SidebarMode,
+    peek: bool,
 }
 
 impl Running {
@@ -15,6 +19,7 @@ impl Running {
         SidebarDrag {
             width: self.desk.workspace.sidebar_width,
             mode: self.desk.workspace.sidebar,
+            peek: self.peek,
         }
     }
 
@@ -26,6 +31,14 @@ impl Running {
         };
         let pointer = reach / self.metrics.scale;
         let width = dragged_width(pointer);
+        self.desk.workspace.sidebar_width = width.or(drag.width);
+        if self.narrow() {
+            if self.peek != width.is_some() {
+                self.peek = width.is_some();
+                self.motion.animate_next();
+            }
+            return;
+        }
         let mode = match width {
             Some(_) => SidebarMode::Open,
             None => SidebarMode::Rail,
@@ -34,14 +47,31 @@ impl Running {
             self.desk.workspace.sidebar = mode;
             self.motion.animate_next();
         }
-        self.desk.workspace.sidebar_width = width.or(drag.width);
+    }
+
+    pub(in crate::app::running::pointer) fn fold_peek(&mut self, state: ElementState) {
+        let released = state == ElementState::Released;
+        let still = matches!(
+            self.drag,
+            None | Some(Drag::Pending(..) | Drag::PendingInstance(..))
+        );
+        let folds = self
+            .pointer
+            .position
+            .is_some_and(|point| self.frame.folds_overlay(point, released));
+        if self.peek && folds && still {
+            self.peek = false;
+            self.motion.animate_next();
+            self.changed();
+        }
     }
 
     pub(super) fn restore_sidebar(&mut self, drag: SidebarDrag) {
-        if drag.mode != self.desk.workspace.sidebar {
+        if drag.mode != self.desk.workspace.sidebar || drag.peek != self.peek {
             self.motion.animate_next();
         }
         self.desk.workspace.sidebar_width = drag.width;
         self.desk.workspace.sidebar = drag.mode;
+        self.peek = drag.peek;
     }
 }

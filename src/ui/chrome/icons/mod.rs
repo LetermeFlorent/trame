@@ -25,6 +25,8 @@ pub enum Icon {
     Update,
     Pencil,
     Ban,
+    Window,
+    Info,
     Fold { folded: bool },
     Emblem(Emblem),
 }
@@ -50,6 +52,8 @@ fn glyph(icon: Icon) -> Glyph {
         Icon::Update => Glyph::ArrowDown,
         Icon::Pencil => Glyph::Pencil,
         Icon::Ban => Glyph::Ban,
+        Icon::Window => Glyph::AppWindow,
+        Icon::Info => Glyph::Info,
         Icon::Fold { folded: true } => Glyph::ChevronRight,
         Icon::Fold { folded: false } => Glyph::ChevronDown,
         Icon::Emblem(emblem) => match emblem {

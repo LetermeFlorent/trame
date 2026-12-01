@@ -63,6 +63,8 @@ pub enum Hit {
     List(ListControl),
     Settings,
     Update,
+    NewWindow,
+    About,
     SettingsPanel,
     Setting(SettingControl),
     Menu,

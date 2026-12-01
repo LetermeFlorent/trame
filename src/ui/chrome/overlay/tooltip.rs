@@ -33,13 +33,9 @@ fn tip(text: &mut TextSystem, frame: &FrameLayout, hover: Hit) -> Option<(Arc<Te
             let slot = rail.slots.iter().find(|slot| slot.id == id)?;
             Some((text.layout(&slot.name, frame.metrics.label()), slot.rect))
         }
-        Hit::Settings if frame.sidebar.is_none() => {
-            let settings = &frame.footer.settings;
-            Some((settings.label.clone(), settings.rect))
-        }
-        Hit::Update if frame.sidebar.is_none() => {
-            let update = frame.footer.update.as_ref()?;
-            Some((update.label.clone(), update.rect))
+        Hit::Settings | Hit::Update | Hit::NewWindow | Hit::About if frame.sidebar.is_none() => {
+            let button = frame.footer.button(hover)?;
+            Some((button.label.clone(), button.rect))
         }
         _ => None,
     }

@@ -42,6 +42,7 @@ impl Running {
         if self.picture_active() {
             self.refresh_picture_hover();
         }
+        self.sync_ime();
         self.paint(now);
         let clear = self.clear_color();
         let presented =

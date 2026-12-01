@@ -62,6 +62,7 @@ pub(super) fn draw(text: &mut TextSystem, term: &Terminal) -> Scene {
         scroll: 0.0,
         selected: &|_, _| false,
         links: &[],
+        preedit: None,
     };
     draw_terminal(&mut scene, text, &Theme::new(Appearance::Dark), &paint);
     scene

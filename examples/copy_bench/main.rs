@@ -137,6 +137,7 @@ fn paint_once(scene: &mut Scene, text: &mut TextSystem, theme: &Theme, target: &
         scroll: 0.0,
         selected: &|_, _| false,
         links: &[],
+        preedit: None,
     };
     draw_terminal(scene, text, theme, &paint);
     black_box(scene.quads());

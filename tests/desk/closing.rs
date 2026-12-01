@@ -72,6 +72,20 @@ fn an_offered_update_asks_to_restart() {
 }
 
 #[test]
+fn about_shows_the_version_and_closes_nothing() {
+    let mut desk = two_tabs();
+    desk.preferences.confirm_close = false;
+    let _ = desk.ask_close(Closing::About, false);
+    let question = desk.question().expect("the about box");
+    assert_eq!(question.title, concat!("trame ", env!("CARGO_PKG_VERSION")));
+    assert!(question.body.contains(env!("CARGO_PKG_HOMEPAGE")));
+    let _ = desk.settle_closing(true);
+    assert!(desk.closing.is_none());
+    assert!(!desk.quitting());
+    assert_eq!(desk.workspace.instances[0].tab_count(), 2);
+}
+
+#[test]
 fn an_instance_closes_at_once_without_confirmation() {
     let mut desk = two_tabs();
     desk.preferences.confirm_close = false;

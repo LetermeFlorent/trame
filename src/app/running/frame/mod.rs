@@ -32,6 +32,7 @@ pub(super) struct LayoutInput<'a> {
     pub(super) unsaved: bool,
     pub(super) update_failed: bool,
     pub(super) strings: &'static Strings,
+    pub(super) peek: bool,
 }
 
 pub(super) fn compute(
@@ -54,6 +55,7 @@ pub(super) fn compute(
         unsaved: layout.unsaved,
         update_failed: layout.update_failed,
         strings: layout.strings,
+        peek: layout.peek,
     };
     let frame = FrameLayout::compute_with(text, &input, motion);
     motion.finish_layout();
@@ -104,6 +106,7 @@ impl Running {
             unsaved: !self.desk.saver.keeps_session(),
             update_failed: self.desk.update.failed,
             strings: self.desk.strings,
+            peek: self.peek,
         };
         self.motion.tick(Instant::now());
         self.frame = compute(&mut self.text, &layout, &mut self.motion, &title);
@@ -122,6 +125,8 @@ impl Running {
         let sessions = &self.desk.sessions;
         self.frame
             .mark_working(&self.desk.workspace, |id| sessions.working(id));
+        self.frame
+            .mark_waiting(&self.desk.workspace, |id| sessions.is_waiting(id));
         self.frame
             .mark_offline(&mut self.text, self.desk.strings, |id| sessions.offline(id));
     }

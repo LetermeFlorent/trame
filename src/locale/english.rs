@@ -69,6 +69,7 @@ pub const ENGLISH: Strings = Strings {
     smooth_scroll: "Smooth scrolling",
     explorer_menu: "Open in trame in the right-click menu of folders",
     open_in_trame: "Open in trame",
+    suggested_folder: "Current folder, none chosen yet",
     instances_section: "Instances",
     numbered_instances: "Numbers instead of icons",
     renumber_on_close: "Renumber after closing one",
