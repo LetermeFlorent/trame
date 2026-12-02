@@ -1,3 +1,4 @@
+mod focus;
 mod hits;
 mod keys;
 mod mods;
@@ -16,7 +17,7 @@ use gtk::{gdk, gio, glib};
 use trame::input::paste_bytes;
 use trame::term::Modes;
 
-use super::{TermView, hover, live};
+use super::{TermView, live};
 
 const PASTE_SHORTCUT: gdk::ModifierType =
     gdk::ModifierType::CONTROL_MASK.union(gdk::ModifierType::SHIFT_MASK);
@@ -38,7 +39,7 @@ pub fn attach(view: &TermView) {
         }
     });
     view.add_controller(key_controller(view, im));
-    view.add_controller(focus_watch(view, im));
+    view.add_controller(focus::focus_watch(view, im));
     watch_window(view);
     pointer::attach(view);
 }
@@ -133,32 +134,4 @@ fn paste(view: &TermView) {
             let bytes = paste_bytes(&text, modes(&view));
             live::write(&view, bytes);
         });
-}
-
-fn focus_watch(view: &TermView, im: &gtk::IMMulticontext) -> gtk::EventControllerFocus {
-    let focus = gtk::EventControllerFocus::new();
-    let entered_im = im.clone();
-    let entered_view = view.downgrade();
-    focus.connect_enter(move |focus| {
-        entered_im.focus_in();
-        if let Some(view) = entered_view.upgrade() {
-            live::focused(&view);
-        }
-        if let Some(widget) = focus.widget() {
-            widget.queue_draw();
-        }
-    });
-    let left_im = im.clone();
-    let left_view = view.downgrade();
-    focus.connect_leave(move |focus| {
-        left_im.focus_out();
-        if let Some(view) = left_view.upgrade() {
-            mods::clear_mods(&view);
-            hover::clear_hover(&view);
-        }
-        if let Some(widget) = focus.widget() {
-            widget.queue_draw();
-        }
-    });
-    focus
 }
