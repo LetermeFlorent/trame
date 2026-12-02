@@ -6,7 +6,7 @@ use trame::host::persist::free_slot;
 use trame::log_error;
 
 use super::App;
-use super::running::{Lifted, Running};
+use super::running::{Lifted, Running, WindowSetup};
 
 impl App {
     pub(super) fn drop_out(
@@ -51,8 +51,13 @@ impl App {
         let shared = Some(self.windows[source].preferences().clone());
         let slot = free_slot(self.windows.iter().map(Running::slot));
         let slot = self.role.slot(slot);
-        let opened = match Running::open_window(event_loop, self.proxy.clone(), None, slot, shared)
-        {
+        let setup = WindowSetup {
+            proxy: self.proxy.clone(),
+            saved: None,
+            slot,
+            shared,
+        };
+        let opened = match Running::open_window(event_loop, setup) {
             Ok(opened) => opened,
             Err(error) => return log_error!("a torn tab could not open its window: {error}"),
         };

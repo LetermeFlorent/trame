@@ -30,14 +30,24 @@ use first_frame::first_frame;
 pub use opened::Opened;
 use surface::Surface;
 
+pub struct WindowSetup {
+    pub proxy: EventLoopProxy<AppEvent>,
+    pub saved: Option<Snapshot>,
+    pub slot: Slot,
+    pub shared: Option<Preferences>,
+}
+
 impl Running {
     pub fn open_window(
         event_loop: &ActiveEventLoop,
-        proxy: EventLoopProxy<AppEvent>,
-        saved: Option<Snapshot>,
-        slot: Slot,
-        shared: Option<Preferences>,
+        setup: WindowSetup,
     ) -> Result<Opened, Box<dyn Error>> {
+        let WindowSetup {
+            proxy,
+            saved,
+            slot,
+            shared,
+        } = setup;
         let window = saved
             .as_ref()
             .and_then(|snapshot| snapshot.window)

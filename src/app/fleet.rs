@@ -10,7 +10,7 @@ use trame::log_error;
 use trame::workspace::Snapshot;
 
 use super::App;
-use super::running::Running;
+use super::running::{Running, WindowSetup};
 
 impl App {
     pub(super) fn open_saved(&mut self, event_loop: &ActiveEventLoop) {
@@ -93,7 +93,13 @@ impl App {
             .first()
             .map(|running| running.preferences().clone());
         let slot = self.role.slot(slot);
-        let opened = Running::open_window(event_loop, self.proxy.clone(), saved, slot, shared)?;
+        let setup = WindowSetup {
+            proxy: self.proxy.clone(),
+            saved,
+            slot,
+            shared,
+        };
+        let opened = Running::open_window(event_loop, setup)?;
         let mut running = opened.show(&self.update, folder)?;
         self.offer.opened(&mut running);
         self.windows.push(running);
