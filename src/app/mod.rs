@@ -66,7 +66,6 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         windows: Vec::new(),
         process: Process::default(),
         failure: None,
-        wheel: handler::WheelEcho::default(),
     };
     event_loop.run_app(&mut app)?;
     app.failure.map_or(Ok(()), Err)
@@ -82,7 +81,6 @@ struct App {
     windows: Vec<Running>,
     process: Process,
     failure: Option<Box<dyn Error>>,
-    wheel: handler::WheelEcho,
 }
 
 fn launch_folder(arguments: impl Iterator<Item = OsString>) -> Option<PathBuf> {
