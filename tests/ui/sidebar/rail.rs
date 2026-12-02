@@ -2,7 +2,7 @@ use trame::geometry::Point;
 use trame::locale::Language;
 use trame::theme::Swatch;
 use trame::ui::frame::SidebarItem;
-use trame::ui::{Density, Hit, PanelSide, SidebarMode, UiMetrics};
+use trame::ui::{Density, FrameLayout, Hit, PanelSide, SidebarMode, UiMetrics};
 
 use crate::{WIDTH, frame, frame_with_metrics, text_system, workspace};
 
@@ -83,5 +83,21 @@ fn a_hidden_panel_takes_no_room_and_keeps_its_toggle() {
         }
         let toggle = layout.title_bar.toggle.center();
         assert_eq!(layout.hit(toggle, false), Some(Hit::SidebarToggle));
+    }
+}
+
+#[test]
+fn a_window_narrower_than_600_folds_the_open_sidebar_to_the_rail() {
+    let mut text = text_system();
+    let workspace = workspace();
+    for scale in [1.0, 2.0] {
+        let mut input = crate::input(&workspace, UiMetrics::new(scale));
+        input.width = 599.0 * scale;
+        let narrow = FrameLayout::compute(&mut text, &input);
+        assert!(narrow.sidebar.is_none(), "scale {scale}");
+        assert!(narrow.rail.is_some(), "scale {scale}");
+        input.width = 600.0 * scale;
+        let wide = FrameLayout::compute(&mut text, &input);
+        assert!(wide.sidebar.is_some(), "scale {scale}");
     }
 }
