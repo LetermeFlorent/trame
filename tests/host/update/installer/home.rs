@@ -1,6 +1,6 @@
 use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use ed25519_compact::{KeyPair, Seed};
 
@@ -11,30 +11,9 @@ use trame::host::update::replace::swap::{self, OLD_SUFFIX};
 use trame::host::update::route::Route;
 use trame::host::update::version::Version;
 
+use crate::scratch::Scratch;
+
 const WORKFLOW: &str = include_str!("../../../../.github/workflows/release.yml");
-
-struct Scratch(PathBuf);
-
-impl Scratch {
-    fn new(name: &str) -> Self {
-        let folder = std::env::temp_dir().join(format!("trame-home-{}-{name}", std::process::id()));
-        let _ = fs::remove_dir_all(&folder);
-        fs::create_dir_all(&folder).expect("scratch folder");
-        Self(folder)
-    }
-
-    fn file(&self, name: &str, bytes: &[u8]) -> PathBuf {
-        let path = self.0.join(name);
-        fs::write(&path, bytes).expect("scratch file");
-        path
-    }
-}
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
 
 fn program(fill: u8) -> Vec<u8> {
     let mut bytes = b"\x7fELF".to_vec();
@@ -84,7 +63,7 @@ fn a_release_without_the_matching_build_is_not_offered() {
 
 #[test]
 fn a_verified_build_replaces_the_program_and_keeps_its_mode() {
-    let scratch = Scratch::new("place");
+    let scratch = Scratch::new("home-place");
     let exe = scratch.file("trame", &program(1));
     #[cfg(unix)]
     {
@@ -109,7 +88,7 @@ fn a_verified_build_replaces_the_program_and_keeps_its_mode() {
 
 #[test]
 fn a_build_that_fails_its_checksum_leaves_the_program_alone() {
-    let scratch = Scratch::new("refused");
+    let scratch = Scratch::new("home-refused");
     let exe = scratch.file("trame", &program(1));
     let download = scratch.file("download", &program(2));
     let expected = digest(&program(3)[..]).expect("a digest");
@@ -120,7 +99,7 @@ fn a_build_that_fails_its_checksum_leaves_the_program_alone() {
 
 #[test]
 fn a_build_that_cannot_start_leaves_the_program_alone() {
-    let scratch = Scratch::new("dead");
+    let scratch = Scratch::new("home-dead");
     let exe = scratch.file("trame", &program(1));
     let fresh = program(2);
     let download = scratch.file("download", &fresh);
@@ -140,7 +119,7 @@ fn the_start_probe_follows_the_exit_status() {
 }
 
 fn listing(scratch: &Scratch) -> Vec<std::ffi::OsString> {
-    fs::read_dir(&scratch.0)
+    fs::read_dir(scratch.path())
         .expect("listing")
         .flatten()
         .map(|entry| entry.file_name())
