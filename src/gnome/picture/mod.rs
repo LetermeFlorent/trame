@@ -36,6 +36,7 @@ impl PictureOverlay {
                 picture,
                 open_button,
                 provider: style::install_provider(),
+                css: RefCell::new(String::new()),
                 active_job: Cell::new(None),
                 next_job: Cell::new(0),
                 path: RefCell::new(None),
@@ -131,8 +132,10 @@ impl PictureOverlay {
     }
 
     pub fn apply_theme(&self, theme: &Theme) {
-        self.inner
-            .provider
-            .load_from_string(&style::overlay_css(theme));
+        let css = style::overlay_css(theme);
+        if *self.inner.css.borrow() != css {
+            self.inner.provider.load_from_string(&css);
+            self.inner.css.replace(css);
+        }
     }
 }

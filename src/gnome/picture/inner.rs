@@ -12,6 +12,7 @@ pub(super) struct Inner {
     pub picture: gtk::Picture,
     pub open_button: gtk::Button,
     pub provider: gtk::CssProvider,
+    pub css: RefCell<String>,
     pub active_job: Cell<Option<u64>>,
     pub next_job: Cell<u64>,
     pub path: RefCell<Option<PathBuf>>,
