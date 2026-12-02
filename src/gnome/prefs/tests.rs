@@ -39,7 +39,7 @@ fn language_write_relabels_the_desk() {
     let before = state.desk.strings;
     let other = LanguageChoice::ALL
         .iter()
-        .position(|l| *l != state.desk.preferences.language)
+        .position(|l| !ptr::eq(l.resolve().strings(), before))
         .unwrap();
     state.set_preferences(write_language(&state.desk.preferences, other as u32));
     assert!(!ptr::eq(before, state.desk.strings));
