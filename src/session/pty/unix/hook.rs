@@ -50,6 +50,10 @@ else
 fi
 unset __trame_call
 PS0="${PS0-}"'\e]133;C\a'
+if (( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] < 404 )); then
+    PROMPT_COMMAND="$PROMPT_COMMAND;__trame_ready=1"
+    trap 'if [[ $BASH_COMMAND == "__trame_code=\$?" ]]; then __trame_ready=; elif [[ -n $__trame_ready ]]; then __trame_ready=; printf "\e]133;C\a"; fi' DEBUG
+fi
 "#;
 
 const ZSH_HOOK: &str = r#"if [[ -n ${TRAME_ZDOTDIR+x} ]]; then
