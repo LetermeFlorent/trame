@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::{gdk, glib};
+use trame::desk::MovedInstance;
 use trame::workspace::{DropTarget, InstanceId, Workspace};
 
 use crate::gnome::panes::overlay_area;
@@ -9,7 +10,7 @@ use crate::gnome::state::WindowState;
 use crate::gnome::tabs::{fits, land, tab_types};
 use crate::gnome::window::WindowCtx;
 
-pub(super) const MIN_TO_GIVE: usize = 2;
+const MIN_TO_GIVE: usize = 2;
 
 pub fn move_row(ws: &mut Workspace, id: InstanceId, to: usize) -> bool {
     let Some(from) = ws.instance_index(id) else {
@@ -28,17 +29,25 @@ pub fn carry_instance(
     id: InstanceId,
     to: Option<usize>,
 ) -> bool {
-    if source.desk.workspace.instances.len() < MIN_TO_GIVE {
-        return false;
-    }
-    let moved = source.desk.give_instance(id);
-    source.apply(moved.effects);
-    let Some(moved) = moved.value else {
+    let Some(moved) = give_out(source, id) else {
         return false;
     };
     let effects = target.desk.receive_instance(moved, to);
     target.apply(effects);
     true
+}
+
+pub fn can_give(source: &WindowState) -> bool {
+    source.desk.workspace.instances.len() >= MIN_TO_GIVE
+}
+
+pub fn give_out(source: &mut WindowState, id: InstanceId) -> Option<MovedInstance> {
+    if !can_give(source) {
+        return None;
+    }
+    let moved = source.desk.give_instance(id);
+    source.apply(moved.effects);
+    moved.value
 }
 
 pub fn row_target(ws: &Workspace, slot: usize) -> Option<DropTarget> {

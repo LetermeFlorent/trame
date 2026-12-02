@@ -22,8 +22,9 @@ use super::dialogs;
 use super::window::WindowCtx;
 use super::window::timer::{commit, relayout};
 
-pub use carry::{CARRIED, fits, land, tab_types};
-pub use lone::torn_out;
+pub use carry::{CARRIED, carry_from, fits, land, tab_types};
+pub use dnd::live;
+pub use lone::{hand_out, torn_out};
 use pages::{HostBadge, page_session};
 
 const NEW_TAB: &str = "win.pane-new-tab";
@@ -175,7 +176,7 @@ fn wire_close(ctx: &Rc<WindowCtx>, view: &adw::TabView) {
     });
 }
 
-fn close_tab(ctx: &Rc<WindowCtx>, id: SessionId) {
+pub fn close_tab(ctx: &Rc<WindowCtx>, id: SessionId) {
     let exiting = ctx.exiting();
     commit(ctx, |s| {
         let effects = s.desk.close_tab(exiting, id);

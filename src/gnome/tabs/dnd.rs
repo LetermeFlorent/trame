@@ -62,7 +62,7 @@ fn wire_create_window(ctx: &Rc<WindowCtx>, view: &adw::TabView) {
     });
 }
 
-fn live(weak: &Weak<WindowCtx>) -> Option<Rc<WindowCtx>> {
+pub fn live(weak: &Weak<WindowCtx>) -> Option<Rc<WindowCtx>> {
     weak.upgrade().filter(|c| !c.shell.syncing.get())
 }
 

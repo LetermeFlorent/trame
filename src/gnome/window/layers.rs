@@ -2,9 +2,9 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::{gdk, glib};
-use trame::theme::Appearance;
 
 use super::WindowCtx;
+use super::setup::current_appearance;
 use super::timer::{refresh, settle_now};
 
 pub fn wire_picture(ctx: &Rc<WindowCtx>) {
@@ -78,12 +78,7 @@ fn theme_and_maximize_signals(ctx: &Rc<WindowCtx>) {
         if let Some(c) = weak.upgrade()
             && mgr.system_supports_color_schemes()
         {
-            let appearance = if mgr.is_dark() {
-                Appearance::Dark
-            } else {
-                Appearance::Light
-            };
-            c.state.borrow_mut().set_appearance(appearance);
+            c.state.borrow_mut().set_appearance(current_appearance());
             refresh(&c);
         }
     });

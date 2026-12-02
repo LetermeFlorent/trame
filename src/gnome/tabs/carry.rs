@@ -75,12 +75,20 @@ fn dropped(ctx: &Rc<WindowCtx>, (from, id): Carried, to: DropTarget) {
         refresh(ctx);
         return settle_now(ctx);
     }
+    carry_from(ctx, from, |source, target| carry_to(source, target, id, to));
+}
+
+pub fn carry_from(
+    ctx: &Rc<WindowCtx>,
+    from: WindowKey,
+    carry: impl FnOnce(&mut WindowState, &mut WindowState) -> bool,
+) {
     let Some(fleet) = ctx.fleet.upgrade() else {
         return;
     };
     let carried = fleet.borrow().window(from).map(|source| {
         let mut source = source.state.borrow_mut();
-        carry_to(&mut source, &mut ctx.state.borrow_mut(), id, to)
+        carry(&mut source, &mut ctx.state.borrow_mut())
     });
     if carried != Some(true) {
         return;

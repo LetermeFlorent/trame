@@ -8,6 +8,7 @@ use trame::session::SessionId;
 use super::carry::CARRIED;
 use super::pages::page_session;
 use crate::gnome::fleet::OpenSpec;
+use crate::gnome::state::WindowState;
 use crate::gnome::window::WindowCtx;
 use crate::gnome::window::timer::{refresh, settle_now};
 
@@ -78,18 +79,21 @@ fn tab_at(bar: gtk::Widget, x: f64, y: f64) -> Option<gtk::Widget> {
 }
 
 pub fn torn_out(ctx: &Rc<WindowCtx>, id: SessionId) {
-    let torn = {
-        let mut s = ctx.state.borrow_mut();
-        if !s.desk.can_tear(id) {
-            return;
-        }
+    if !ctx.state.borrow().desk.can_tear(id) {
+        return;
+    }
+    hand_out(ctx, |s| {
         let torn = s.desk.tear_tab(id);
         s.apply(torn.effects);
-        torn.value
-    };
+        torn.value.map(OpenSpec::Torn)
+    });
+}
+
+pub fn hand_out(ctx: &Rc<WindowCtx>, take: impl FnOnce(&mut WindowState) -> Option<OpenSpec>) {
+    let spec = take(&mut ctx.state.borrow_mut());
     refresh(ctx);
-    if let (Some(torn), Some(fleet)) = (torn, ctx.fleet.upgrade()) {
-        fleet.borrow_mut().open_carried(OpenSpec::Torn(torn));
+    if let (Some(spec), Some(fleet)) = (spec, ctx.fleet.upgrade()) {
+        fleet.borrow_mut().open_carried(spec);
     }
     settle_now(ctx);
 }

@@ -1,4 +1,4 @@
-use std::rc::{Rc, Weak};
+use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::{gdk, glib};
@@ -6,11 +6,11 @@ use trame::host::key::WindowKey;
 use trame::ui::frame::SidebarItem;
 use trame::workspace::InstanceId;
 
-use super::moves::{MIN_TO_GIVE, carry_instance, move_row, wire_tab_drop};
+use super::moves::{can_give, carry_instance, give_out, move_row, wire_tab_drop};
 use crate::gnome::fleet::OpenSpec;
-use crate::gnome::tabs::{CARRIED, torn_out};
+use crate::gnome::tabs::{CARRIED, carry_from, hand_out, live, torn_out};
 use crate::gnome::window::WindowCtx;
-use crate::gnome::window::timer::{refresh, settle_now};
+use crate::gnome::window::timer::refresh;
 
 type CarriedInstance = (WindowKey, InstanceId);
 
@@ -89,10 +89,6 @@ fn drag_value(c: &WindowCtx, row: &gtk::ListBoxRow) -> Option<glib::Value> {
     Some(row.upcast_ref::<gtk::Widget>().to_value())
 }
 
-fn live(weak: &Weak<WindowCtx>) -> Option<Rc<WindowCtx>> {
-    weak.upgrade().filter(|c| !c.shell.syncing.get())
-}
-
 pub(super) fn pack((key, id): CarriedInstance) -> u64 {
     (u64::from(key.0) << u32::BITS) | u64::from(id.0)
 }
@@ -112,36 +108,13 @@ fn dropped(ctx: &Rc<WindowCtx>, (from, id): CarriedInstance, to: Option<usize>) 
         drop(s);
         return refresh(ctx);
     }
-    let Some(fleet) = ctx.fleet.upgrade() else {
-        return;
-    };
-    let carried = fleet.borrow().window(from).map(|source| {
-        let mut source = source.state.borrow_mut();
-        carry_instance(&mut source, &mut ctx.state.borrow_mut(), id, to)
+    carry_from(ctx, from, |source, target| {
+        carry_instance(source, target, id, to)
     });
-    if carried != Some(true) {
-        return;
-    }
-    refresh(ctx);
-    if let Some(source) = fleet.borrow().window(from) {
-        (source.refresh)();
-    }
-    settle_now(ctx);
 }
 
 fn given_out(ctx: &Rc<WindowCtx>, id: InstanceId) {
-    let moved = {
-        let mut s = ctx.state.borrow_mut();
-        if s.desk.workspace.instances.len() < MIN_TO_GIVE {
-            return;
-        }
-        let moved = s.desk.give_instance(id);
-        s.apply(moved.effects);
-        moved.value
-    };
-    refresh(ctx);
-    if let (Some(moved), Some(fleet)) = (moved, ctx.fleet.upgrade()) {
-        fleet.borrow_mut().open_carried(OpenSpec::Moved(moved));
+    if can_give(&ctx.state.borrow()) {
+        hand_out(ctx, |s| give_out(s, id).map(OpenSpec::Moved));
     }
-    settle_now(ctx);
 }

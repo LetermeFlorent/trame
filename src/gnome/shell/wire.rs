@@ -10,6 +10,7 @@ use trame::ui::frame::{EditTarget, MenuEntry, SidebarItem, dragged_width};
 use crate::gnome::dialogs;
 use crate::gnome::sidebar::{RowAction, wire_drag, wire_menu};
 use crate::gnome::state::WindowState;
+use crate::gnome::tabs::close_tab;
 use crate::gnome::window::WindowCtx;
 use crate::gnome::window::timer::{commit, refresh, relayout};
 
@@ -47,16 +48,12 @@ fn wire_actions(ctx: &Rc<WindowCtx>) {
         let Some(c) = weak.upgrade() else {
             return;
         };
-        let exiting = c.exiting();
         match action {
             RowAction::Fold(id) => commit(&c, |s| s.desk.workspace.toggle_folded(id)),
             RowAction::Close(SidebarItem::Instance(id)) => {
                 commit(&c, |s| s.ask_close(Closing::Instance(id)));
             }
-            RowAction::Close(SidebarItem::Tab(id)) => commit(&c, |s| {
-                let effects = s.desk.close_tab(exiting, id);
-                s.apply(effects);
-            }),
+            RowAction::Close(SidebarItem::Tab(id)) => close_tab(&c, id),
             RowAction::Rename(item) => {
                 let target = match item {
                     SidebarItem::Instance(id) => EditTarget::Instance(id),
