@@ -125,7 +125,7 @@ fn keep_views(views: &mut HashMap<SessionId, TermView>, desk: &Desk, configure: 
         return;
     };
     for id in inst.tabs() {
-        let view = views.entry(id).or_insert_with(TermView::new);
+        let view = views.entry(id).or_default();
         if view.session().is_none() {
             configure(id, view);
             if view.session().is_some() {
