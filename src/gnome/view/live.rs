@@ -1,3 +1,6 @@
+#[cfg(test)]
+mod tests;
+
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -43,6 +46,13 @@ pub fn with_terminal<R>(
     let session = guard.as_ref()?;
     let mut terminal = session.terminal();
     Some(f(session.id(), &mut terminal, cwd.as_deref()))
+}
+
+pub fn changed(view: &TermView) -> bool {
+    let generation = with_terminal(view, |_, terminal, _| terminal.generation());
+    let imp = view.imp();
+    let shown = generation.map(|g| (g, imp.scroll.get().to_bits()));
+    imp.shown.replace(shown) != shown
 }
 
 pub fn fit(view: &TermView, width: i32, height: i32) {
