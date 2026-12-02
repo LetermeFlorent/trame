@@ -2,6 +2,7 @@ mod drop;
 mod flexes;
 mod handle;
 mod mark;
+mod spots;
 #[cfg(test)]
 mod tests;
 mod tree;
@@ -10,7 +11,6 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use gtk::graphene;
 use trame::desk::Desk;
 use trame::session::SessionId;
 use trame::workspace::{InstanceId, Node, PaneId};
@@ -23,6 +23,7 @@ use super::window::WindowCtx;
 
 pub use drop::{attach_drop, wire_bar_drop, wire_body_drop};
 pub use mark::overlay_area;
+pub use spots::session_at;
 pub use tree::detach;
 
 pub type ConfigureViewFn<'a> = &'a mut dyn FnMut(SessionId, &TermView);
@@ -139,13 +140,4 @@ impl Default for PaneViews {
     fn default() -> Self {
         Self::new()
     }
-}
-
-pub fn session_at(area: &gtk::Widget, x: f64, y: f64) -> Option<(SessionId, f64, f64)> {
-    let picked = area.pick(x, y, gtk::PickFlags::DEFAULT)?;
-    let view = picked.ancestor(TermView::static_type())?;
-    let at = graphene::Point::new(x as f32, y as f32);
-    let local = area.compute_point(&view, &at)?;
-    let id = view.downcast::<TermView>().ok()?.session()?;
-    Some((id, f64::from(local.x()), f64::from(local.y())))
 }

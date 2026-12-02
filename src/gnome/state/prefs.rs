@@ -1,10 +1,26 @@
 use trame::desk::{Closing, HostForm, written_by_hand};
 use trame::preferences::{Preferences, SshHost};
+use trame::theme::{Appearance, Theme};
 use trame::ui::frame::SettingControl;
 
 use crate::gnome::state::WindowState;
+use crate::gnome::view::dressed_colors;
 
 impl WindowState {
+    pub fn set_preferences(&mut self, preferences: Preferences) {
+        let effects = self.desk.store_preferences(preferences);
+        self.apply(effects);
+    }
+
+    pub fn set_appearance(&mut self, appearance: Appearance) {
+        if appearance != self.desk.theme.appearance {
+            self.desk.theme = Theme::new(appearance);
+            self.desk
+                .sessions
+                .set_colors(dressed_colors(&self.desk.theme));
+        }
+    }
+
     pub fn store_host(&mut self, entry: &mut HostForm) -> Option<SshHost> {
         let out = self.desk.store_host(entry);
         self.apply(out.effects);

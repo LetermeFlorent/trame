@@ -3,17 +3,15 @@ use std::time::Instant;
 
 use trame::desk::{Effect, Effects};
 use trame::host::power::Shown;
-use trame::preferences::Preferences;
 use trame::session::SessionId;
 use trame::text::DEFAULT_LINE_HEIGHT;
-use trame::theme::{Appearance, Emblem, Theme};
+use trame::theme::Emblem;
 use trame::ui::metrics::UiMetrics;
 use trame::ui::{FrameInput, FrameLayout, SidebarMode};
 use trame::workspace::Instance;
 
 use super::WindowState;
 use super::queries::title_of;
-use crate::gnome::view::dressed_colors;
 
 impl WindowState {
     pub fn relayout(&mut self) {
@@ -128,19 +126,5 @@ impl WindowState {
         let font = self.desk.preferences.font_pixels(self.window_scale);
         self.text.set_terminal_font(font, DEFAULT_LINE_HEIGHT);
         self.relayout();
-    }
-
-    pub fn set_preferences(&mut self, preferences: Preferences) {
-        let effects = self.desk.store_preferences(preferences);
-        self.apply(effects);
-    }
-
-    pub fn set_appearance(&mut self, appearance: Appearance) {
-        if appearance != self.desk.theme.appearance {
-            self.desk.theme = Theme::new(appearance);
-            self.desk
-                .sessions
-                .set_colors(dressed_colors(&self.desk.theme));
-        }
     }
 }

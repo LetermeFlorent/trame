@@ -4,7 +4,7 @@ use trame::ui::drop::DropMark;
 use trame::workspace::{Axis, DropTarget, Edge, Node, PaneId, Workspace};
 
 use super::flexes::{set_share, structure};
-use super::mark::{bar_target, body_target};
+use super::spots::{bar_target, body_target};
 
 #[test]
 fn share_moves_first_flex_and_scales_the_rest() {

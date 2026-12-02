@@ -7,11 +7,10 @@ use trame::geometry::{Point, Rect};
 use trame::ui::drop::DropMark;
 use trame::workspace::{DropTarget, InstanceId, PaneId};
 
-use super::mark::{Spot, bar_target, body_target, tab_rects};
+use super::spots::{Spot, bar_target, body_target, session_at, tab_rects};
 
 type FindSpot =
     dyn Fn(&WindowCtx, &gtk::DropTarget, f64, f64) -> Option<(DropTarget, Option<DropMark>)>;
-use super::session_at;
 use crate::gnome::input::file_drop::apply_file_drop;
 use crate::gnome::tabs::{fits, land, tab_types};
 use crate::gnome::window::WindowCtx;
