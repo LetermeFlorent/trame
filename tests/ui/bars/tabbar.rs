@@ -1,10 +1,10 @@
 use trame::geometry::Rect;
-use trame::render::Scene;
+use trame::render::{Quad, Scene};
 use trame::session::SessionId;
 use trame::text::TextSystem;
 use trame::theme::{Appearance, Rgba, Swatch, Theme};
 use trame::ui::chrome::draw_chrome;
-use trame::ui::frame::SidebarItem;
+use trame::ui::frame::{SidebarItem, SidebarRow};
 use trame::ui::{Density, FrameInput, FrameLayout, Motion, PanelSide, UiMetrics};
 use trame::workspace::Workspace;
 
@@ -25,12 +25,27 @@ fn paint(text: &mut TextSystem, frame: &FrameLayout, theme: &Theme) -> Scene {
     paint_with(text, frame, theme, None, draw_chrome)
 }
 
+fn rect_of(quad: &Quad) -> Rect {
+    let [x, y, width, height] = quad.rect;
+    Rect::new(x, y, width, height)
+}
+
+fn instance_row<'a>(frame: &'a FrameLayout, workspace: &Workspace) -> &'a SidebarRow {
+    let sidebar = frame.sidebar.as_ref().expect("a sidebar");
+    let instance = SidebarItem::Instance(workspace.instances[0].id);
+    sidebar
+        .rows
+        .iter()
+        .find(|row| row.item == instance)
+        .expect("the instance row")
+}
+
 fn line_over(scene: &Scene, tab: Rect, color: Rgba) -> Option<Rect> {
     scene
         .quads()
         .iter()
         .filter(|quad| quad.color == color.to_array())
-        .map(|quad| Rect::new(quad.rect[0], quad.rect[1], quad.rect[2], quad.rect[3]))
+        .map(rect_of)
         .find(|line| {
             (tab.y..=tab.y + 1.0 + EPSILON).contains(&line.y)
                 && line.x >= tab.x
@@ -143,10 +158,7 @@ fn a_working_tab_marks_its_own_tab_and_its_instance() {
     frame.mark_working(&workspace, |id| id == SessionId(1));
     let tabs = &frame.panes[0].strip.tabs;
     assert!(tabs[0].working && !tabs[1].working);
-    let sidebar = frame.sidebar.as_ref().expect("a sidebar");
-    let instance = SidebarItem::Instance(workspace.instances[0].id);
-    let row = sidebar.rows.iter().find(|row| row.item == instance);
-    assert!(row.expect("the instance row").working);
+    assert!(instance_row(&frame, &workspace).working);
     assert!(frame.shows_work());
 }
 
@@ -159,7 +171,7 @@ fn a_tab_waiting_for_its_shell_is_underlined_in_the_accent() {
     let waiting = frame.panes[0].strip.tabs[1].clone();
     let underlined = |scene: &Scene| {
         scene.quads().iter().any(|quad| {
-            let rect = Rect::new(quad.rect[0], quad.rect[1], quad.rect[2], quad.rect[3]);
+            let rect = rect_of(quad);
             quad.color == theme.accent.to_array()
                 && rect.y >= waiting.rect.center().y
                 && rect.x >= waiting.label_x
@@ -170,10 +182,7 @@ fn a_tab_waiting_for_its_shell_is_underlined_in_the_accent() {
     frame.mark_waiting(&workspace, |id| id == waiting.id);
     let tabs = &frame.panes[0].strip.tabs;
     assert!(!tabs[0].waiting && tabs[1].waiting);
-    let sidebar = frame.sidebar.as_ref().expect("a sidebar");
-    let instance = SidebarItem::Instance(workspace.instances[0].id);
-    let row = sidebar.rows.iter().find(|row| row.item == instance);
-    assert!(row.expect("the instance row").waiting);
+    assert!(instance_row(&frame, &workspace).waiting);
     assert!(underlined(&paint(&mut text, &frame, &theme)));
 }
 
@@ -186,7 +195,7 @@ fn a_working_tab_weaves_the_logo_in_place_of_its_close_button() {
     let close = frame.panes[0].strip.tabs[0].close;
     let woven = |scene: &Scene| {
         scene.quads().iter().any(|quad| {
-            let rect = Rect::new(quad.rect[0], quad.rect[1], quad.rect[2], quad.rect[3]);
+            let rect = rect_of(quad);
             quad.color[..3] == Rgba::WHITE.to_array()[..3] && !rect.intersect(close).is_empty()
         })
     };
