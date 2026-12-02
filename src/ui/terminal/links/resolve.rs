@@ -43,7 +43,8 @@ pub(super) fn is_unc(path: &Path) -> bool {
             return matches!(prefix.kind(), Prefix::UNC(..) | Prefix::VerbatimUNC(..));
         }
     }
-    path.to_string_lossy().starts_with(r"\\")
+    let text = path.to_string_lossy();
+    text.starts_with(r"\\") || text.starts_with("//")
 }
 
 pub(super) fn check_image_file(path: &Path, is_file: impl FnOnce(&Path) -> bool) -> bool {
