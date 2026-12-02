@@ -116,18 +116,16 @@ fn draw_row(painter: &mut Painter, row: &SidebarRow) {
         .filter(|_| row.fill)
         .map(|swatch| theme.swatch(swatch));
     let ink = solid.map(Rgba::ink);
+    let tint = match row.item {
+        SidebarItem::Instance(_) => row.color.map(|swatch| theme.swatch_tint(swatch)),
+        SidebarItem::Tab(_) => None,
+    };
     match solid {
         Some(fill) => {
             let radius = painter.metrics.px(UiMetrics::RADIUS);
             painter.shaded_fill(row.rect, hit, fill, radius);
         }
-        None => {
-            let tint = match row.item {
-                SidebarItem::Instance(_) => row.color.map(|swatch| theme.swatch_tint(swatch)),
-                SidebarItem::Tab(_) => None,
-            };
-            draw_backdrop(painter, row.rect, hit, selected, tint);
-        }
+        None => draw_backdrop(painter, row.rect, hit, selected, tint),
     }
     if row.working {
         painter.weaving(row.icon, ink);
