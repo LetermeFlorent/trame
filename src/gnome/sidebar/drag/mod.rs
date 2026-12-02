@@ -1,3 +1,5 @@
+pub(super) mod moves;
+
 use std::rc::Rc;
 
 use adw::prelude::*;
@@ -6,11 +8,12 @@ use trame::host::key::WindowKey;
 use trame::ui::frame::SidebarItem;
 use trame::workspace::InstanceId;
 
-use super::moves::{can_give, carry_instance, give_out, move_row, wire_tab_drop};
+use super::drop::wire_tab_drop;
 use crate::gnome::fleet::OpenSpec;
 use crate::gnome::tabs::{CARRIED, carry_from, hand_out, live, torn_out};
 use crate::gnome::window::WindowCtx;
 use crate::gnome::window::timer::refresh;
+use moves::{can_give, carry_instance, give_out, move_row};
 
 type CarriedInstance = (WindowKey, InstanceId);
 

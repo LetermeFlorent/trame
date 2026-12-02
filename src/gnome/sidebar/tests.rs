@@ -6,9 +6,11 @@ use trame::theme::{Appearance, Emblem, Letters, Swatch, Theme};
 use trame::ui::frame::SidebarItem;
 use trame::workspace::{DropTarget, InstanceId};
 
+use super::drag::moves::{carry_instance, move_row};
 use super::drag::{pack, unpack};
-use super::emblem::{Paint, icon_name, swatch_rule};
-use super::moves::{carry_instance, move_row, row_target};
+use super::drop::row_target;
+use super::emblem::swatch::swatch_rule;
+use super::emblem::{Paint, icon_name};
 use super::sync::items;
 use crate::gnome::actions::tests::test_state;
 

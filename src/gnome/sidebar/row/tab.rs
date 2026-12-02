@@ -6,9 +6,9 @@ use trame::session::SessionId;
 use trame::theme::{Appearance, Emblem, Swatch};
 use trame::ui::frame::SidebarItem;
 
-use super::emblem::{icon_name, restyle};
-use super::row::{Handler, ROW_SPACING, RowAction, close_button, emit, name_label, wire_row};
-use super::weave::Slot;
+use super::{Handler, ROW_SPACING, RowAction, close_button, emit, name_label, wire_row};
+use crate::gnome::sidebar::emblem::{icon_name, restyle};
+use crate::gnome::sidebar::weave::Slot;
 
 const INDENT: i32 = 18;
 const WEAVE_SIZE: i32 = 14;

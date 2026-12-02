@@ -1,11 +1,10 @@
 mod drag;
+mod drop;
 mod emblem;
 mod menu;
-mod moves;
 mod rail;
 mod row;
 mod sync;
-mod tab_row;
 #[cfg(test)]
 mod tests;
 pub mod weave;
