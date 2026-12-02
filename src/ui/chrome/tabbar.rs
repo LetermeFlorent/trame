@@ -49,12 +49,8 @@ fn draw_tab(painter: &mut Painter, pane: &PaneFrame, tab: &TabFrame, before_acti
     let theme = painter.theme;
     let rect = tab.rect;
     let glow = painter.glow(Hit::Tab(pane.id, tab.id));
-    let solid = tab
-        .color
-        .filter(|_| tab.fill)
-        .map(|swatch| theme.terminal_under(Some(swatch)));
     painter.scene.push_clip(rect);
-    draw_tab_fill(painter, pane, tab, glow, solid);
+    draw_tab_fill(painter, pane, tab, glow);
     if !tab.active && !before_active {
         draw_separator(painter, rect);
     }
@@ -81,14 +77,12 @@ fn draw_tab(painter: &mut Painter, pane: &PaneFrame, tab: &TabFrame, before_acti
     painter.scene.pop_clip();
 }
 
-fn draw_tab_fill(
-    painter: &mut Painter,
-    pane: &PaneFrame,
-    tab: &TabFrame,
-    glow: f32,
-    solid: Option<Rgba>,
-) {
+fn draw_tab_fill(painter: &mut Painter, pane: &PaneFrame, tab: &TabFrame, glow: f32) {
     let theme = painter.theme;
+    let solid = tab
+        .color
+        .filter(|_| tab.fill)
+        .map(|swatch| theme.terminal_under(Some(swatch)));
     let radius = painter.metrics.px(TAB_RADIUS).max(pane.radius);
     let rect = tab.rect;
     let line = painter.metrics.line();
@@ -98,32 +92,40 @@ fn draw_tab_fill(
         false => (above_rule, theme.hover.faded(glow)),
     };
     painter.scene.fill_top(shape, solid.unwrap_or(base), radius);
+    draw_tab_accent(painter, pane, tab, solid.is_some());
+}
+
+fn draw_tab_accent(painter: &mut Painter, pane: &PaneFrame, tab: &TabFrame, solid: bool) {
+    let theme = painter.theme;
+    let radius = painter.metrics.px(TAB_RADIUS).max(pane.radius);
+    let rect = tab.rect;
     let current = tab.active && pane.focused;
     let height = painter.metrics.px(ACCENT_HEIGHT);
-    let inset = if pane.radius > 0.0 { line } else { 0.0 };
-    let top = rect.y + inset;
-    let left = rect.x.max(pane.strip.tabs_area.x + inset);
-    if current && tab.color.is_none() {
-        let reach = Rect::from_edges(left, top, rect.right(), top + rect.height + radius + height);
-        painter.scene.push_clip(rect);
-        painter.scene.border(reach, theme.accent, radius, height);
-        painter.scene.pop_clip();
-        return;
-    }
-    let accent = match tab.color {
-        Some(swatch) if current && solid.is_none() => {
-            painter
-                .scene
-                .fill_top(rect, theme.swatch_tint(swatch), radius);
-            Some(theme.swatch(swatch))
-        }
-        Some(swatch) => Some(theme.swatch(swatch)),
-        None => None,
+    let inset = if pane.radius > 0.0 {
+        painter.metrics.line()
+    } else {
+        0.0
     };
-    if let Some(color) = accent {
-        let width = (rect.width - radius * 2.0).max(0.0);
-        painter.rule(Rect::new(rect.x + radius, top, width, height), color);
+    let top = rect.y + inset;
+    let Some(swatch) = tab.color else {
+        if current {
+            let left = rect.x.max(pane.strip.tabs_area.x + inset);
+            let reach =
+                Rect::from_edges(left, top, rect.right(), top + rect.height + radius + height);
+            painter.scene.push_clip(rect);
+            painter.scene.border(reach, theme.accent, radius, height);
+            painter.scene.pop_clip();
+        }
+        return;
+    };
+    if current && !solid {
+        painter
+            .scene
+            .fill_top(rect, theme.swatch_tint(swatch), radius);
     }
+    let width = (rect.width - radius * 2.0).max(0.0);
+    let accent = Rect::new(rect.x + radius, top, width, height);
+    painter.rule(accent, theme.swatch(swatch));
 }
 
 pub(super) fn underline(
