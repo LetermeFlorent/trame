@@ -1,16 +1,18 @@
+mod marks;
+mod widths;
+
 use trame::geometry::Rect;
 use trame::render::{Quad, Scene};
 use trame::session::SessionId;
 use trame::text::TextSystem;
 use trame::theme::{Appearance, Rgba, Swatch, Theme};
 use trame::ui::chrome::draw_chrome;
-use trame::ui::frame::{SidebarItem, SidebarRow};
-use trame::ui::{Density, FrameInput, FrameLayout, Motion, PanelSide, UiMetrics};
+use trame::ui::{Density, FrameLayout, PanelSide, UiMetrics};
 use trame::workspace::Workspace;
 
 use super::painted_at;
 use crate::paint::{Look, paint_with};
-use crate::{frame, frame_with_metrics, input, text_system, workspace};
+use crate::{frame, frame_with_metrics, text_system, workspace};
 
 const EPSILON: f32 = 0.01;
 
@@ -28,16 +30,6 @@ fn paint(text: &mut TextSystem, frame: &FrameLayout, theme: &Theme) -> Scene {
 fn rect_of(quad: &Quad) -> Rect {
     let [x, y, width, height] = quad.rect;
     Rect::new(x, y, width, height)
-}
-
-fn instance_row<'a>(frame: &'a FrameLayout, workspace: &Workspace) -> &'a SidebarRow {
-    let sidebar = frame.sidebar.as_ref().expect("a sidebar");
-    let instance = SidebarItem::Instance(workspace.instances[0].id);
-    sidebar
-        .rows
-        .iter()
-        .find(|row| row.item == instance)
-        .expect("the instance row")
 }
 
 fn line_over(scene: &Scene, tab: Rect, color: Rgba) -> Option<Rect> {
@@ -131,100 +123,4 @@ fn a_rounded_tab_keeps_its_colour_line_off_the_corners() {
         assert!(line.x >= tab.rect.x + pane.radius);
         assert!(line.right() <= tab.rect.right() - pane.radius + EPSILON);
     }
-}
-
-#[test]
-fn the_bar_buttons_keep_room_above_and_below() {
-    let mut text = text_system();
-    let workspace = workspace();
-    for scale in [1.0, 1.25, 1.5, 2.0] {
-        let frame = frame_with_metrics(&mut text, &workspace, UiMetrics::new(scale));
-        let strip = &frame.panes[0].strip;
-        for button in [strip.new_tab, strip.split] {
-            let above = button.y - strip.rect.y;
-            let below = strip.rect.bottom() - button.bottom();
-            assert!(above >= 1.0 && below >= 1.0, "{scale}: {above} {below}");
-            assert!((above - below).abs() <= 1.0, "{scale}: {above} {below}");
-        }
-    }
-}
-
-#[test]
-fn a_working_tab_marks_its_own_tab_and_its_instance() {
-    let mut text = text_system();
-    let workspace = workspace();
-    let mut frame = frame(&mut text, &workspace);
-    assert!(!frame.shows_work());
-    frame.mark_working(&workspace, |id| id == SessionId(1));
-    let tabs = &frame.panes[0].strip.tabs;
-    assert!(tabs[0].working && !tabs[1].working);
-    assert!(instance_row(&frame, &workspace).working);
-    assert!(frame.shows_work());
-}
-
-#[test]
-fn a_tab_waiting_for_its_shell_is_underlined_in_the_accent() {
-    let mut text = text_system();
-    let theme = Theme::new(Appearance::Dark);
-    let workspace = workspace();
-    let mut frame = frame(&mut text, &workspace);
-    let waiting = frame.panes[0].strip.tabs[1].clone();
-    let underlined = |scene: &Scene| {
-        scene.quads().iter().any(|quad| {
-            let rect = rect_of(quad);
-            quad.color == theme.accent.to_array()
-                && rect.y >= waiting.rect.center().y
-                && rect.x >= waiting.label_x
-                && rect.right() <= waiting.close.x
-        })
-    };
-    assert!(!underlined(&paint(&mut text, &frame, &theme)));
-    frame.mark_waiting(&workspace, |id| id == waiting.id);
-    let tabs = &frame.panes[0].strip.tabs;
-    assert!(!tabs[0].waiting && tabs[1].waiting);
-    assert!(instance_row(&frame, &workspace).waiting);
-    assert!(underlined(&paint(&mut text, &frame, &theme)));
-}
-
-#[test]
-fn a_working_tab_weaves_the_logo_in_place_of_its_close_button() {
-    let mut text = text_system();
-    let theme = Theme::new(Appearance::Dark);
-    let workspace = workspace();
-    let mut frame = frame(&mut text, &workspace);
-    let close = frame.panes[0].strip.tabs[0].close;
-    let woven = |scene: &Scene| {
-        scene.quads().iter().any(|quad| {
-            let rect = rect_of(quad);
-            quad.color[..3] == Rgba::WHITE.to_array()[..3] && !rect.intersect(close).is_empty()
-        })
-    };
-    assert!(!woven(&paint(&mut text, &frame, &theme)));
-    frame.mark_working(&workspace, |id| id == SessionId(1));
-    assert!(woven(&paint(&mut text, &frame, &theme)));
-}
-
-#[test]
-fn even_tabs_take_the_width_of_the_longest_name_until_toggled_back() {
-    let mut text = text_system();
-    let mut workspace = workspace();
-    let title = |id: SessionId| match id.0 {
-        2 => "a much longer tab name".to_owned(),
-        _ => "pwsh".to_owned(),
-    };
-    let widths = |workspace: &Workspace, text: &mut TextSystem| {
-        let input = FrameInput {
-            title: &title,
-            ..input(workspace, UiMetrics::new(1.0))
-        };
-        let frame = FrameLayout::compute_with(text, &input, &mut Motion::default());
-        let tabs = &frame.panes[0].strip.tabs;
-        (tabs[0].rect.width, tabs[1].rect.width)
-    };
-    let (short, long) = widths(&workspace, &mut text);
-    assert!(short < long);
-    workspace.toggle_even_tabs(SessionId(1));
-    assert_eq!(widths(&workspace, &mut text), (long, long));
-    workspace.toggle_even_tabs(SessionId(2));
-    assert_eq!(widths(&workspace, &mut text), (short, long));
 }
