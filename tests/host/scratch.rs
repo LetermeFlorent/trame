@@ -14,6 +14,12 @@ impl Scratch {
     pub fn path(&self) -> &Path {
         &self.0
     }
+
+    pub fn file(&self, name: &str, bytes: &[u8]) -> PathBuf {
+        let path = self.0.join(name);
+        fs::write(&path, bytes).expect("scratch file");
+        path
+    }
 }
 
 impl Drop for Scratch {
