@@ -100,10 +100,10 @@ fn the_preedit_is_drawn_underlined_at_the_cursor() {
 #[test]
 fn the_preedit_caret_is_drawn_when_the_ime_gives_one() {
     let mut text = system();
-    let plain = painted(&mut text, "", Some(&preedit(None)));
+    let without_caret = painted(&mut text, "", Some(&preedit(None)));
     assert_eq!(
         painted(&mut text, "", Some(&preedit(Some((1, 1))))),
-        plain + 1
+        without_caret + 1
     );
 }
 
