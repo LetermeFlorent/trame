@@ -39,15 +39,15 @@ impl Screen {
             }
             private::MOUSE_CLICK | private::MOUSE_DRAG | private::MOUSE_MOTION => {
                 self.modes.set(Modes::MOUSE_ANY, false);
-                if let Some(flag) = simple_private_mode(mode) {
-                    self.modes.set(flag, enabled);
-                }
+                self.set_simple_private_mode(mode, enabled);
             }
-            _ => {
-                if let Some(flag) = simple_private_mode(mode) {
-                    self.modes.set(flag, enabled);
-                }
-            }
+            _ => self.set_simple_private_mode(mode, enabled),
+        }
+    }
+
+    fn set_simple_private_mode(&mut self, mode: u16, enabled: bool) {
+        if let Some(flag) = simple_private_mode(mode) {
+            self.modes.set(flag, enabled);
         }
     }
 
