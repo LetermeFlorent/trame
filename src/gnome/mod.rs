@@ -23,7 +23,7 @@ use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 
 use adw::prelude::*;
-use gtk::{gio, glib};
+use gtk::{gdk, gio, glib};
 use trame::host::door;
 use trame::host::persist;
 use trame::host::update::{self, UpdateStatus};
@@ -49,6 +49,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         return Ok(());
     }
     let saved = persist::load(&mut role);
+    gdk::set_allowed_backends("wayland");
     let app = adw::Application::builder()
         .application_id(APP_ID)
         .flags(gio::ApplicationFlags::NON_UNIQUE)
