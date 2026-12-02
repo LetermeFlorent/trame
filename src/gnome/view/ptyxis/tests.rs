@@ -1,6 +1,7 @@
 use trame::theme::{Appearance, Rgba, Swatch, Theme};
 
-use super::palette::{elf_section, gnome, lookup, parse, read_capped};
+use super::elf::elf_section;
+use super::palette::{gnome, lookup, parse, read_capped};
 use super::settings::style;
 use super::{Look, profile_path};
 

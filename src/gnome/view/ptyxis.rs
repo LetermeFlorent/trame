@@ -1,3 +1,4 @@
+mod elf;
 mod palette;
 mod settings;
 #[cfg(test)]

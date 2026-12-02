@@ -5,6 +5,8 @@ use std::path::PathBuf;
 use gtk::{gdk, gio, glib};
 use trame::theme::Rgba;
 
+use super::elf::elf_section;
+
 const GNOME: &str = include_str!("gnome.palette");
 const DEFAULT_ID: &str = "gnome";
 const SUFFIX: &str = ".palette";
@@ -84,29 +86,6 @@ fn program_resource() -> Option<gio::Resource> {
     let binary = std::fs::read(glib::find_program_in_path(PROGRAM)?).ok()?;
     let range = elf_section(&binary, SECTION)?;
     gio::Resource::from_data(&glib::Bytes::from(&binary[range])).ok()
-}
-
-pub fn elf_section(elf: &[u8], prefix: &[u8]) -> Option<std::ops::Range<usize>> {
-    let bytes = |at: usize, len: usize| elf.get(at..at.checked_add(len)?);
-    let word = |at: usize, len: usize| {
-        let mut value = 0u64;
-        for (shift, byte) in bytes(at, len)?.iter().enumerate() {
-            value |= u64::from(*byte) << (8 * shift);
-        }
-        usize::try_from(value).ok()
-    };
-    (bytes(0, 6)? == b"\x7fELF\x02\x01").then_some(())?;
-    let (table, size, count) = (word(0x28, 8)?, word(0x3a, 2)?, word(0x3c, 2)?);
-    let header = |index: usize| table.checked_add(index.checked_mul(size)?);
-    let names = word(header(word(0x3e, 2)?)? + 0x18, 8)?;
-    (0..count).find_map(|index| {
-        let at = header(index)?;
-        let name = names.checked_add(word(at, 4)?)?;
-        let start = word(at + 0x18, 8)?;
-        let range = start..start.checked_add(word(at + 0x20, 8)?)?;
-        let named = bytes(name, prefix.len())? == prefix;
-        (named && elf.get(range.clone()).is_some()).then_some(range)
-    })
 }
 
 pub fn parse(text: &str) -> Option<Faces> {
