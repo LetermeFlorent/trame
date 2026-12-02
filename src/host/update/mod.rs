@@ -57,10 +57,9 @@ pub fn start(notify: impl Fn(UpdateStatus) + Send + 'static) -> UpdateStatus {
         return UpdateStatus::Done;
     };
     let installs = installs(env::args_os());
-    let plain = plain(env::args_os());
     let spawned = thread::Builder::new()
         .name("trame-update".into())
-        .spawn(move || follow(route, installs, plain, exe, &notify));
+        .spawn(move || follow(route, installs, exe, &notify));
     match spawned {
         Ok(_) if installs => UpdateStatus::Checking,
         Ok(_) => UpdateStatus::Done,
@@ -87,7 +86,7 @@ pub fn plain(mut arguments: impl Iterator<Item = OsString>) -> bool {
     !arguments.any(|arg| arg == INSTALL_FLAG || arg == UPDATED_FLAG)
 }
 
-fn follow(route: Route, installs: bool, plain: bool, exe: PathBuf, notify: &dyn Fn(UpdateStatus)) {
+fn follow(route: Route, installs: bool, exe: PathBuf, notify: &dyn Fn(UpdateStatus)) {
     staged::tidy(&route.target(&exe));
     installer::clear(route);
     if installs {
@@ -98,7 +97,7 @@ fn follow(route: Route, installs: bool, plain: bool, exe: PathBuf, notify: &dyn 
             if !installer::offered(route, number) => {}
         _ => notify(status),
     };
-    watch::watch(plain, &offer);
+    watch::watch(plain(env::args_os()), &offer);
 }
 
 fn check(route: Route, exe: &Path, notify: &dyn Fn(UpdateStatus)) -> UpdateStatus {
