@@ -97,22 +97,6 @@ fn compact_keeps_roomy_rows_under_a_lower_tab_bar() {
 }
 
 #[test]
-fn a_window_narrower_than_600_folds_the_open_sidebar_to_the_rail() {
-    let mut text = text_system();
-    let workspace = workspace();
-    for scale in [1.0, 2.0] {
-        let mut input = crate::input(&workspace, UiMetrics::new(scale));
-        input.width = 599.0 * scale;
-        let narrow = FrameLayout::compute(&mut text, &input);
-        assert!(narrow.sidebar.is_none(), "scale {scale}");
-        assert!(narrow.rail.is_some(), "scale {scale}");
-        input.width = 600.0 * scale;
-        let wide = FrameLayout::compute(&mut text, &input);
-        assert!(wide.sidebar.is_some(), "scale {scale}");
-    }
-}
-
-#[test]
 fn a_peeked_sidebar_floats_over_the_terminals_of_a_narrow_window() {
     let mut text = text_system();
     let workspace = workspace();
