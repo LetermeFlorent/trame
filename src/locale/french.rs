@@ -104,5 +104,6 @@ pub const FRENCH: Strings = Strings {
     shell_exited_at_once: "Le shell s'est arrêté au lancement. Fermer l'onglet pour réessayer.",
     new_window: "Nouvelle fenêtre",
     about: "À propos de trame",
+    could_not_start: "trame n'a pas pu démarrer",
     keys: &FRENCH_KEYS,
 };

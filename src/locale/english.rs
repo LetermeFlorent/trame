@@ -104,5 +104,6 @@ pub const ENGLISH: Strings = Strings {
     shell_exited_at_once: "The shell stopped as soon as it started. Close the tab to try again.",
     new_window: "New window",
     about: "About trame",
+    could_not_start: "trame could not start",
     keys: &ENGLISH_KEYS,
 };
