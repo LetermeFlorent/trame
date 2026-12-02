@@ -19,44 +19,29 @@ pub(in crate::ui::chrome) fn draw_footer(
         Rect::new(rect.x, rect.y, rect.width - line, line),
         theme.border,
     );
-    for (hit, button) in footer.buttons() {
-        if let Some(icon) = plain_icon(hit) {
-            draw_plain(painter, button, hit, icon, reveal);
-        }
-    }
-    let settings = &footer.settings;
-    draw_backdrop(painter, settings.rect, Hit::Settings, open, None);
-    let color = match open {
-        true => theme.text,
-        false => theme.muted_text(painter.glow(Hit::Settings)),
-    };
-    draw_content(painter, settings, Icon::Gear, color, reveal);
-}
-
-fn plain_icon(hit: Hit) -> Option<Icon> {
-    match hit {
-        Hit::Update => Some(Icon::Update),
-        Hit::NewWindow => Some(Icon::Window),
-        Hit::About => Some(Icon::Info),
-        _ => None,
-    }
-}
-
-fn draw_plain(painter: &mut Painter, button: &FooterButton, hit: Hit, icon: Icon, reveal: f32) {
-    draw_backdrop(painter, button.rect, hit, false, None);
-    let color = painter.theme.muted_text(painter.glow(hit));
-    draw_content(painter, button, icon, color, reveal);
-}
-
-fn draw_content(
-    painter: &mut Painter,
-    button: &FooterButton,
-    icon: Icon,
-    color: Rgba,
-    reveal: f32,
-) {
     let size = painter.metrics.px(UiMetrics::ICON);
-    painter.icon(icon, centered(button.icon, size), color);
+    for (hit, button) in footer.buttons() {
+        let selected = open && hit == Hit::Settings;
+        draw_backdrop(painter, button.rect, hit, selected, None);
+        let color = match selected {
+            true => theme.text,
+            false => theme.muted_text(painter.glow(hit)),
+        };
+        painter.icon(footer_icon(hit), centered(button.icon, size), color);
+        draw_label(painter, button, color, reveal);
+    }
+}
+
+fn footer_icon(hit: Hit) -> Icon {
+    match hit {
+        Hit::Update => Icon::Update,
+        Hit::NewWindow => Icon::Window,
+        Hit::About => Icon::Info,
+        _ => Icon::Gear,
+    }
+}
+
+fn draw_label(painter: &mut Painter, button: &FooterButton, color: Rgba, reveal: f32) {
     if reveal > 0.0 {
         painter.scene.push_clip(button.rect);
         painter.scene.push_opacity(reveal);
