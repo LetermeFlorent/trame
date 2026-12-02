@@ -149,25 +149,3 @@ pub fn inner(outer: i32, scale: f32) -> i32 {
 pub fn outer(inner: i32, scale: f32) -> i32 {
     (inner as f32 * scale).ceil() as i32
 }
-
-#[cfg(test)]
-mod tests {
-    use super::{inner, outer, surface_css};
-
-    #[test]
-    fn surfaces_outside_the_window_content_follow_the_scale() {
-        assert_eq!(surface_css(1.0, 11.0), "");
-        let css = surface_css(1.5, 11.0);
-        assert!(css.contains("font-size: 16.50pt"), "{css}");
-        assert!(css.contains("-gtk-icon-size: 24px"), "{css}");
-        assert!(surface_css(0.8, 11.0).contains("font-size: 8.80pt"));
-    }
-
-    #[test]
-    fn child_space_shrinks_by_the_scale_and_covers_the_whole_box() {
-        assert_eq!(inner(1500, 1.5), 1000);
-        assert_eq!(outer(1000, 1.5), 1500);
-        assert_eq!(inner(801, 0.8), 1002);
-        assert!(outer(inner(801, 0.8), 0.8) >= 801);
-    }
-}

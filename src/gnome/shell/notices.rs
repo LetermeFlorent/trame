@@ -65,7 +65,7 @@ impl Notices {
     }
 }
 
-fn progress(status: &UpdateStatus, strings: &Strings) -> Option<String> {
+pub(super) fn progress(status: &UpdateStatus, strings: &Strings) -> Option<String> {
     match status {
         UpdateStatus::Checking => Some(strings.checking_updates.to_owned()),
         UpdateStatus::Downloading { version, percent } => Some(format!(
@@ -82,36 +82,4 @@ fn progress(status: &UpdateStatus, strings: &Strings) -> Option<String> {
 pub fn sentence(text: &str) -> String {
     let first = text.chars().next().map_or(0, char::len_utf8);
     text[..first].to_uppercase() + &text[first..]
-}
-
-#[cfg(test)]
-mod tests {
-    use trame::host::update::UpdateStatus;
-    use trame::locale::Language;
-
-    use super::progress;
-
-    #[test]
-    fn update_progress_names_each_step_and_hides_otherwise() {
-        let downloading = UpdateStatus::Downloading {
-            version: "1.2.3".into(),
-            percent: 42,
-        };
-        let installing = UpdateStatus::Installing("1.2.3".into());
-        let shown = |status| progress(&status, Language::English.strings());
-        assert_eq!(
-            shown(UpdateStatus::Checking).as_deref(),
-            Some("Checking for updates")
-        );
-        assert_eq!(
-            shown(downloading).as_deref(),
-            Some("Downloading version 1.2.3 42%")
-        );
-        assert_eq!(
-            shown(installing).as_deref(),
-            Some("Installing version 1.2.3")
-        );
-        assert_eq!(shown(UpdateStatus::Done), None);
-        assert_eq!(shown(UpdateStatus::Failed), None);
-    }
 }

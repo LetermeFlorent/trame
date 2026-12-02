@@ -78,7 +78,7 @@ fn split_button(
     split
 }
 
-fn context_menu(button: &gtk::Button, model: &gtk::gio::Menu) -> gtk::PopoverMenu {
+pub(super) fn context_menu(button: &gtk::Button, model: &gtk::gio::Menu) -> gtk::PopoverMenu {
     let menu = gtk::PopoverMenu::from_model(Some(model));
     menu.set_parent(button);
     menu.set_has_arrow(false);
@@ -95,7 +95,7 @@ fn shift_held(button: &gtk::Button) -> bool {
     keyboard.is_some_and(|k| k.modifier_state().contains(gdk::ModifierType::SHIFT_MASK))
 }
 
-fn split_action(shift: bool) -> &'static str {
+pub(super) fn split_action(shift: bool) -> &'static str {
     match shift {
         true => "win.split-down",
         false => "win.split-right",
@@ -127,27 +127,4 @@ fn columns_icon() -> gtk::DrawingArea {
         let _ = cr.stroke();
     });
     area
-}
-
-#[cfg(test)]
-mod tests {
-    use adw::prelude::*;
-
-    use super::{context_menu, split_action};
-
-    #[test]
-    fn shift_click_on_split_button_splits_down() {
-        assert_eq!(split_action(false), "win.split-right");
-        assert_eq!(split_action(true), "win.split-down");
-    }
-
-    #[test]
-    fn context_menu_leaves_its_button_when_the_button_goes() {
-        crate::gnome::actions::tests::with_gtk(|| {
-            let button = gtk::Button::new();
-            let menu = context_menu(&button, &gtk::gio::Menu::new());
-            unsafe { button.run_dispose() };
-            assert!(menu.parent().is_none());
-        });
-    }
 }

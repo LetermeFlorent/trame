@@ -1,10 +1,12 @@
 use adw::prelude::*;
+use trame::host::update::UpdateStatus;
 use trame::input::ACTIONS;
 use trame::locale::Language;
 use trame::ui::{SidebarMode, UiMetrics};
 
 use super::header::{command_label, primary_menu};
-use super::notices::sentence;
+use super::notices::{progress, sentence};
+use super::scaled::{inner, outer, surface_css};
 use super::wire::resize;
 use crate::gnome::actions::tests::test_state;
 
@@ -57,4 +59,45 @@ fn edge_drag_keeps_a_width_or_folds_to_the_rail() {
     resize(&mut state, folded, Some(wide));
     assert_eq!(state.desk.workspace.sidebar, SidebarMode::Rail);
     assert_eq!(state.desk.workspace.sidebar_width, Some(wide));
+}
+
+#[test]
+fn update_progress_names_each_step_and_hides_otherwise() {
+    let downloading = UpdateStatus::Downloading {
+        version: "1.2.3".into(),
+        percent: 42,
+    };
+    let installing = UpdateStatus::Installing("1.2.3".into());
+    let shown = |status| progress(&status, Language::English.strings());
+    assert_eq!(
+        shown(UpdateStatus::Checking).as_deref(),
+        Some("Checking for updates")
+    );
+    assert_eq!(
+        shown(downloading).as_deref(),
+        Some("Downloading version 1.2.3 42%")
+    );
+    assert_eq!(
+        shown(installing).as_deref(),
+        Some("Installing version 1.2.3")
+    );
+    assert_eq!(shown(UpdateStatus::Done), None);
+    assert_eq!(shown(UpdateStatus::Failed), None);
+}
+
+#[test]
+fn surfaces_outside_the_window_content_follow_the_scale() {
+    assert_eq!(surface_css(1.0, 11.0), "");
+    let css = surface_css(1.5, 11.0);
+    assert!(css.contains("font-size: 16.50pt"), "{css}");
+    assert!(css.contains("-gtk-icon-size: 24px"), "{css}");
+    assert!(surface_css(0.8, 11.0).contains("font-size: 8.80pt"));
+}
+
+#[test]
+fn child_space_shrinks_by_the_scale_and_covers_the_whole_box() {
+    assert_eq!(inner(1500, 1.5), 1000);
+    assert_eq!(outer(1000, 1.5), 1500);
+    assert_eq!(inner(801, 0.8), 1002);
+    assert!(outer(inner(801, 0.8), 0.8) >= 801);
 }

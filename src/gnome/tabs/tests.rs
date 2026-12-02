@@ -1,6 +1,8 @@
+use adw::prelude::*;
 use trame::session::SessionId;
 use trame::workspace::{DropTarget, Edge, PaneId, Workspace};
 
+use super::adding::{context_menu, split_action};
 use super::carry::{carry_tab, carry_to};
 use super::dnd::move_page;
 use super::pages::{add, host_label, page_session};
@@ -111,5 +113,21 @@ fn restored_page_knows_its_tab_before_its_view_is_bound() {
         let view = adw::TabView::new();
         let page = add(&view, &TermView::new(), SessionId(5));
         assert_eq!(page_session(&page), Some(SessionId(5)));
+    });
+}
+
+#[test]
+fn shift_click_on_split_button_splits_down() {
+    assert_eq!(split_action(false), "win.split-right");
+    assert_eq!(split_action(true), "win.split-down");
+}
+
+#[test]
+fn context_menu_leaves_its_button_when_the_button_goes() {
+    crate::gnome::actions::tests::with_gtk(|| {
+        let button = gtk::Button::new();
+        let menu = context_menu(&button, &gtk::gio::Menu::new());
+        unsafe { button.run_dispose() };
+        assert!(menu.parent().is_none());
     });
 }
