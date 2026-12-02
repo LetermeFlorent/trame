@@ -33,6 +33,7 @@ use super::{AppEvent, window};
 use editing::{Editing, Menu};
 use frame::Loader;
 use keys::Memo;
+pub use lifecycle::WindowSetup;
 use pointer::selection::PictureView;
 use pointer::{Drag, Pointer, Selecting};
 use settings::{SettingField, SettingsState};
