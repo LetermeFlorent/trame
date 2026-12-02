@@ -14,6 +14,7 @@ use trame::theme::{Appearance, Theme};
 use trame::ui::terminal::{ScreenCopy, TerminalPaint, draw_terminal};
 
 const FRAME_BUDGET_US: f64 = 16_700.0;
+const FRAME_BUDGET_MS: f64 = FRAME_BUDGET_US / 1_000.0;
 const MICROS_PER_SECOND: f64 = 1_000_000.0;
 const FONT_SIZE: f32 = 14.0;
 const ROUNDS: usize = 10;
@@ -92,7 +93,7 @@ fn main() {
     for (&case, us) in CASES.iter().zip(best) {
         let pct = us / FRAME_BUDGET_US * 100.0;
         let name = case.name();
-        println!("{name:<18} {us:>8.2} us/frame ({pct:>5.2} % of 16.7 ms)");
+        println!("{name:<18} {us:>8.2} us/frame ({pct:>5.2} % of {FRAME_BUDGET_MS} ms)");
     }
 }
 
