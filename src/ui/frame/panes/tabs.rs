@@ -2,19 +2,15 @@ use std::sync::Arc;
 
 use super::PaneContext;
 use super::badge::{self, HostBadge, HostText};
+use super::controls::Controls;
 use super::widths::{TabSizing, fit_widths, scroll_offset};
 use crate::geometry::Rect;
 use crate::session::SessionId;
 use crate::text::{TextLayout, TextSystem};
 use crate::theme::Swatch;
 use crate::ui::frame::fit_label;
-use crate::ui::metrics::UiMetrics;
 use crate::ui::motion::MotionKey;
 use crate::workspace::{Pane, PaneId};
-
-const BUTTON_GAP: f32 = 2.0;
-const BUTTON_MARGIN: f32 = 6.0;
-const STRIP_BUTTON: f32 = 18.0;
 
 #[derive(Clone, Debug)]
 pub struct TabFrame {
@@ -58,20 +54,13 @@ pub(super) struct StripPlacement<'a> {
     pub(super) grows: bool,
 }
 
-struct Controls {
-    tabs_area: Rect,
-    badge: Option<Rect>,
-    new_tab: Rect,
-    split: Rect,
-}
-
 pub(super) fn layout_strip(cx: &mut PaneContext, placement: StripPlacement) -> TabStrip {
     let active = placement.pane.active_tab();
     let host = active
         .and_then(|tab| cx.workspace.tab_host(tab))
         .map(|host| HostText::measure(cx.text, &cx.metrics, host.label()));
-    let controls = controls(&cx.metrics, placement.bar, host.as_ref());
-    let target_area = self::controls(&cx.metrics, placement.target, host.as_ref()).tabs_area;
+    let controls = Controls::place(&cx.metrics, placement.bar, host.as_ref());
+    let target_area = Controls::place(&cx.metrics, placement.target, host.as_ref()).tabs_area;
     let tabs = layout_tabs(cx, &placement, controls.tabs_area, target_area.width);
     let host = host
         .zip(controls.badge)
@@ -83,25 +72,6 @@ pub(super) fn layout_strip(cx: &mut PaneContext, placement: StripPlacement) -> T
         host,
         new_tab: controls.new_tab,
         split: controls.split,
-    }
-}
-
-fn controls(metrics: &UiMetrics, rect: Rect, host: Option<&HostText>) -> Controls {
-    let button = metrics.px(STRIP_BUTTON);
-    let margin = metrics.px(BUTTON_MARGIN);
-    let split = rect.square_at(rect.right() - margin - button, button);
-    let new_tab = rect.square_at(split.x - metrics.px(BUTTON_GAP) - button, button);
-    let end = new_tab.x - margin;
-    let badge = host.map(|host| {
-        let width = badge::width(metrics, host, end - rect.x);
-        Rect::from_edges(end - width, rect.y, end, rect.bottom())
-    });
-    let tabs_end = badge.map_or(end, |badge| badge.x - margin);
-    Controls {
-        tabs_area: Rect::from_edges(rect.x, rect.y, tabs_end, rect.bottom()),
-        badge,
-        new_tab,
-        split,
     }
 }
 
