@@ -24,7 +24,7 @@ impl Sandbox {
         self.root.join("icons")
     }
 
-    fn picture(&self, name: &str, width: u32, height: u32, pixels: &[u8]) -> PathBuf {
+    fn picture(&self, name: &str, (width, height): (u32, u32), pixels: &[u8]) -> PathBuf {
         let path = self.root.join(name);
         write_png(&path, width, height, pixels);
         path
