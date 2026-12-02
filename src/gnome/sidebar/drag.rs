@@ -93,11 +93,11 @@ fn live(weak: &Weak<WindowCtx>) -> Option<Rc<WindowCtx>> {
     weak.upgrade().filter(|c| !c.shell.syncing.get())
 }
 
-fn pack((key, id): Carried) -> u64 {
+pub(super) fn pack((key, id): Carried) -> u64 {
     (u64::from(key.0) << u32::BITS) | u64::from(id.0)
 }
 
-fn unpack(value: u64) -> Carried {
+pub(super) fn unpack(value: u64) -> Carried {
     let key = WindowKey((value >> u32::BITS) as u32);
     (key, InstanceId(value as u32))
 }

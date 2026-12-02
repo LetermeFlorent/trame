@@ -135,3 +135,21 @@ fn first_metrics_follow_the_window_scale_like_apply_scale() {
     state.apply_scale();
     assert_eq!(state.metrics.scale, first.scale);
 }
+
+#[test]
+fn restoring_nothing_keeps_the_fresh_workspace() {
+    let mut state = test_state();
+    let before = state.desk.workspace.instances.len();
+    assert!(!state.restore_session(None));
+    assert_eq!(state.desk.workspace.instances.len(), before);
+}
+
+#[test]
+fn appearance_change_swaps_the_theme_once() {
+    let mut state = test_state();
+    assert_eq!(state.desk.theme.appearance, Appearance::Dark);
+    state.set_appearance(Appearance::Light);
+    assert_eq!(state.desk.theme.appearance, Appearance::Light);
+    state.set_appearance(Appearance::Light);
+    assert_eq!(state.desk.theme.appearance, Appearance::Light);
+}

@@ -1,10 +1,12 @@
 use std::collections::HashSet;
 
+use trame::host::key::WindowKey;
 use trame::session::SessionId;
 use trame::theme::{Appearance, Emblem, Letters, Swatch, Theme};
 use trame::ui::frame::SidebarItem;
 use trame::workspace::{DropTarget, InstanceId};
 
+use super::drag::{pack, unpack};
 use super::emblem::{Paint, icon_name, swatch_rule};
 use super::moves::{carry_instance, move_row, row_target};
 use super::sync::items;
@@ -93,4 +95,12 @@ fn tab_dropped_on_a_row_or_the_add_button_changes_instance() {
     assert!(ws.move_tab(SessionId(2), DropTarget::NewInstance));
     assert_eq!(ws.instances.len(), 3);
     assert!(!ws.move_tab(SessionId(1), DropTarget::NewInstance));
+}
+
+#[test]
+fn carried_instance_survives_the_drag_value_round_trip() {
+    let carried = (WindowKey(7), InstanceId(u32::MAX));
+    assert_eq!(unpack(pack(carried)), carried);
+    let other = (WindowKey(u32::MAX), InstanceId(3));
+    assert_eq!(unpack(pack(other)), other);
 }

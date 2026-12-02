@@ -1,9 +1,12 @@
 use adw::prelude::*;
 use trame::input::ACTIONS;
 use trame::locale::Language;
+use trame::ui::{SidebarMode, UiMetrics};
 
 use super::header::{command_label, primary_menu};
 use super::notices::sentence;
+use super::wire::resize;
+use crate::gnome::actions::tests::test_state;
 
 fn actions_of(section: &gtk::gio::MenuModel) -> Vec<String> {
     (0..section.n_items())
@@ -41,4 +44,17 @@ fn command_label_names_every_action() {
             Some(strings.keys.actions[index])
         );
     }
+}
+
+#[test]
+fn edge_drag_keeps_a_width_or_folds_to_the_rail() {
+    let mut state = test_state();
+    let wide = UiMetrics::SIDEBAR_WIDTH;
+    resize(&mut state, wide, None);
+    assert_eq!(state.desk.workspace.sidebar, SidebarMode::Open);
+    assert_eq!(state.desk.workspace.sidebar_width, Some(wide));
+    let folded = UiMetrics::SIDEBAR_COLLAPSE_WIDTH / 2.0;
+    resize(&mut state, folded, Some(wide));
+    assert_eq!(state.desk.workspace.sidebar, SidebarMode::Rail);
+    assert_eq!(state.desk.workspace.sidebar_width, Some(wide));
 }

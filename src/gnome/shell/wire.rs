@@ -151,7 +151,7 @@ fn pointer_width(ctx: &WindowCtx, gesture: &gtk::GestureDrag) -> Option<f32> {
     })
 }
 
-fn resize(s: &mut WindowState, width: f32, start: Option<f32>) {
+pub(super) fn resize(s: &mut WindowState, width: f32, start: Option<f32>) {
     let ws = &mut s.desk.workspace;
     let width = dragged_width(width);
     ws.sidebar_width = width.or(start);
