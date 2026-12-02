@@ -83,15 +83,9 @@ fn image_box(
 
 fn draw_strips(paint: &Paint, texture: &gdk::MemoryTexture, target: Rect, strips: &[Rect]) {
     let placed = to_graphene(target);
-    for &strip in strips {
-        let clip = paint.bounds.intersect(strip);
-        if clip.is_empty() {
-            continue;
-        }
-        paint.snapshot.push_clip(&to_graphene(clip));
-        paint.snapshot.append_texture(texture, &placed);
-        paint.snapshot.pop();
-    }
+    clipped(paint, strips, || {
+        paint.snapshot.append_texture(texture, &placed)
+    });
 }
 
 fn draw_tile(paint: &Paint, rect: Rect, strips: &[Rect], broken: bool) {
@@ -100,16 +94,22 @@ fn draw_tile(paint: &Paint, rect: Rect, strips: &[Rect], broken: bool) {
     let border = rgba(paint.theme.border_strong);
     let widths = [BORDER_WIDTH; 4];
     let colors = [border; 4];
+    clipped(paint, strips, || {
+        fill(paint.snapshot, paint.theme.hover, area);
+        if broken {
+            paint.snapshot.append_border(&outline, &widths, &colors);
+        }
+    });
+}
+
+fn clipped(paint: &Paint, strips: &[Rect], draw: impl Fn()) {
     for &strip in strips {
         let clip = paint.bounds.intersect(strip);
         if clip.is_empty() {
             continue;
         }
         paint.snapshot.push_clip(&to_graphene(clip));
-        fill(paint.snapshot, paint.theme.hover, area);
-        if broken {
-            paint.snapshot.append_border(&outline, &widths, &colors);
-        }
+        draw();
         paint.snapshot.pop();
     }
 }
