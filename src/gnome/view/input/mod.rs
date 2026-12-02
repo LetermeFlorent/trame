@@ -84,7 +84,7 @@ fn key_controller(view: &TermView, im: &gtk::IMMulticontext) -> gtk::EventContro
         }
         let handled = pressed
             .upgrade()
-            .is_some_and(|view| key_pressed(&view, keyval, state, ctrl.im_context().as_ref()));
+            .is_some_and(|view| key_pressed(&view, keyval, state));
         glib::Propagation::from(handled)
     });
     let released = view.downgrade();
@@ -96,12 +96,7 @@ fn key_controller(view: &TermView, im: &gtk::IMMulticontext) -> gtk::EventContro
     keys
 }
 
-fn key_pressed(
-    view: &TermView,
-    keyval: gdk::Key,
-    state: gdk::ModifierType,
-    im: Option<&gtk::IMContext>,
-) -> bool {
+fn key_pressed(view: &TermView, keyval: gdk::Key, state: gdk::ModifierType) -> bool {
     motion::sync_key_mods(view, keyval, state, true);
     if view.picture_open() {
         return true;
@@ -114,7 +109,6 @@ fn key_pressed(
         paste(view);
         return true;
     }
-    let _ = im;
     match keys::bytes(keyval, mods, modes(view)) {
         Some(bytes) => {
             live::write(view, bytes);
