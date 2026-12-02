@@ -7,7 +7,7 @@ use trame::ui::chrome::{draw_chrome, draw_tooltip};
 use trame::ui::{FrameLayout, Hit, UiMetrics};
 use trame::workspace::Workspace;
 
-use crate::paint::{bubble_beside, paint_with};
+use crate::paint::{Look, bubble_beside, paint_with};
 use crate::{closed_sidebar, input, text_system, workspace};
 
 const LABEL: &str = "Update to 9.8.7";
@@ -86,7 +86,7 @@ fn the_update_button_is_inked_like_the_settings_gear() {
     let mut drawn = Vec::new();
     for appearance in [Appearance::Dark, Appearance::Light] {
         let theme = Theme::new(appearance);
-        let scene = paint_with(&mut text, &layout, &theme, None, draw_chrome);
+        let scene = paint_with(&mut text, &layout, Look::still(&theme), draw_chrome);
         let orange = theme.swatch(Swatch::Orange).to_array();
         assert!(!scene.quads().iter().any(|quad| quad.color == orange));
         let icon = inks(&scene, update.icon, update.rect);
@@ -106,7 +106,15 @@ fn hovering_the_rail_icon_names_the_version_beside_it() {
     let layout = offered(&mut text, &closed_sidebar(), Some(LABEL));
     let update = layout.footer.update.as_ref().expect("the update button");
     let rail = layout.rail.as_ref().expect("the rail");
-    let scene = paint_with(&mut text, &layout, &theme, Some(Hit::Update), draw_tooltip);
+    let scene = paint_with(
+        &mut text,
+        &layout,
+        Look {
+            theme: &theme,
+            hover: Some(Hit::Update),
+        },
+        draw_tooltip,
+    );
     let width = bubble_beside(&scene, &theme, rail.rect, update.rect.center().y);
     assert!(width >= update.label.width);
 }

@@ -7,7 +7,7 @@ use trame::ui::frame::SidebarItem;
 use trame::workspace::Workspace;
 
 use super::painted_at;
-use crate::paint::paint_with;
+use crate::paint::{Look, paint_with};
 use crate::{frame, text_system, workspace};
 
 const SWATCH: Swatch = Swatch::Teal;
@@ -45,7 +45,7 @@ fn a_filled_tab_takes_the_same_shade_as_its_terminal() {
         let shade = theme.terminal_under(Some(SWATCH));
         let [on, off] = [true, false].map(|fill| {
             let frame = frame(&mut text, &tab_filled(fill));
-            let scene = paint_with(&mut text, &frame, &theme, None, draw_chrome);
+            let scene = paint_with(&mut text, &frame, Look::still(&theme), draw_chrome);
             let tab = &frame.panes[0].strip.tabs[0];
             assert_eq!(tab.id, SessionId(1));
             painted_at(&scene, tab.rect, shade)
@@ -55,7 +55,7 @@ fn a_filled_tab_takes_the_same_shade_as_its_terminal() {
         workspace.activate_tab(SessionId(1));
         let frame = frame(&mut text, &workspace);
         assert_eq!(frame.panes[0].tint, Some(SWATCH));
-        let scene = paint_with(&mut text, &frame, &theme, None, draw_chrome);
+        let scene = paint_with(&mut text, &frame, Look::still(&theme), draw_chrome);
         assert!(painted_at(&scene, frame.panes[0].strip.tabs[0].rect, shade));
     }
 }
@@ -77,7 +77,7 @@ fn a_filled_instance_row_paints_its_solid_colour_and_a_readable_label() {
         let [on, off] = [true, false].map(|fill| {
             let workspace = instance_filled(fill);
             let frame = frame(&mut text, &workspace);
-            let scene = paint_with(&mut text, &frame, &theme, None, draw_chrome);
+            let scene = paint_with(&mut text, &frame, Look::still(&theme), draw_chrome);
             let item = SidebarItem::Instance(workspace.instances[0].id);
             let sidebar = frame.sidebar.as_ref().expect("a sidebar");
             let row = sidebar.rows.iter().find(|row| row.item == item);
@@ -99,7 +99,7 @@ fn the_terminal_is_tinted_only_when_the_switch_is_on() {
             let frame = frame(&mut text, &instance_filled(fill));
             let pane = &frame.panes[0];
             assert_eq!(pane.tint, fill.then_some(SWATCH));
-            let scene = paint_with(&mut text, &frame, &theme, None, draw_chrome);
+            let scene = paint_with(&mut text, &frame, Look::still(&theme), draw_chrome);
             let open = pane.strip.tabs.iter().find(|tab| tab.active);
             let open = open.expect("an open tab");
             let tinted = theme.terminal_under(Some(SWATCH));

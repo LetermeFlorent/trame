@@ -8,7 +8,7 @@ use trame::theme::{Appearance, Theme};
 use trame::ui::chrome::{LoaderView, draw_loader};
 use trame::ui::{FrameLayout, Hit, ResizeEdge};
 
-use crate::paint::paint_with;
+use crate::paint::{Look, paint_with};
 use crate::{HEIGHT, WIDTH, frame, text_system, workspace};
 
 const DOTS: usize = 10;
@@ -28,7 +28,7 @@ fn waiting(opacity: f32) -> LoaderView<'static> {
 }
 
 fn paint(text: &mut TextSystem, layout: &FrameLayout, theme: &Theme, loader: &LoaderView) -> Scene {
-    paint_with(text, layout, theme, None, |scene, text, input| {
+    paint_with(text, layout, Look::still(theme), |scene, text, input| {
         draw_loader(scene, text, input, loader)
     })
 }

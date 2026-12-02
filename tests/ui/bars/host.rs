@@ -6,7 +6,7 @@ use trame::ui::chrome::draw_chrome;
 use trame::ui::{FrameLayout, Hit, UiMetrics};
 use trame::workspace::Workspace;
 
-use crate::paint::paint_with;
+use crate::paint::{Look, paint_with};
 use crate::{closed_sidebar, frame, input, text_system, workspace};
 
 const HOST: &str = "root@10.0.0.2";
@@ -66,7 +66,11 @@ fn a_click_on_the_badge_lands_on_the_empty_tab_bar() {
     for appearance in [Appearance::Dark, Appearance::Light] {
         let theme = Theme::new(appearance);
         let hover = Some(Hit::TabBar(pane.id));
-        paint_with(&mut text, &layout, &theme, hover, draw_chrome);
+        let look = Look {
+            theme: &theme,
+            hover,
+        };
+        paint_with(&mut text, &layout, look, draw_chrome);
     }
 }
 
