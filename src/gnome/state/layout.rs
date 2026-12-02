@@ -144,17 +144,3 @@ impl WindowState {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::gnome::actions::tests::test_state;
-
-    #[test]
-    fn interface_size_is_left_to_the_widget_scale() {
-        let mut state = test_state();
-        state.window_scale = 2.0;
-        state.desk.preferences.interface_size = 150;
-        state.apply_scale();
-        assert!((state.metrics.scale - 2.0).abs() < f32::EPSILON);
-    }
-}

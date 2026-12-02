@@ -14,7 +14,7 @@ use super::tab_row::TabRow;
 use super::weave::Slot;
 
 const AVATAR_SIZE: i32 = 24;
-const ROW_SPACING: i32 = 12;
+pub(super) const ROW_SPACING: i32 = 12;
 const END_SPACING: i32 = 2;
 const FOLD_GAP: i32 = 8;
 const CHEVRON_SIZE: i32 = 14;
@@ -90,11 +90,7 @@ impl InstanceRow {
     fn new(id: InstanceId, handler: &Handler) -> Self {
         let item = SidebarItem::Instance(id);
         let avatar = adw::Avatar::new(AVATAR_SIZE, None, false);
-        let name = gtk::Label::builder()
-            .xalign(0.0)
-            .hexpand(true)
-            .ellipsize(gtk::pango::EllipsizeMode::End)
-            .build();
+        let name = name_label();
         name.add_css_class("heading");
         let count = gtk::Label::new(None);
         count.add_css_class("dim-label");
@@ -180,6 +176,14 @@ fn row_ends(
     let ends = gtk::Overlay::builder().child(&actions).build();
     ends.add_overlay(count);
     (actions, ends)
+}
+
+pub(super) fn name_label() -> gtk::Label {
+    gtk::Label::builder()
+        .xalign(0.0)
+        .hexpand(true)
+        .ellipsize(gtk::pango::EllipsizeMode::End)
+        .build()
 }
 
 pub(super) fn emit(handler: &Handler, action: RowAction) {

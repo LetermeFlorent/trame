@@ -47,14 +47,18 @@ pub(crate) fn with_gtk(job: impl FnOnce() + Send + 'static) {
 }
 
 pub(crate) fn test_state() -> WindowState {
+    test_state_with(Preferences::default(), 1.0)
+}
+
+pub(crate) fn test_state_with(preferences: Preferences, scale: f32) -> WindowState {
     let setup = DeskSetup {
-        preferences: Preferences::default(),
+        preferences,
         slot: Slot::new(None, 0),
         notifier: Arc::new(|_| {}),
         appearance: Appearance::Dark,
         icon_dir: None,
     };
-    WindowState::new(setup, (1180.0, 740.0), 1.0).unwrap()
+    WindowState::new(setup, (1180.0, 740.0), scale).unwrap()
 }
 
 #[test]

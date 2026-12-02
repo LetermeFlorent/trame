@@ -17,6 +17,12 @@ pub type Read<T> = fn(&Preferences) -> T;
 pub type Write<T> = fn(&Preferences, T) -> Preferences;
 pub type Flag<'a> = (&'a str, SettingControl, fn(&Preferences) -> [bool; 2]);
 
+pub fn live_rows(rows: &Weak<RowSync>) -> Option<(Rc<RowSync>, Rc<WindowCtx>)> {
+    let rows = rows.upgrade()?;
+    let ctx = rows.ctx.upgrade()?;
+    Some((rows, ctx))
+}
+
 pub struct RowSync {
     pub ctx: Weak<WindowCtx>,
     pub dialog: glib::WeakRef<adw::PreferencesDialog>,

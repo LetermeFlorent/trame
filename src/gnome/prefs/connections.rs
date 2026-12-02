@@ -5,7 +5,7 @@ use trame::locale::Strings;
 use trame::ui::frame::SettingControl;
 
 use super::hosts::{HostFields, OnHost, OnSaved, fill_saved, host_fields};
-use super::rows::{RowSync, switch};
+use super::rows::{RowSync, live_rows, switch};
 use super::{group, page as preferences_page};
 use crate::gnome::dialogs::heading;
 
@@ -19,7 +19,7 @@ pub fn page(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::PreferencesPa
     let (shown, later) = (list.clone(), Rc::downgrade(rows));
     let editor = fields.clone();
     rows.keep(move |_| {
-        let Some(ctx) = later.upgrade().and_then(|r| r.ctx.upgrade()) else {
+        let Some((_, ctx)) = live_rows(&later) else {
             return;
         };
         let hosts = ctx.state.borrow().desk.known_hosts();
@@ -80,10 +80,7 @@ fn forgetter(rows: &Weak<RowSync>, fields: &HostFields) -> OnHost {
     let (rows, fields) = (rows.clone(), fields.clone());
     Rc::new(move |host| {
         fields.forgotten(&host);
-        let Some(rows) = rows.upgrade() else {
-            return;
-        };
-        let Some(ctx) = rows.ctx.upgrade() else {
+        let Some((rows, ctx)) = live_rows(&rows) else {
             return;
         };
         ctx.state.borrow_mut().forget(host);
@@ -94,10 +91,7 @@ fn forgetter(rows: &Weak<RowSync>, fields: &HostFields) -> OnHost {
 fn adder(rows: &Rc<RowSync>, fields: HostFields) -> impl Fn(&adw::ButtonRow) + 'static {
     let rows = Rc::downgrade(rows);
     move |_| {
-        let Some(rows) = rows.upgrade() else {
-            return;
-        };
-        let Some(ctx) = rows.ctx.upgrade() else {
+        let Some((rows, ctx)) = live_rows(&rows) else {
             return;
         };
         if fields.store(&ctx).is_none() {

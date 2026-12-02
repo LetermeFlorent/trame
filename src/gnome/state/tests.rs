@@ -1,11 +1,8 @@
 mod shortcuts;
 
-use std::sync::Arc;
 use std::time::Instant;
 
 use gtk::gdk;
-use trame::desk::DeskSetup;
-use trame::host::persist::Slot;
 use trame::preferences::{Preferences, SshHost};
 use trame::session::SessionId;
 use trame::term::Terminal;
@@ -13,9 +10,8 @@ use trame::theme::Appearance;
 use trame::ui::frame::SettingControl;
 use trame::workspace::WindowSnapshot;
 
-use super::WindowState;
 use super::prefs::preference_for;
-use crate::gnome::actions::tests::test_state;
+use crate::gnome::actions::tests::{test_state, test_state_with};
 
 #[test]
 fn working_mark_stops_on_ai_idle() {
@@ -122,14 +118,7 @@ fn first_metrics_follow_the_window_scale_like_apply_scale() {
         interface_size: 150,
         ..Preferences::default()
     };
-    let setup = DeskSetup {
-        preferences,
-        slot: Slot::new(None, 0),
-        notifier: Arc::new(|_| {}),
-        appearance: Appearance::Dark,
-        icon_dir: None,
-    };
-    let mut state = WindowState::new(setup, (1180.0, 740.0), 2.0).unwrap();
+    let mut state = test_state_with(preferences, 2.0);
     assert_eq!(state.metrics.scale, 2.0);
     let first = state.metrics;
     state.apply_scale();

@@ -12,7 +12,7 @@ use trame::preferences::{
 };
 use trame::ui::frame::SettingControl;
 
-use super::rows::{Flag, RowSync, spin, switch};
+use super::rows::{Flag, RowSync, live_rows, spin, switch};
 use super::{group, icon_button, page};
 use crate::gnome::dialogs::choose_folder;
 
@@ -132,7 +132,7 @@ fn folder_row(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::ActionRow {
     clear.connect_clicked(move |_| writer.write(|p| p.with(|n| n.default_folder = None)));
     let (shown, cleared, later) = (row.clone(), clear.clone(), Rc::downgrade(rows));
     rows.keep(move |p| {
-        let ctx = later.upgrade().and_then(|r| r.ctx.upgrade());
+        let ctx = live_rows(&later).map(|(_, ctx)| ctx);
         let current = ctx.and_then(|c| c.state.borrow().desk.active_folder());
         let folder = p.default_folder.as_deref();
         let hint = folder_hint(folder, current.as_deref());
