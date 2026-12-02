@@ -16,6 +16,7 @@ const POINT_PIXELS: f32 = 96.0 / 72.0;
 const LINE_SHARE: f32 = 14.0;
 const STRIKE_SHARE: f32 = 4.0;
 const DOUBLE_LINES: f32 = 3.0;
+const SIZE_TOLERANCE: f32 = 0.05;
 
 #[derive(Clone)]
 pub struct Metrics {
@@ -75,7 +76,7 @@ impl Metrics {
 
 pub fn set_font_size(view: &TermView, size: f32) {
     let imp = view.imp();
-    if (imp.font_size.get() - size).abs() > 0.05 {
+    if (imp.font_size.get() - size).abs() > SIZE_TOLERANCE {
         imp.font_size.set(size);
         imp.metrics.replace(None);
         view.queue_draw();
