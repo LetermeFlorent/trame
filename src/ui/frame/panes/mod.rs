@@ -1,4 +1,5 @@
 mod badge;
+mod controls;
 mod dividers;
 mod entry;
 mod offline;
