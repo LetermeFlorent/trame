@@ -1,3 +1,5 @@
+const APP_NAME: &str = env!("CARGO_PKG_NAME");
+
 #[cfg(windows)]
 pub fn report(message: &str) {
     use std::ptr;
@@ -5,7 +7,7 @@ pub fn report(message: &str) {
     use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
 
     let text = wide(message.as_ref());
-    let caption = wide("trame".as_ref());
+    let caption = wide(APP_NAME.as_ref());
     unsafe {
         MessageBoxW(
             ptr::null_mut(),
@@ -42,7 +44,7 @@ fn gtk_dialog(message: &str) -> bool {
     let main = glib::MainLoop::new(None, false);
     let done = main.clone();
     gtk::AlertDialog::builder()
-        .message("trame")
+        .message(APP_NAME)
         .detail(message)
         .modal(true)
         .build()
@@ -57,16 +59,18 @@ fn gtk_dialog(message: &str) -> bool {
 fn tell(message: &str, run: impl Fn(&str, &[&str]) -> Option<i32>) -> bool {
     const CLOSED: i32 = 1;
     let text = format!("--text={message}");
-    let dialog = ["--error", "--no-markup", "--title=trame", text.as_str()];
+    let title = format!("--title={APP_NAME}");
+    let dialog = ["--error", "--no-markup", title.as_str(), text.as_str()];
     let body = message
         .replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;");
+    let sender = format!("--app-name={APP_NAME}");
     let notice = [
         "--urgency=critical",
-        "--app-name=trame",
+        sender.as_str(),
         "--",
-        "trame",
+        APP_NAME,
         body.as_str(),
     ];
     matches!(run("zenity", &dialog), Some(0 | CLOSED)) || run("notify-send", &notice) == Some(0)
