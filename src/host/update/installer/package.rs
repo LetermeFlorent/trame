@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use super::super::UPDATED_FLAG;
+use crate::files::home_dir;
 
 const INSTALLED_AT: &str = "/usr/bin/trame";
 pub const ARCHITECTURE: &str = "x86_64";
@@ -97,7 +98,7 @@ pub fn folder() -> Option<PathBuf> {
     let cache = env::var_os("XDG_CACHE_HOME")
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
-        .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".cache")))?;
+        .or_else(|| home_dir().map(|home| home.join(".cache")))?;
     Some(
         CACHE_FOLDERS
             .iter()
