@@ -5,7 +5,7 @@ use super::badge::{self, HostBadge, HostText};
 use super::widths::{TabSizing, fit_widths, scroll_offset};
 use crate::geometry::Rect;
 use crate::session::SessionId;
-use crate::text::TextLayout;
+use crate::text::{TextLayout, TextSystem};
 use crate::theme::Swatch;
 use crate::ui::frame::fit_label;
 use crate::ui::metrics::UiMetrics;
@@ -114,14 +114,7 @@ fn layout_tabs(
     let sizing = TabSizing::new(&cx.metrics);
     let pane = placement.pane;
     let titles: Vec<String> = pane.tabs.iter().map(|tab| (cx.title)(*tab)).collect();
-    let mut natural: Vec<f32> = titles
-        .iter()
-        .map(|title| sizing.natural(cx.text, title))
-        .collect();
-    if pane.even {
-        let widest = natural.iter().copied().fold(0.0, f32::max);
-        natural.fill(widest);
-    }
+    let natural = natural_widths(cx.text, &sizing, &titles, pane.even);
     let widths = fit_widths(&natural, available, sizing.minimum);
     let mut x = -scroll_offset(&widths, pane.active, available);
     let mut frames = Vec::with_capacity(widths.len());
@@ -149,4 +142,21 @@ fn layout_tabs(
         x += width;
     }
     frames
+}
+
+fn natural_widths(
+    text: &mut TextSystem,
+    sizing: &TabSizing,
+    titles: &[String],
+    even: bool,
+) -> Vec<f32> {
+    let mut natural: Vec<f32> = titles
+        .iter()
+        .map(|title| sizing.natural(text, title))
+        .collect();
+    if even {
+        let widest = natural.iter().copied().fold(0.0, f32::max);
+        natural.fill(widest);
+    }
+    natural
 }

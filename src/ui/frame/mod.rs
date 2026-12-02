@@ -80,13 +80,12 @@ impl FrameLayout {
         let (bar, rest) = bounds.split_top(input.metrics.px(UiMetrics::TITLE_BAR));
         let title_bar = titlebar::layout_title_bar(text, input, bar);
         let columns = sidebar::Columns::split(input, rest, motion);
-        let (side, content, reveal) = (columns.side, columns.content, columns.reveal);
-        let footer = sidebar::layout_footer(text, input, side);
-        let mut sidebar = (reveal > 0.0)
+        let footer = sidebar::layout_footer(text, input, columns.side);
+        let mut sidebar = (columns.reveal > 0.0)
             .then(|| sidebar::layout_sidebar(text, input, footer.above(columns.sidebar)));
         let rail = columns
             .has_rail()
-            .then(|| sidebar::layout_rail(input, footer.above(side)));
+            .then(|| sidebar::layout_rail(input, footer.above(columns.side)));
         let mut context = panes::PaneContext {
             text,
             metrics: input.metrics,
@@ -95,18 +94,18 @@ impl FrameLayout {
             motion,
         };
         let active = input.workspace.active_instance();
-        let (mut panes, dividers) = panes::layout_panes(&mut context, content, active);
+        let (mut panes, dividers) = panes::layout_panes(&mut context, columns.content, active);
         marks::apply(input.workspace, sidebar.as_mut(), &mut panes);
         Self {
             bounds,
             metrics: input.metrics,
             title_bar,
-            side,
-            reveal,
+            side: columns.side,
+            reveal: columns.reveal,
             sidebar,
             rail,
             footer,
-            content,
+            content: columns.content,
             panes,
             dividers,
             editor: None,
