@@ -1,17 +1,19 @@
+mod badge;
+mod paint;
+
 use std::collections::HashMap;
 
 use adw::prelude::*;
-use trame::desk::Desk;
 use trame::session::SessionId;
-use trame::theme::{Appearance, Swatch};
-use trame::workspace::{Pane, Workspace};
+use trame::workspace::Pane;
 
 use super::{Leaf, offline};
 use crate::gnome::panes::detach;
 use crate::gnome::sidebar::weave::{WEAVE_PERIOD, texture};
-use crate::gnome::sidebar::{Paint, restyle};
 use crate::gnome::state::WindowState;
 use crate::gnome::view::TermView;
+pub use badge::{HostBadge, host_label};
+pub use paint::TabLook;
 
 impl Leaf {
     pub fn sync(&self, pane: &Pane, views: &HashMap<SessionId, TermView>, state: &WindowState) {
@@ -51,68 +53,6 @@ impl Leaf {
         }
         self.paint_tabs(&shown, pane, &state.desk);
     }
-
-    fn paint_tabs(&self, shown: &[(adw::TabPage, SessionId)], pane: &Pane, desk: &Desk) {
-        let Some(ctx) = self.ctx.upgrade() else {
-            return;
-        };
-        let ws = &desk.workspace;
-        let tabs = tab_widgets(self.bar.upcast_ref());
-        let current = ws.active_tab().filter(|id| pane.active_tab() == Some(*id));
-        let marks = shown
-            .iter()
-            .map(|&(_, id)| (id, ws.tab_color(id), ws.tab_fill(id)));
-        let look = Some((marks.collect(), current, desk.theme.appearance, tabs.len()));
-        if *self.painted.borrow() == look {
-            return;
-        }
-        for tab in tabs {
-            let page = tab
-                .property_value("page")
-                .get::<Option<adw::TabPage>>()
-                .ok()
-                .flatten();
-            let id = shown
-                .iter()
-                .find(|(p, _)| page.as_ref() == Some(p))
-                .map(|&(_, id)| id);
-            let class = id.and_then(|id| {
-                let paint = match (ws.tab_fill(id), Some(id) == current) {
-                    (true, _) => Paint::TabFill,
-                    (false, true) => Paint::TabTint,
-                    (false, false) => Paint::Accent,
-                };
-                Some(
-                    ctx.shell
-                        .sidebar
-                        .class_for(&desk.theme, ws.tab_color(id)?, paint),
-                )
-            });
-            restyle(&tab, class.as_deref());
-        }
-        self.painted.replace(look);
-    }
-}
-
-pub type TabLook = (
-    Vec<(SessionId, Option<Swatch>, bool)>,
-    Option<SessionId>,
-    Appearance,
-    usize,
-);
-
-fn tab_widgets(root: &gtk::Widget) -> Vec<gtk::Widget> {
-    let mut found = Vec::new();
-    let mut next = root.first_child();
-    while let Some(child) = next {
-        if child.css_name() == "tab" && child.find_property("page").is_some() {
-            found.push(child.clone());
-        } else {
-            found.extend(tab_widgets(&child));
-        }
-        next = child.next_sibling();
-    }
-    found
 }
 
 impl Leaf {
@@ -138,42 +78,6 @@ impl Leaf {
 }
 
 const TAB_ICON: i32 = 16;
-const HOST_ICON: &str = "web-browser-symbolic";
-const HOST_CHARS: i32 = 24;
-
-pub struct HostBadge {
-    pub widget: gtk::Box,
-    label: gtk::Label,
-}
-
-impl HostBadge {
-    pub fn new() -> Self {
-        let widget = gtk::Box::new(gtk::Orientation::Horizontal, 4);
-        widget.set_margin_end(6);
-        widget.set_visible(false);
-        widget.add_css_class("dim-label");
-        let label = gtk::Label::builder()
-            .ellipsize(gtk::pango::EllipsizeMode::End)
-            .max_width_chars(HOST_CHARS)
-            .build();
-        widget.append(&gtk::Image::from_icon_name(HOST_ICON));
-        widget.append(&label);
-        Self { widget, label }
-    }
-
-    pub fn set(&self, host: Option<String>) {
-        self.widget.set_visible(host.is_some());
-        if let Some(text) = host.filter(|text| self.label.text() != *text) {
-            self.label.set_text(&text);
-        }
-    }
-}
-
-pub fn host_label(workspace: &Workspace, pane: &Pane) -> Option<String> {
-    let host = workspace.tab_host(pane.active_tab()?)?;
-    Some(host.label())
-}
-
 pub fn page_session(page: &adw::TabPage) -> Option<SessionId> {
     page.child().widget_name().parse().ok().map(SessionId)
 }
