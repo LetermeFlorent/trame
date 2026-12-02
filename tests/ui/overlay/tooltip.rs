@@ -8,7 +8,7 @@ use trame::ui::frame::{EditAnchor, EditKind, EditTarget, EditorRequest};
 use trame::ui::{FrameLayout, Hit};
 use trame::workspace::Workspace;
 
-use crate::paint::{bubble_beside, paint_with};
+use crate::paint::{Look, bubble_beside, paint_with};
 use crate::{closed_sidebar, frame, text_system, workspace};
 
 fn renamed_rail() -> Workspace {
@@ -18,7 +18,7 @@ fn renamed_rail() -> Workspace {
 }
 
 fn paint(text: &mut TextSystem, frame: &FrameLayout, theme: &Theme, hover: Option<Hit>) -> Scene {
-    paint_with(text, frame, theme, hover, draw_tooltip)
+    paint_with(text, frame, Look { theme, hover }, draw_tooltip)
 }
 
 #[test]

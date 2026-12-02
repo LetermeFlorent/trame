@@ -17,7 +17,7 @@ use trame::ui::terminal::preview_rect;
 use trame::ui::{FrameSources, FrameView, Motion, UiMetrics, draw_frame};
 
 use self::helpers::quad_drawn_rect;
-use crate::paint::paint_with;
+use crate::paint::{Look, paint_with};
 use crate::{HEIGHT, WIDTH, frame, text_system, workspace};
 
 #[test]
@@ -26,9 +26,14 @@ fn draw_picture_pushes_scrim_picture_and_close_icon_inside_window() {
     let layout = frame(&mut text, &workspace());
     let theme = Theme::new(Appearance::Dark);
     let placed = place_picture(layout.bounds, &layout.metrics, 4000, 1000);
-    let scene = paint_with(&mut text, &layout, &theme, None, |scene, text, input| {
-        draw_picture(scene, text, input, Some(placed));
-    });
+    let scene = paint_with(
+        &mut text,
+        &layout,
+        Look::still(&theme),
+        |scene, text, input| {
+            draw_picture(scene, text, input, Some(placed));
+        },
+    );
     let quads = scene.quads();
     assert!(
         quads
@@ -78,9 +83,14 @@ fn draw_picture_clips_oversized_frame_to_margin_bounds() {
     let layout = frame(&mut text, &workspace());
     let theme = Theme::new(Appearance::Dark);
     let oversized = PictureFrame::centered(layout.bounds, 2000, 1500);
-    let scene = paint_with(&mut text, &layout, &theme, None, |scene, text, input| {
-        draw_picture(scene, text, input, Some(oversized));
-    });
+    let scene = paint_with(
+        &mut text,
+        &layout,
+        Look::still(&theme),
+        |scene, text, input| {
+            draw_picture(scene, text, input, Some(oversized));
+        },
+    );
     let pic = scene
         .quads()
         .iter()

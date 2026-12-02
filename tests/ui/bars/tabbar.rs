@@ -9,7 +9,7 @@ use trame::ui::{Density, FrameInput, FrameLayout, Motion, PanelSide, UiMetrics};
 use trame::workspace::Workspace;
 
 use super::painted_at;
-use crate::paint::paint_with;
+use crate::paint::{Look, paint_with};
 use crate::{frame, frame_with_metrics, input, text_system, workspace};
 
 const EPSILON: f32 = 0.01;
@@ -22,7 +22,7 @@ fn coloured(first: Option<Swatch>, second: Option<Swatch>) -> Workspace {
 }
 
 fn paint(text: &mut TextSystem, frame: &FrameLayout, theme: &Theme) -> Scene {
-    paint_with(text, frame, theme, None, draw_chrome)
+    paint_with(text, frame, Look::still(theme), draw_chrome)
 }
 
 fn rect_of(quad: &Quad) -> Rect {

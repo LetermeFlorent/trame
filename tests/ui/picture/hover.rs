@@ -6,7 +6,7 @@ use trame::ui::chrome::{
     place_picture, place_picture_open,
 };
 
-use crate::paint::paint_with;
+use crate::paint::{Look, paint_with};
 use crate::{HEIGHT, WIDTH, frame, text_system, workspace};
 
 #[test]
@@ -35,9 +35,14 @@ fn draw_picture_with_open_button_places_button_left_of_close_inside_window() {
 
     let placed =
         place_picture(layout.bounds, &layout.metrics, 400, 300).with_open(Some(open), Some(label));
-    let scene = paint_with(&mut text, &layout, &theme, None, |scene, text, input| {
-        draw_picture(scene, text, input, Some(placed));
-    });
+    let scene = paint_with(
+        &mut text,
+        &layout,
+        Look::still(&theme),
+        |scene, text, input| {
+            draw_picture(scene, text, input, Some(placed));
+        },
+    );
     let quads = scene.quads();
     assert!(
         quads
@@ -106,8 +111,13 @@ fn draw_hover_preview_places_card_above_or_below_anchor_inside_window() {
         size: (40, 30),
         pixels: &pixels,
     };
-    let scene = paint_with(&mut text, &layout, &theme, None, |scene, text, input| {
-        draw_hover_preview(scene, text, input, Some(preview));
-    });
+    let scene = paint_with(
+        &mut text,
+        &layout,
+        Look::still(&theme),
+        |scene, text, input| {
+            draw_hover_preview(scene, text, input, Some(preview));
+        },
+    );
     assert!(scene.quads().iter().any(|q| q.params[0] == 3.0));
 }
