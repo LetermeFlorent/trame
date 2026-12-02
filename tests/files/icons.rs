@@ -9,7 +9,7 @@ const ICON_BYTES: usize = (ICON_SIZE * ICON_SIZE * 4) as usize;
 #[test]
 fn an_imported_picture_is_saved_once_at_icon_size() {
     let sandbox = Sandbox::new("import");
-    let source = sandbox.picture("logo.png", 3, 5, &solid(3, 5, [10, 200, 30, 255]));
+    let source = sandbox.picture("logo.png", (3, 5), &solid(3, 5, [10, 200, 30, 255]));
     let id = import_icon(&source, &sandbox.icons()).expect("the picture is imported");
     let saved = sandbox.icons().join(format!("{id:016x}.png"));
     assert!(saved.is_file());
@@ -17,9 +17,9 @@ fn an_imported_picture_is_saved_once_at_icon_size() {
     assert_eq!(pixels.len(), ICON_BYTES);
     let middle = ((ICON_SIZE / 2 * ICON_SIZE + ICON_SIZE / 2) * 4) as usize;
     assert_eq!(pixels[middle..middle + 4], [10, 200, 30, 255]);
-    let copy = sandbox.picture("copy.png", 3, 5, &solid(3, 5, [10, 200, 30, 255]));
+    let copy = sandbox.picture("copy.png", (3, 5), &solid(3, 5, [10, 200, 30, 255]));
     assert_eq!(import_icon(&copy, &sandbox.icons()).ok(), Some(id));
-    let other = sandbox.picture("other.png", 3, 5, &solid(3, 5, [0, 0, 0, 255]));
+    let other = sandbox.picture("other.png", (3, 5), &solid(3, 5, [0, 0, 0, 255]));
     assert_ne!(import_icon(&other, &sandbox.icons()).ok(), Some(id));
     let names = fs::read_dir(sandbox.icons())
         .expect("the icon folder")
@@ -39,7 +39,7 @@ fn a_file_that_is_not_a_png_is_refused() {
 #[test]
 fn the_store_reads_an_icon_only_when_asked() {
     let sandbox = Sandbox::new("store");
-    let source = sandbox.picture("logo.png", 2, 2, &solid(2, 2, [255; 4]));
+    let source = sandbox.picture("logo.png", (2, 2), &solid(2, 2, [255; 4]));
     let id = import_icon(&source, &sandbox.icons()).expect("the picture is imported");
     let mut store = IconStore::new(Some(sandbox.icons()));
     assert_eq!(store.dir(), Some(sandbox.icons().as_path()));
@@ -65,7 +65,7 @@ fn a_store_without_a_folder_has_no_icons() {
 #[test]
 fn an_oversized_png_is_refused_without_allocating() {
     let sandbox = Sandbox::new("oversized");
-    let wide = sandbox.picture("wide.png", 8193, 1, &solid(8193, 1, [10, 20, 30, 255]));
+    let wide = sandbox.picture("wide.png", (8193, 1), &solid(8193, 1, [10, 20, 30, 255]));
     assert!(import_icon(&wide, &sandbox.icons()).is_err());
 
     let header_path = sandbox.root.join("huge.png");
