@@ -1,3 +1,7 @@
+mod curl;
+pub(super) mod layouts;
+pub(super) mod style;
+
 use gtk::prelude::*;
 use gtk::{graphene, pango};
 use trame::geometry::Rect;
@@ -9,10 +13,9 @@ use trame::ui::terminal::links::LinkSpan;
 
 use super::Paint;
 use super::boxes;
-use super::layouts;
 use super::strips::{RowCells, fit_scale};
-use super::style::{Style, decorate, style};
 use crate::gnome::view::theme::rgba;
+use style::{Style, decorate, style};
 
 const NUL_CHAR: char = '\0';
 

@@ -86,45 +86,11 @@ pub fn fit_scale(size: (f32, f32), room: (f32, f32)) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::fit_scale;
-    use gtk::pango;
-    use trame::term::Flags;
-
-    use crate::gnome::view::metrics::curl_rise;
-    use crate::gnome::view::paint::style::{curl_band, underline_kind, wave};
 
     #[test]
     fn glyphs_wider_or_taller_than_their_cells_shrink_to_fit() {
         assert_eq!(fit_scale((8.0, 16.0), (8.0, 17.0)), 1.0);
         assert_eq!(fit_scale((20.0, 16.0), (16.0, 17.0)), 0.8);
         assert_eq!(fit_scale((10.0, 34.0), (16.0, 17.0)), 0.5);
-    }
-
-    #[test]
-    fn curly_underline_bends_like_vte_arcs() {
-        let [start, rise, half, fall, end] = wave(10.0, 8.0, 20.0);
-        assert_eq!(
-            (start, half, end),
-            ((10.0, 20.0), (14.0, 20.0), (18.0, 20.0))
-        );
-        let weight = std::f32::consts::FRAC_1_SQRT_2;
-        let top = (start.1 + 2.0 * weight * rise.1 + half.1) / (2.0 + 2.0 * weight);
-        let bottom = (half.1 + 2.0 * weight * fall.1 + end.1) / (2.0 + 2.0 * weight);
-        assert!((20.0 - top - curl_rise(8.0)).abs() < 1e-4);
-        assert!((bottom - 20.0 - curl_rise(8.0)).abs() < 1e-4);
-        assert_eq!(
-            curl_band(103.0, 2.0 * curl_rise(9.0) + 1.0),
-            (105.0, 102.0, 5.0)
-        );
-    }
-
-    #[test]
-    fn hidden_cells_draw_no_underline() {
-        let mut hidden = Flags::HIDDEN;
-        hidden.insert(Flags::CURLY_UNDERLINE);
-        assert_eq!(underline_kind(hidden, true), pango::Underline::None);
-        assert_eq!(
-            underline_kind(Flags::CURLY_UNDERLINE, false),
-            pango::Underline::Error
-        );
     }
 }

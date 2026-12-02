@@ -3,7 +3,7 @@ use trame::theme::Rgba;
 
 use super::Paint;
 use super::strips::RowCells;
-use super::style::shown_colors;
+use super::text::style::shown_colors;
 use crate::gnome::view::theme::fill;
 
 pub(super) fn backgrounds(paint: &Paint, screen: &Screen, item: &RowCells) {

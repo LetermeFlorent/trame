@@ -2,11 +2,9 @@ mod bg;
 mod boxes;
 mod cursor;
 mod hover;
-pub(super) mod layouts;
 mod pictures;
 mod preedit;
 pub mod strips;
-mod style;
 mod text;
 
 use std::cell::OnceCell;
@@ -24,6 +22,8 @@ use super::TermView;
 use super::metrics::{self, Metrics};
 use super::theme::{dressed, fill};
 use strips::{RowCells, to_graphene};
+use text::layouts;
+pub(super) use text::layouts::Layouts;
 
 pub struct Paint<'a> {
     pub view: &'a TermView,

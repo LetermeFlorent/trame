@@ -15,7 +15,7 @@ use super::hover::HoverState;
 use super::images::PreviewCache;
 use super::live::BoundSession;
 use super::metrics::Metrics;
-use super::paint::layouts::Layouts;
+use super::paint::Layouts;
 use super::ptyxis::Look;
 use super::{images, input, live, paint, ptyxis, theme};
 use crate::gnome::worker::{ImageWorker, ReadyPixels};

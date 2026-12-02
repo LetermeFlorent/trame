@@ -8,9 +8,9 @@ use gtk::subclass::prelude::*;
 use trame::session::SessionId;
 use trame::term::Terminal;
 
-use super::Paint;
 use super::style::{Style, attributes, font};
 use crate::gnome::view::metrics::Metrics;
+use crate::gnome::view::paint::Paint;
 use crate::gnome::view::{TermView, live};
 
 const SHELVES: usize = 4;
@@ -56,7 +56,7 @@ impl Layouts {
     }
 }
 
-pub(super) fn framed<R>(
+pub fn framed<R>(
     view: &TermView,
     metrics: &Metrics,
     draw: impl FnOnce(SessionId, &mut Terminal, Option<&Path>) -> R,
@@ -71,7 +71,7 @@ pub(super) fn framed<R>(
     drawn
 }
 
-pub(super) fn of_run(paint: &Paint, text: &str, style: Style) -> pango::Layout {
+pub fn of_run(paint: &Paint, text: &str, style: Style) -> pango::Layout {
     let shelf = usize::from(style.bold) | (usize::from(style.italic) << 1);
     let mut layouts = paint.view.imp().layouts.borrow_mut();
     layouts.take(shelf, text, || {
