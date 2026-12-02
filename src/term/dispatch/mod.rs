@@ -49,14 +49,17 @@ impl Screen {
             ([], b'r') => self.set_scroll_region(raw().into(), params.raw(1).into()),
             ([], b's') => self.save_cursor(),
             ([], b'u') => self.restore_cursor(),
-            ([b' '], b'q') => {
-                self.cursor_shape = CursorShape::from_decscusr(raw());
-                self.cursor_shape_set = raw() != 0;
-            }
+            ([b' '], b'q') => self.set_cursor_shape(raw()),
             ([b'!'], b'p') => self.soft_reset(),
             _ => self.report(params, intermediates, action),
         }
     }
+
+    fn set_cursor_shape(&mut self, code: u16) {
+        self.cursor_shape = CursorShape::from_decscusr(code);
+        self.cursor_shape_set = code != 0;
+    }
+
     fn cursor_next_line(&mut self, count: usize) {
         self.move_down(count);
         self.carriage_return();
