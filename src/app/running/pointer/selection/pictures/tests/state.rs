@@ -86,7 +86,7 @@ fn picture_upload_skips_ready_larger_than_max_tex() {
 }
 
 #[test]
-fn picture_selecting_clear_resets_all_fields() {
+fn selecting_clear_resets_drag_held_cell_and_clicks() {
     let mut selecting = Selecting {
         drag: Some(SessionId(1)),
         held: Some((SessionId(1), MouseButton::Left)),
