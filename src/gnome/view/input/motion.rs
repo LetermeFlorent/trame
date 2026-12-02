@@ -10,7 +10,7 @@ use crate::gnome::view::imp::PointerState;
 use crate::gnome::view::{TermView, hover, live};
 
 const CURSOR_POINTER: &str = "pointer";
-const CURSOR_TEXT: &str = "text";
+pub(super) const CURSOR_TEXT: &str = "text";
 
 pub fn motion_controller(view: &TermView) -> gtk::EventControllerMotion {
     let motion = gtk::EventControllerMotion::new();
@@ -102,39 +102,6 @@ fn leave_view(view: &TermView) {
     apply_cursor(view, CURSOR_TEXT);
 }
 
-pub fn sync_key_mods(view: &TermView, keyval: gdk::Key, state: gdk::ModifierType, down: bool) {
-    let mut cur = view.imp().pointer.get();
-    let is_ctrl = matches!(keyval, gdk::Key::Control_L | gdk::Key::Control_R);
-    let is_shift = matches!(keyval, gdk::Key::Shift_L | gdk::Key::Shift_R);
-    let is_alt = matches!(keyval, gdk::Key::Alt_L | gdk::Key::Alt_R);
-    cur.ctrl = if is_ctrl {
-        down
-    } else {
-        state.contains(gdk::ModifierType::CONTROL_MASK)
-    };
-    cur.shift = if is_shift {
-        down
-    } else {
-        state.contains(gdk::ModifierType::SHIFT_MASK)
-    };
-    cur.alt = if is_alt {
-        down
-    } else {
-        state.contains(gdk::ModifierType::ALT_MASK)
-    };
-    view.imp().pointer.set(cur);
-    refresh_hover(view);
-}
-
-pub fn clear_mods(view: &TermView) {
-    let mut cur = view.imp().pointer.get();
-    cur.ctrl = false;
-    cur.shift = false;
-    cur.alt = false;
-    view.imp().pointer.set(cur);
-    apply_cursor(view, CURSOR_TEXT);
-}
-
 pub fn refresh_hover(view: &TermView) {
     let cur = view.imp().pointer.get();
     if view.picture_open() || cur.position.is_none() {
@@ -159,55 +126,4 @@ pub fn refresh_hover(view: &TermView) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn motion_extends_drags_reports_held_and_any_motion_once_per_cell() {
-        let drag = PointerState {
-            dragging: true,
-            last_cell: Some((0, 0)),
-            ..PointerState::default()
-        };
-        assert_eq!(
-            motion_step(&drag, (30, 99), false),
-            MotionStep::Extend((30, 99))
-        );
-        assert_eq!(motion_step(&drag, (0, 0), false), MotionStep::Hover);
-        let held = PointerState {
-            reported_button: Some(MouseButton::Left),
-            ..PointerState::default()
-        };
-        assert_eq!(
-            motion_step(&held, (1, 2), false),
-            MotionStep::Report(Some(MouseButton::Left), (1, 2))
-        );
-        let idle = PointerState::default();
-        assert_eq!(
-            motion_step(&idle, (1, 2), true),
-            MotionStep::Report(None, (1, 2))
-        );
-        assert_eq!(motion_step(&idle, (1, 2), false), MotionStep::Hover);
-    }
-
-    #[test]
-    fn leaving_forgets_the_hover_cell_but_not_a_held_one() {
-        let hovered = PointerState {
-            last_cell: Some((3, 4)),
-            position: Some((1.0, 1.0)),
-            ..PointerState::default()
-        };
-        let gone = left(hovered);
-        assert_eq!((gone.position, gone.last_cell), (None, None));
-        let held = PointerState {
-            reported_button: Some(MouseButton::Left),
-            ..hovered
-        };
-        assert_eq!(left(held).last_cell, Some((3, 4)));
-        let drag = PointerState {
-            dragging: true,
-            ..hovered
-        };
-        assert_eq!(left(drag).last_cell, Some((3, 4)));
-    }
-}
+mod tests;

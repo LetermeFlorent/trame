@@ -1,5 +1,6 @@
 mod hits;
 mod keys;
+mod mods;
 mod motion;
 mod mouse;
 mod pointer;
@@ -90,14 +91,14 @@ fn key_controller(view: &TermView, im: &gtk::IMMulticontext) -> gtk::EventContro
     let released = view.downgrade();
     keys.connect_key_released(move |_, keyval, _, state| {
         if let Some(view) = released.upgrade() {
-            motion::sync_key_mods(&view, keyval, state, false);
+            mods::sync_key_mods(&view, keyval, state, false);
         }
     });
     keys
 }
 
 fn key_pressed(view: &TermView, keyval: gdk::Key, state: gdk::ModifierType) -> bool {
-    motion::sync_key_mods(view, keyval, state, true);
+    mods::sync_key_mods(view, keyval, state, true);
     if view.picture_open() {
         return true;
     }
@@ -152,7 +153,7 @@ fn focus_watch(view: &TermView, im: &gtk::IMMulticontext) -> gtk::EventControlle
     focus.connect_leave(move |focus| {
         left_im.focus_out();
         if let Some(view) = left_view.upgrade() {
-            motion::clear_mods(&view);
+            mods::clear_mods(&view);
             hover::clear_hover(&view);
         }
         if let Some(widget) = focus.widget() {
