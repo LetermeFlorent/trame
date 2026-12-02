@@ -17,6 +17,8 @@ use combo::{chosen, combo, position};
 
 pub(super) use system::system;
 
+const INTERFACE_STEP: f64 = 10.0;
+
 pub fn display(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::PreferencesPage {
     let languages = LanguageChoice::ALL.map(LanguageChoice::label);
     let sides = sides(strings);
@@ -78,7 +80,7 @@ fn ranges() -> ((f64, f64, f64), (f64, f64, f64)) {
     let interface = (
         f64::from(MIN_INTERFACE_SIZE),
         f64::from(MAX_INTERFACE_SIZE),
-        10.0,
+        INTERFACE_STEP,
     );
     (sizes, interface)
 }
@@ -112,7 +114,7 @@ pub(super) fn read_interface(p: &Preferences) -> f64 {
 }
 
 pub(super) fn write_interface(p: &Preferences, value: f64) -> Preferences {
-    let steps = (value - f64::from(p.interface_size)) / 10.0;
+    let steps = (value - f64::from(p.interface_size)) / INTERFACE_STEP;
     p.step_interface_size(steps.round() as i32)
 }
 

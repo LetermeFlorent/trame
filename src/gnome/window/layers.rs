@@ -78,12 +78,12 @@ fn theme_and_maximize_signals(ctx: &Rc<WindowCtx>) {
         if let Some(c) = weak.upgrade()
             && mgr.system_supports_color_schemes()
         {
-            let app = if mgr.is_dark() {
+            let appearance = if mgr.is_dark() {
                 Appearance::Dark
             } else {
                 Appearance::Light
             };
-            c.state.borrow_mut().set_appearance(app);
+            c.state.borrow_mut().set_appearance(appearance);
             refresh(&c);
         }
     });

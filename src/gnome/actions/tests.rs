@@ -7,6 +7,7 @@ use trame::desk::DeskSetup;
 use trame::display::Platform;
 use trame::host::persist::Slot;
 use trame::input::{ACTIONS, Combo, Command, Keymap, Overrides};
+use trame::locale::Language;
 use trame::preferences::Preferences;
 use trame::session::SessionId;
 use trame::theme::Appearance;
@@ -14,6 +15,7 @@ use trame::ui::frame::{EditTarget, MenuEntry};
 use trame::workspace::Edge;
 
 use super::commands::{NAMES, accel_table};
+use super::menus::label;
 use super::targets::{Act, INSTANCE_ACTS, PANE_ACTS, TAB_ACTS, run_on};
 use crate::gnome::state::WindowState;
 
@@ -110,4 +112,14 @@ fn every_key_binds_one_action_and_ctrl_c_stays_with_the_shell() {
             .iter()
             .all(|n| NAMES.iter().filter(|o| *o == n).count() == 1)
     );
+}
+
+#[test]
+fn every_menu_action_has_a_label_in_every_language() {
+    let acts = INSTANCE_ACTS.iter().chain(&TAB_ACTS).chain(&PANE_ACTS);
+    for language in [Language::English, Language::French] {
+        for (name, act) in acts.clone() {
+            assert!(!label(language.strings(), *act).is_empty(), "{name}");
+        }
+    }
 }

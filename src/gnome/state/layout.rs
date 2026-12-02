@@ -1,6 +1,8 @@
+use std::collections::HashSet;
 use std::time::Instant;
 
 use trame::desk::{Effect, Effects};
+use trame::host::power::Shown;
 use trame::preferences::Preferences;
 use trame::session::SessionId;
 use trame::text::DEFAULT_LINE_HEIGHT;
@@ -71,6 +73,24 @@ impl WindowState {
         self.frame = FrameLayout::compute_with(&mut self.text, &input, &mut self.motion);
         self.desk.workspace.sidebar = mode;
         self.motion.finish_layout();
+    }
+
+    fn mark_sessions(&mut self) {
+        let sessions = &self.desk.sessions;
+        self.frame
+            .mark_working(&self.desk.workspace, |id| sessions.working(id));
+    }
+
+    fn sync_rest(&mut self) {
+        let shown: HashSet<SessionId> = self.frame.panes.iter().filter_map(|p| p.active).collect();
+        let tabs = self.desk.sessions.map().iter().filter_map(|(&id, s)| {
+            Some(Shown {
+                id,
+                shell: s.shell_id()?,
+                shown: shown.contains(&id),
+            })
+        });
+        self.desk.power.set_tabs(tabs);
     }
 
     pub fn apply(&mut self, effects: Effects) {

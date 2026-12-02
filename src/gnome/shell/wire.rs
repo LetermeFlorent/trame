@@ -25,9 +25,9 @@ pub fn wire(ctx: &Rc<WindowCtx>) {
 }
 
 fn wire_rows(ctx: &Rc<WindowCtx>) {
-    let picked = Rc::downgrade(ctx);
+    let weak = Rc::downgrade(ctx);
     ctx.shell.sidebar.list.connect_row_selected(move |_, row| {
-        let (Some(c), Some(row)) = (picked.upgrade(), row) else {
+        let (Some(c), Some(row)) = (weak.upgrade(), row) else {
             return;
         };
         if c.shell.syncing.get() {
@@ -69,9 +69,9 @@ fn wire_actions(ctx: &Rc<WindowCtx>) {
 }
 
 fn wire_add(ctx: &Rc<WindowCtx>) {
-    let added = Rc::downgrade(ctx);
+    let weak = Rc::downgrade(ctx);
     ctx.shell.sidebar.add.connect_clicked(move |_| {
-        if let Some(c) = added.upgrade() {
+        if let Some(c) = weak.upgrade() {
             let exiting = c.exiting();
             commit(&c, |s| s.run_command(exiting, Command::NewInstance));
         }
@@ -79,9 +79,9 @@ fn wire_add(ctx: &Rc<WindowCtx>) {
 }
 
 fn wire_toggle(ctx: &Rc<WindowCtx>) {
-    let shown = Rc::downgrade(ctx);
+    let weak = Rc::downgrade(ctx);
     ctx.shell.split.connect_show_sidebar_notify(move |split| {
-        let Some(c) = shown.upgrade() else {
+        let Some(c) = weak.upgrade() else {
             return;
         };
         if c.shell.syncing.get() || split.is_collapsed() {
@@ -93,9 +93,9 @@ fn wire_toggle(ctx: &Rc<WindowCtx>) {
         };
         relayout(&c, |s| s.desk.workspace.sidebar = mode);
     });
-    let folded = Rc::downgrade(ctx);
+    let weak = Rc::downgrade(ctx);
     ctx.shell.split.connect_collapsed_notify(move |_| {
-        if let Some(c) = folded.upgrade() {
+        if let Some(c) = weak.upgrade() {
             refresh(&c);
         }
     });
@@ -162,9 +162,9 @@ pub(super) fn resize(s: &mut WindowState, width: f32, start: Option<f32>) {
 }
 
 fn wire_banner(ctx: &Rc<WindowCtx>) {
-    let restart = Rc::downgrade(ctx);
+    let weak = Rc::downgrade(ctx);
     ctx.shell.notices.banner.connect_button_clicked(move |_| {
-        if let Some(c) = restart.upgrade() {
+        if let Some(c) = weak.upgrade() {
             commit(&c, |s| s.ask_close(Closing::Update));
         }
     });

@@ -12,6 +12,7 @@ use std::rc::{Rc, Weak};
 
 use adw::prelude::*;
 use gtk::{gdk, glib};
+use trame::log_error;
 use trame::session::SessionId;
 use trame::ui::frame::{EditTarget, MenuEntry};
 use trame::workspace::PaneId;
@@ -24,6 +25,8 @@ use super::window::timer::{commit, relayout};
 pub use carry::{CARRIED, fits, land, tab_types};
 pub use lone::torn_out;
 use pages::{HostBadge, page_session};
+
+const NEW_TAB: &str = "win.pane-new-tab";
 
 pub struct Leaf {
     pub widget: gtk::Box,
@@ -104,14 +107,14 @@ fn wire_bar(ctx: &Rc<WindowCtx>, bar: &adw::TabBar, view: &adw::TabView, pane: P
         let (Some(c), Some(bar)) = (weak.upgrade(), gesture.widget()) else {
             return;
         };
-        let primary = gesture
+        let control = gesture
             .current_event_state()
             .contains(gdk::ModifierType::CONTROL_MASK);
-        match (spot(&bar, x, y), primary, presses) {
+        match (spot(&bar, x, y), control, presses) {
             (Spot::Tab, true, _) => commit(&c, |s| {
-                let tab = s.desk.workspace.active_instance();
-                let tab = tab.and_then(|i| i.panes.get(&pane)?.tabs.first().copied());
-                if let Some(tab) = tab {
+                let instance = s.desk.workspace.active_instance();
+                let first = instance.and_then(|i| i.panes.get(&pane)?.tabs.first().copied());
+                if let Some(tab) = first {
                     s.desk.workspace.toggle_even_tabs(tab);
                 }
             }),
@@ -121,11 +124,11 @@ fn wire_bar(ctx: &Rc<WindowCtx>, bar: &adw::TabBar, view: &adw::TabView, pane: P
                 }
             }
             (Spot::Bar, false, 2) => {
-                let _ = gtk::prelude::WidgetExt::activate_action(
-                    &c.window,
-                    "win.pane-new-tab",
-                    Some(&pane.0.to_variant()),
-                );
+                let target = pane.0.to_variant();
+                let opened = WidgetExt::activate_action(&c.window, NEW_TAB, Some(&target));
+                if let Err(error) = opened {
+                    log_error!("new tab action failed: {error}");
+                }
             }
             _ => {}
         }

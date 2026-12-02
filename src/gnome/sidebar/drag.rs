@@ -12,7 +12,7 @@ use crate::gnome::tabs::{CARRIED, torn_out};
 use crate::gnome::window::WindowCtx;
 use crate::gnome::window::timer::{refresh, settle_now};
 
-type Carried = (WindowKey, InstanceId);
+type CarriedInstance = (WindowKey, InstanceId);
 
 pub fn wire_drag(ctx: &Rc<WindowCtx>) {
     ctx.shell.sidebar.list.add_controller(drag_source(ctx));
@@ -93,16 +93,16 @@ fn live(weak: &Weak<WindowCtx>) -> Option<Rc<WindowCtx>> {
     weak.upgrade().filter(|c| !c.shell.syncing.get())
 }
 
-pub(super) fn pack((key, id): Carried) -> u64 {
+pub(super) fn pack((key, id): CarriedInstance) -> u64 {
     (u64::from(key.0) << u32::BITS) | u64::from(id.0)
 }
 
-pub(super) fn unpack(value: u64) -> Carried {
+pub(super) fn unpack(value: u64) -> CarriedInstance {
     let key = WindowKey((value >> u32::BITS) as u32);
     (key, InstanceId(value as u32))
 }
 
-fn dropped(ctx: &Rc<WindowCtx>, (from, id): Carried, to: Option<usize>) {
+fn dropped(ctx: &Rc<WindowCtx>, (from, id): CarriedInstance, to: Option<usize>) {
     if from == ctx.key {
         let mut s = ctx.state.borrow_mut();
         let last = s.desk.workspace.instances.len().saturating_sub(1);

@@ -104,8 +104,8 @@ fn add_target(ctx: &Rc<WindowCtx>) -> gtk::DropTarget {
     let weak = Rc::downgrade(ctx);
     add.connect_drop(move |target, _, _, _| {
         lit.set_visible(false);
-        let c = weak.upgrade();
-        c.is_some_and(|c| land(&c, target, DropTarget::NewInstance))
+        weak.upgrade()
+            .is_some_and(|c| land(&c, target, DropTarget::NewInstance))
     });
     add
 }

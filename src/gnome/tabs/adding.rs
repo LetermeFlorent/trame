@@ -5,6 +5,7 @@ use std::rc::Rc;
 use adw::prelude::*;
 use gtk::gdk;
 use trame::input::Command;
+use trame::log_error;
 use trame::workspace::PaneId;
 
 use crate::gnome::actions::pane_menu;
@@ -68,7 +69,9 @@ fn split_button(
             return;
         }
         c.state.borrow_mut().desk.focus_pane(pane);
-        let _ = button.activate_action(split_action(shift), None);
+        if let Err(error) = button.activate_action(split_action(shift), None) {
+            log_error!("split action failed: {error}");
+        }
     });
     split.set_tooltip_text(command_label(strings, Command::SplitRight));
     split.add_css_class("flat");

@@ -23,7 +23,7 @@ type OnMode = Box<dyn Fn(bool)>;
 #[derive(Clone)]
 pub struct HostFields(Rc<Fields>);
 
-pub struct Fields {
+struct Fields {
     rows: [adw::EntryRow; 4],
     cancel: adw::ButtonRow,
     original: RefCell<Option<SshHost>>,

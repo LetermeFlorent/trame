@@ -60,11 +60,11 @@ pub fn swatch_rule(theme: &Theme, swatch: Swatch, paint: Paint) -> (String, Stri
     let ink = hex(color.ink().to_rgb8());
     let class = format!("{CLASS_PREFIX}{}-{fill}", paint.name());
     let layer = |color: String| format!("background-image: linear-gradient({color}, {color});");
+    let tint = || format!("alpha(#{fill}, {})", theme.swatch_tint(swatch).a);
     let rule = match paint {
         Paint::Avatar => format!(".{class} > avatar {{ background: #{fill}; color: #{ink}; }}"),
         Paint::Tint => {
-            let tint = layer(format!("alpha(#{fill}, {})", theme.swatch_tint(swatch).a));
-            format!("row.{class} {{ {tint} }}")
+            format!("row.{class} {{ {} }}", layer(tint()))
         }
         Paint::Fill => {
             let solid = layer(format!("#{fill}"));
@@ -81,7 +81,7 @@ pub fn swatch_rule(theme: &Theme, swatch: Swatch, paint: Paint) -> (String, Stri
         Paint::TabFill | Paint::TabTint => {
             let under = match paint {
                 Paint::TabFill => format!("#{}", hex(theme.terminal_under(Some(swatch)).to_rgb8())),
-                _ => format!("alpha(#{fill}, {})", theme.swatch_tint(swatch).a),
+                _ => tint(),
             };
             let accent = format!("inset 0 {ACCENT}px #{fill}");
             format!("tab.{class} {{ box-shadow: {accent}, inset 0 0 0 {COVER}px {under}; }}")

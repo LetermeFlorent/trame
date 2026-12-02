@@ -1,7 +1,6 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use trame::desk::{Desk, Grids};
-use trame::host::power::Shown;
 use trame::input::Keymap;
 use trame::session::SessionId;
 use trame::text::TextSystem;
@@ -39,24 +38,6 @@ impl WindowState {
             grids.add_pane(&pane.tabs, pane.active, size);
         }
         grids
-    }
-
-    pub fn mark_sessions(&mut self) {
-        let sessions = &self.desk.sessions;
-        self.frame
-            .mark_working(&self.desk.workspace, |id| sessions.working(id));
-    }
-
-    pub fn sync_rest(&mut self) {
-        let shown: HashSet<SessionId> = self.frame.panes.iter().filter_map(|p| p.active).collect();
-        let tabs = self.desk.sessions.map().iter().filter_map(|(&id, s)| {
-            Some(Shown {
-                id,
-                shell: s.shell_id()?,
-                shown: shown.contains(&id),
-            })
-        });
-        self.desk.power.set_tabs(tabs);
     }
 }
 
