@@ -1,5 +1,6 @@
 use trame::geometry::Point;
-use trame::ui::{Density, FrameLayout, Hit, PanelSide, UiMetrics};
+use trame::text::TextSystem;
+use trame::ui::{Density, FrameInput, FrameLayout, Hit, PanelSide, UiMetrics};
 
 use crate::{WIDTH, frame_with_metrics, text_system, workspace};
 
@@ -11,6 +12,13 @@ fn row_height(frame: &FrameLayout) -> f32 {
     frame.sidebar.as_ref().expect("the panel is open").rows[0]
         .rect
         .height
+}
+
+fn folded_and_peeked(text: &mut TextSystem, input: &mut FrameInput) -> (FrameLayout, FrameLayout) {
+    input.width = 500.0;
+    let folded = FrameLayout::compute(text, input);
+    input.peek = true;
+    (folded, FrameLayout::compute(text, input))
 }
 
 #[test]
@@ -109,10 +117,7 @@ fn a_peeked_sidebar_floats_over_the_terminals_of_a_narrow_window() {
     let mut text = text_system();
     let workspace = workspace();
     let mut input = crate::input(&workspace, UiMetrics::new(1.0));
-    input.width = 500.0;
-    let folded = FrameLayout::compute(&mut text, &input);
-    input.peek = true;
-    let peeked = FrameLayout::compute(&mut text, &input);
+    let (folded, peeked) = folded_and_peeked(&mut text, &mut input);
     let sidebar = peeked.sidebar.as_ref().expect("the sidebar floats");
     let floating = |frame: &FrameLayout| frame.side.intersect(frame.content).width > 0.0;
     assert!(floating(&peeked) && !floating(&folded));
@@ -131,10 +136,7 @@ fn releasing_on_a_row_or_pressing_the_terminals_folds_the_overlay_sidebar() {
     let mut text = text_system();
     let workspace = workspace();
     let mut input = crate::input(&workspace, UiMetrics::new(1.0));
-    input.width = 500.0;
-    let folded = FrameLayout::compute(&mut text, &input);
-    input.peek = true;
-    let peeked = FrameLayout::compute(&mut text, &input);
+    let (folded, peeked) = folded_and_peeked(&mut text, &mut input);
     let sidebar = peeked.sidebar.as_ref().expect("the sidebar floats");
     let row = sidebar.rows[1].rect.center();
     let terminal = Point::new(peeked.side.right() + 40.0, peeked.content.center().y);
