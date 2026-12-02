@@ -9,6 +9,10 @@ use super::GridPaint;
 const BAR_RATIO: f32 = 1.0 / 7.0;
 const HOLLOW_STROKE_RATIO: f32 = 0.5;
 
+pub(super) fn bar_width(metrics: &CellMetrics) -> f32 {
+    (metrics.font_size * BAR_RATIO).round().max(1.0)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CursorPlace {
     pub row: usize,
@@ -66,7 +70,7 @@ impl CursorPlace {
 
     pub(super) fn draw_outline(&self, scene: &mut Scene, grid: &GridPaint, cell: Rect) {
         let theme = grid.theme;
-        let stroke = (grid.metrics.font_size * BAR_RATIO).round().max(1.0);
+        let stroke = bar_width(&grid.metrics);
         match self.shape {
             CursorShape::Block if !grid.paint.focused => {
                 scene.border(

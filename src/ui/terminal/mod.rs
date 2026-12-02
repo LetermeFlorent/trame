@@ -84,15 +84,7 @@ pub fn draw_terminal(
     if let Some(cursor) = grid.cursor {
         cursor.draw_outline(scene, &grid, cursor.rect(origin, &metrics));
     }
-    if let (Some(preedit), Some(caret)) = (paint.preedit, paint.screen.caret) {
-        let right = paint.origin.x + paint.screen.cols as f32 * metrics.width;
-        let place = preedit.place(
-            caret.rect(origin, &metrics),
-            (paint.origin.x, right),
-            &metrics,
-        );
-        draw_preedit(scene, text, &grid, &place, &preedit.text);
-    }
+    draw_preedit(scene, text, &grid, origin);
 }
 
 fn visible_rows<'a>(

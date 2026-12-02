@@ -1,12 +1,11 @@
 use unicode_width::UnicodeWidthChar;
 
 use super::GridPaint;
+use super::cursor::bar_width;
 use crate::geometry::{Point, Rect};
 use crate::render::Scene;
 use crate::term::Marks;
 use crate::text::{CellMetrics, CellText, TextSystem};
-
-const CARET_RATIO: f32 = 1.0 / 7.0;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Preedit {
@@ -32,7 +31,7 @@ impl Preedit {
         };
         let width = width_of(&self.text);
         let x = cell.x.min(right - width).max(left);
-        let thin = (metrics.font_size * CARET_RATIO).round().max(1.0);
+        let thin = bar_width(metrics);
         let caret = self
             .cursor
             .and_then(|(_, end)| self.text.get(..end))
@@ -48,15 +47,23 @@ pub(super) fn draw_preedit(
     scene: &mut Scene,
     text: &mut TextSystem,
     grid: &GridPaint,
-    place: &PreeditPlace,
-    preedit: &str,
+    origin: Point,
 ) {
+    let paint = grid.paint;
+    let (Some(preedit), Some(caret)) = (paint.preedit, paint.screen.caret) else {
+        return;
+    };
     let metrics = &grid.metrics;
-    let color = grid.theme.foreground;
+    let right = paint.origin.x + paint.screen.cols as f32 * metrics.width;
+    let place = preedit.place(
+        caret.rect(origin, metrics),
+        (paint.origin.x, right),
+        metrics,
+    );
     let area = place.area;
     scene.fill(area, grid.theme.terminal, 0.0);
     let mut x = area.x;
-    for ch in preedit.chars() {
+    for ch in preedit.text.chars() {
         let columns = ch.width().unwrap_or(0) as u8;
         if columns == 0 {
             continue;
@@ -68,9 +75,15 @@ pub(super) fn draw_preedit(
             italic: false,
             columns,
         };
-        text.draw_cell(scene, glyph, Point::new(x, area.y), color);
+        text.draw_cell(scene, glyph, Point::new(x, area.y), grid.theme.foreground);
         x += f32::from(columns) * metrics.width;
     }
+    draw_marks(scene, grid, &place);
+}
+
+fn draw_marks(scene: &mut Scene, grid: &GridPaint, place: &PreeditPlace) {
+    let metrics = &grid.metrics;
+    let area = place.area;
     let thickness = metrics.underline_thickness.max(1.0);
     let underline = Rect::new(
         area.x,
@@ -78,7 +91,7 @@ pub(super) fn draw_preedit(
         area.width,
         thickness,
     );
-    scene.fill(underline, color, 0.0);
+    scene.fill(underline, grid.theme.foreground, 0.0);
     if let Some(caret) = place.caret {
         scene.fill(caret, grid.theme.accent, 0.0);
     }
