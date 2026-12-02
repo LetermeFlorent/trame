@@ -1,5 +1,6 @@
 mod commands;
 mod copy;
+mod ime;
 mod keyboard;
 mod memo;
 mod paste;
