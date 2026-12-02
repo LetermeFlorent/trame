@@ -67,7 +67,7 @@ jobs:
       - name: Install the display and drivers
         uses: ./.github/actions/linux-packages
         with:
-          extra: xvfb
+          extra: weston
 
       - uses: taiki-e/install-action@5488ac5a951645ce95062214902ac4b6bc1a1037
         with:
@@ -88,7 +88,10 @@ jobs:
       - name: Install the .deb and open trame
         run: |
           sudo apt-get install -y ./dist/*.deb
-          xvfb-run -a trame > trame.log 2>&1 &
+          export XDG_RUNTIME_DIR=$(mktemp -d) WAYLAND_DISPLAY=wl-ci
+          weston --backend=headless-backend.so --use-pixman --socket=wl-ci > weston.log 2>&1 &
+          for _ in $(seq 30); do test -S "$XDG_RUNTIME_DIR/wl-ci" && break; sleep 1; done
+          trame > trame.log 2>&1 &
           for _ in $(seq 30); do
             pid=$(pgrep -x trame) && pgrep -P "$pid" > /dev/null && break
             sleep 1
@@ -230,7 +233,7 @@ jobs:
       - name: Install the display and the password prompt
         uses: ./.github/actions/linux-packages
         with:
-          extra: xvfb policykit-1
+          extra: weston policykit-1
 
       - uses: taiki-e/install-action@5488ac5a951645ce95062214902ac4b6bc1a1037
         with:
@@ -245,7 +248,10 @@ jobs:
           cargo deb --no-build --output old.deb
           git checkout Cargo.toml Cargo.lock
           sudo apt-get install -y --allow-downgrades ./old.deb
-          xvfb-run -a trame --install > old.log 2>&1 &
+          export XDG_RUNTIME_DIR=$(mktemp -d) WAYLAND_DISPLAY=wl-ci
+          weston --backend=headless-backend.so --use-pixman --socket=wl-ci > weston.log 2>&1 &
+          for _ in $(seq 30); do test -S "$XDG_RUNTIME_DIR/wl-ci" && break; sleep 1; done
+          trame --install > old.log 2>&1 &
           for _ in $(seq 120); do
             case "$(dpkg-query -W -f='${Status} ${Version}' trame)" in
               "install ok installed 0.0.1-1") ;;
