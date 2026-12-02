@@ -21,6 +21,7 @@ struct Run {
     columns: usize,
     text: String,
     style: Style,
+    alone: bool,
 }
 
 pub fn draw_row(paint: &Paint, screen: &Screen, item: &RowCells, block: Option<CursorPlace>) {
@@ -51,14 +52,14 @@ pub fn draw_row(paint: &Paint, screen: &Screen, item: &RowCells, block: Option<C
             }
         }
         let text = cell_text(cell, line, col, columns);
-        let alone = !text.is_ascii() || cell.flags.contains(Flags::WIDE);
         let next = Run {
             col,
             columns,
+            alone: !text.is_ascii() || cell.flags.contains(Flags::WIDE),
             text,
             style: next_style,
         };
-        place(paint, item.y, &mut run, next, alone);
+        place(paint, item.y, &mut run, next);
     }
     flush(paint, item.y, run);
 }
@@ -71,12 +72,12 @@ fn draw_box(paint: &Paint, area: graphene::Rect, ch: char, color: Rgba) -> bool 
     boxes::draw_cell(paint.snapshot, ch, rect, color, *width)
 }
 
-fn place(paint: &Paint, y: f32, run: &mut Option<Run>, next: Run, alone: bool) {
-    if alone || !run.as_ref().is_some_and(|cur| cur.style == next.style) {
+fn place(paint: &Paint, y: f32, run: &mut Option<Run>, next: Run) {
+    if next.alone || !run.as_ref().is_some_and(|cur| cur.style == next.style) {
         flush(paint, y, run.take());
     }
     match run.as_mut() {
-        _ if alone => flush(paint, y, Some(next)),
+        _ if next.alone => flush(paint, y, Some(next)),
         Some(active) => {
             active.text.push_str(&next.text);
             active.columns += next.columns;
