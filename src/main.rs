@@ -18,7 +18,8 @@ fn main() {
         return;
     }
     if let Err(error) = start() {
-        fatal::report(&format!("trame could not start: {error}"));
+        let strings = trame::locale::system_language().strings();
+        fatal::report(&format!("{}: {error}", strings.could_not_start));
         std::process::exit(1);
     }
 }

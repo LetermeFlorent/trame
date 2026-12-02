@@ -110,5 +110,6 @@ pub struct Strings {
     pub shell_exited_at_once: &'static str,
     pub new_window: &'static str,
     pub about: &'static str,
+    pub could_not_start: &'static str,
     pub keys: &'static KeyStrings,
 }
