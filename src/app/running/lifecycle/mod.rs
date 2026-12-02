@@ -69,11 +69,12 @@ impl Running {
             .power
             .set_background(self.visibility.seen_hidden());
         let save = self.save_deadline();
-        let text = self.desk.transcript_deadline(Instant::now());
-        let loader = self.loader_wake(Instant::now());
-        let work = self.work_wake(Instant::now());
-        let secret = self.desk.sessions.secret_deadline(Instant::now());
-        let remote = self.desk.redial(Instant::now());
+        let now = Instant::now();
+        let text = self.desk.transcript_deadline(now);
+        let loader = self.loader_wake(now);
+        let work = self.work_wake(now);
+        let secret = self.desk.sessions.secret_deadline(now);
+        let remote = self.desk.redial(now);
         self.apply(remote.effects);
         save.into_iter()
             .chain(text)

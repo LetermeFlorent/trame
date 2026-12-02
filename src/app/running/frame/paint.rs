@@ -79,7 +79,7 @@ impl Running {
                 drag: drag.as_ref(),
                 loader: loader.as_ref(),
                 icons: &self.desk.icons,
-                links: self.desk.preferences.detect_links.then_some(&self.links),
+                links: on.then_some(&self.links),
                 cwd: Some(&|id| cwds.get(&id).cloned().flatten()),
                 picture: self.picture_frame(),
                 preview,
