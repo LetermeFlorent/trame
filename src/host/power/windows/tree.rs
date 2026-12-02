@@ -1,13 +1,13 @@
 use std::collections::{HashMap, VecDeque};
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 
-use windows_sys::Win32::Foundation::{FILETIME, HANDLE, INVALID_HANDLE_VALUE};
+use windows_sys::Win32::Foundation::{FILETIME, HANDLE, INVALID_HANDLE_VALUE, STILL_ACTIVE};
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
 use windows_sys::Win32::System::SystemInformation::GetSystemTimePreciseAsFileTime;
 use windows_sys::Win32::System::Threading::{
-    GetCurrentProcess, GetCurrentProcessId, GetProcessTimes, OpenProcess,
+    GetCurrentProcess, GetCurrentProcessId, GetExitCodeProcess, GetProcessTimes, OpenProcess,
     PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION,
 };
 
@@ -18,7 +18,7 @@ pub struct Member {
     pub handle: OwnedHandle,
 }
 
-pub fn descendants(saved: impl IntoIterator<Item = (u32, u64)>) -> (u64, Vec<Member>) {
+pub fn descendants(saved: impl IntoIterator<Item = (u32, u64, HANDLE)>) -> (u64, Vec<Member>) {
     let taken = now();
     let pairs = snapshot();
     let own = unsafe { GetCurrentProcessId() };
@@ -27,7 +27,10 @@ pub fn descendants(saved: impl IntoIterator<Item = (u32, u64)>) -> (u64, Vec<Mem
     };
     let exited = saved
         .into_iter()
-        .filter(|(id, _)| pairs.iter().all(|(alive, _)| alive != id));
+        .filter(|&(id, _, handle)| {
+            has_exited(handle) || pairs.iter().all(|&(alive, _)| alive != id)
+        })
+        .map(|(id, since, _)| (id, since));
     let mut born: HashMap<u32, u64> = exited.chain([(own, own_born)]).collect();
     let mut queue: VecDeque<u32> = born.keys().copied().collect();
     let mut members = Vec::new();
@@ -89,6 +92,12 @@ fn open(id: u32) -> Option<OwnedHandle> {
     let access = PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SET_INFORMATION;
     let raw = unsafe { OpenProcess(access, 0, id) };
     (!raw.is_null()).then(|| unsafe { OwnedHandle::from_raw_handle(raw) })
+}
+
+fn has_exited(process: HANDLE) -> bool {
+    let mut code = 0;
+    let read = unsafe { GetExitCodeProcess(process, &mut code) } != 0;
+    read && code != STILL_ACTIVE.cast_unsigned()
 }
 
 fn born_of(process: HANDLE) -> Option<u64> {
