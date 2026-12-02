@@ -124,18 +124,8 @@ impl InstanceRow {
         }
     }
 
-    pub fn update(&self, inst: &Instance, desk: &Desk, swatches: &Swatches, phase: f32) {
-        let name = inst.shown_name(desk.strings.instance_name);
-        if self.name.text().as_str() != &*name {
-            self.name.set_text(&name);
-            self.avatar.set_text(Some(&name));
-            let label = gtk::accessible::Property::Label(&name);
-            self.widget.update_property(&[label]);
-            if self.widget.has_tooltip() {
-                self.widget.set_tooltip_text(Some(&name));
-            }
-            self.look.replace(None);
-        }
+    pub fn update(&self, inst: &Instance, desk: &Desk, phase: f32) {
+        self.rename(&inst.shown_name(desk.strings.instance_name));
         let count = inst.tab_count().to_string();
         if self.count.text() != count {
             self.count.set_text(&count);
@@ -145,6 +135,23 @@ impl InstanceRow {
         }
         let working = inst.tabs().into_iter().any(|id| desk.sessions.working(id));
         self.slot.update(working, phase);
+    }
+
+    fn rename(&self, name: &str) {
+        if self.name.text().as_str() == name {
+            return;
+        }
+        self.name.set_text(name);
+        self.avatar.set_text(Some(name));
+        let label = gtk::accessible::Property::Label(name);
+        self.widget.update_property(&[label]);
+        if self.widget.has_tooltip() {
+            self.widget.set_tooltip_text(Some(name));
+        }
+        self.look.replace(None);
+    }
+
+    pub fn paint(&self, inst: &Instance, desk: &Desk, swatches: &Swatches) {
         let emblem = desk.workspace.shown_emblem(inst);
         let image = matches!(emblem, Emblem::Image(id) if desk.icons.pixels(id).is_some());
         let theme = &desk.theme;

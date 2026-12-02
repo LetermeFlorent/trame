@@ -20,9 +20,6 @@ use winit::keyboard::ModifiersState;
 
 const START_CELL: (f32, f32) = (8.0, 17.0);
 
-type InitGeom = ((f32, f32), f32, UiMetrics);
-type InitParts = (Desk, TextSystem, FrameLayout, Motion);
-
 pub struct WindowState {
     pub desk: Desk,
     pub text: TextSystem,
@@ -60,14 +57,7 @@ impl WindowState {
         let desk = Desk::new(setup);
         let mut motion = Motion::default();
         let frame = queries::initial_frame(&mut text, &desk, size, metrics, &mut motion);
-        Ok(Self::build(
-            (desk, text, frame, motion),
-            (size, scale, metrics),
-        ))
-    }
-
-    fn build((desk, text, frame, motion): InitParts, (size, scale, metrics): InitGeom) -> Self {
-        Self {
+        Ok(Self {
             desk,
             text,
             metrics,
@@ -92,6 +82,6 @@ impl WindowState {
             modifiers: ModifiersState::empty(),
             picture_open: false,
             raise: false,
-        }
+        })
     }
 }

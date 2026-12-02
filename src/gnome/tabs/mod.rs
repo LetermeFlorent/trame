@@ -112,29 +112,37 @@ fn wire_bar(ctx: &Rc<WindowCtx>, bar: &adw::TabBar, view: &adw::TabView, pane: P
             .current_event_state()
             .contains(gdk::ModifierType::CONTROL_MASK);
         match (spot(&bar, x, y), control, presses) {
-            (Spot::Tab, true, _) => commit(&c, |s| {
-                let instance = s.desk.workspace.active_instance();
-                let first = instance.and_then(|i| i.panes.get(&pane)?.tabs.first().copied());
-                if let Some(tab) = first {
-                    s.desk.workspace.toggle_even_tabs(tab);
-                }
-            }),
-            (Spot::Tab, false, 2) => {
-                if let Some(id) = view.selected_page().as_ref().and_then(page_session) {
-                    dialogs::open(&c, EditTarget::Tab(id), MenuEntry::Rename);
-                }
-            }
-            (Spot::Bar, false, 2) => {
-                let target = pane.0.to_variant();
-                let opened = WidgetExt::activate_action(&c.window, NEW_TAB, Some(&target));
-                if let Err(error) = opened {
-                    log_error!("new tab action failed: {error}");
-                }
-            }
+            (Spot::Tab, true, _) => even_tabs(&c, pane),
+            (Spot::Tab, false, 2) => rename_selected(&c, &view),
+            (Spot::Bar, false, 2) => new_tab(&c, pane),
             _ => {}
         }
     });
     bar.add_controller(click);
+}
+
+fn even_tabs(c: &Rc<WindowCtx>, pane: PaneId) {
+    commit(c, |s| {
+        let instance = s.desk.workspace.active_instance();
+        let first = instance.and_then(|i| i.panes.get(&pane)?.tabs.first().copied());
+        if let Some(tab) = first {
+            s.desk.workspace.toggle_even_tabs(tab);
+        }
+    });
+}
+
+fn rename_selected(c: &Rc<WindowCtx>, view: &adw::TabView) {
+    if let Some(id) = view.selected_page().as_ref().and_then(page_session) {
+        dialogs::open(c, EditTarget::Tab(id), MenuEntry::Rename);
+    }
+}
+
+fn new_tab(c: &WindowCtx, pane: PaneId) {
+    let target = pane.0.to_variant();
+    let opened = WidgetExt::activate_action(&c.window, NEW_TAB, Some(&target));
+    if let Err(error) = opened {
+        log_error!("new tab action failed: {error}");
+    }
 }
 
 fn wire_selection(ctx: &Rc<WindowCtx>, view: &adw::TabView) {

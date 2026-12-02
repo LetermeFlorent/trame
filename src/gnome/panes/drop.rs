@@ -4,9 +4,13 @@ use std::rc::Rc;
 use adw::prelude::*;
 use gtk::{gdk, gio, glib, graphene};
 use trame::geometry::{Point, Rect};
-use trame::workspace::{InstanceId, PaneId};
+use trame::ui::drop::DropMark;
+use trame::workspace::{DropTarget, InstanceId, PaneId};
 
 use super::mark::{Spot, bar_target, body_target, tab_rects};
+
+type FindSpot =
+    dyn Fn(&WindowCtx, &gtk::DropTarget, f64, f64) -> Option<(DropTarget, Option<DropMark>)>;
 use super::session_at;
 use crate::gnome::input::file_drop::apply_file_drop;
 use crate::gnome::tabs::{fits, land, tab_types};
@@ -79,7 +83,7 @@ fn wire_target(
     let target = gtk::DropTarget::new(glib::Type::INVALID, gdk::DragAction::MOVE);
     target.set_types(types);
     target.set_propagation_phase(gtk::PropagationPhase::Capture);
-    let spot = Rc::new(
+    let spot: Rc<FindSpot> = Rc::new(
         move |c: &WindowCtx, target: &gtk::DropTarget, x: f64, y: f64| {
             let instance = c.state.borrow().desk.workspace.active_instance()?.id;
             let widget = target.widget()?;
@@ -96,6 +100,11 @@ fn wire_target(
         super::mark::show(&c, found.and_then(|(_, mark)| mark));
         gdk::DragAction::MOVE
     });
+    wire_leave_and_drop(ctx, &target, spot);
+    widget.add_controller(target);
+}
+
+fn wire_leave_and_drop(ctx: &Rc<WindowCtx>, target: &gtk::DropTarget, spot: Rc<FindSpot>) {
     let weak = Rc::downgrade(ctx);
     target.connect_leave(move |_| {
         if let Some(c) = weak.upgrade() {
@@ -110,5 +119,4 @@ fn wire_target(
         super::mark::show(&c, None);
         spot(&c, target, x, y).is_some_and(|(to, _)| land(&c, target, to))
     });
-    widget.add_controller(target);
 }

@@ -12,6 +12,7 @@ use adw::prelude::*;
 use trame::locale::Strings;
 use trame::ui::frame::shown_width;
 use trame::ui::{PanelSide, SidebarMode};
+use trame::workspace::Workspace;
 
 pub use header::command_label;
 pub use notices::{Notices, sentence};
@@ -101,14 +102,23 @@ impl Shell {
         self.sidebar.sync(s);
         self.rescale(f32::from(desk.preferences.interface_size) / PERCENT);
         self.notices.sync(desk);
-        let side = match s.metrics.panel {
+        self.sync_side(s.metrics.panel);
+        self.sync_width(&desk.workspace);
+        self.syncing.set(false);
+        self.loader.ready();
+    }
+
+    fn sync_side(&self, panel: PanelSide) {
+        let side = match panel {
             PanelSide::Left => gtk::PackType::Start,
             PanelSide::Right => gtk::PackType::End,
         };
         if self.split.sidebar_position() != side {
             self.split.set_sidebar_position(side);
         }
-        let ws = &desk.workspace;
+    }
+
+    fn sync_width(&self, ws: &Workspace) {
         let collapsed = self.split.is_collapsed();
         let rail = ws.sidebar == SidebarMode::Rail && !collapsed;
         self.sidebar.set_rail(rail);
@@ -124,8 +134,6 @@ impl Shell {
         if !collapsed && self.split.shows_sidebar() != open {
             self.split.set_show_sidebar(open);
         }
-        self.syncing.set(false);
-        self.loader.ready();
     }
 
     fn rescale(&self, scale: f32) {

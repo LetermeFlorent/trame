@@ -29,23 +29,29 @@ impl Sidebar {
             self.rebuild(&mut rows, items);
         }
         for row in rows.iter() {
-            match row {
-                Row::Instance(row) => {
-                    if let Some(inst) = ws.instance(row.id) {
-                        row.update(inst, desk, &self.swatches, phase);
-                    }
-                }
-                Row::Tab(row) => {
-                    let look = (ws.tab_color(row.id), desk.theme.appearance);
-                    row.paint(look, |c| {
-                        self.swatches.class_for(&desk.theme, c, Paint::Icon)
-                    });
-                    let working = desk.sessions.working(row.id);
-                    row.update(&s.tab_title(row.id), working, phase);
-                }
-            }
+            self.sync_row(row, s, phase);
         }
         self.select(ws, &rows);
+    }
+
+    fn sync_row(&self, row: &Row, s: &WindowState, phase: f32) {
+        let desk = &s.desk;
+        match row {
+            Row::Instance(row) => {
+                if let Some(inst) = desk.workspace.instance(row.id) {
+                    row.update(inst, desk, phase);
+                    row.paint(inst, desk, &self.swatches);
+                }
+            }
+            Row::Tab(row) => {
+                let look = (desk.workspace.tab_color(row.id), desk.theme.appearance);
+                row.paint(look, |c| {
+                    self.swatches.class_for(&desk.theme, c, Paint::Icon)
+                });
+                let working = desk.sessions.working(row.id);
+                row.update(&s.tab_title(row.id), working, phase);
+            }
+        }
     }
 
     fn rebuild(&self, rows: &mut Vec<Row>, items: Vec<SidebarItem>) {

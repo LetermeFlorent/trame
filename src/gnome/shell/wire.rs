@@ -45,24 +45,27 @@ fn wire_rows(ctx: &Rc<WindowCtx>) {
 fn wire_actions(ctx: &Rc<WindowCtx>) {
     let weak = Rc::downgrade(ctx);
     ctx.shell.sidebar.on_action(move |action| {
-        let Some(c) = weak.upgrade() else {
-            return;
-        };
-        match action {
-            RowAction::Fold(id) => commit(&c, |s| s.desk.workspace.toggle_folded(id)),
-            RowAction::Close(SidebarItem::Instance(id)) => {
-                commit(&c, |s| s.ask_close(Closing::Instance(id)));
-            }
-            RowAction::Close(SidebarItem::Tab(id)) => close_tab(&c, id),
-            RowAction::Rename(item) => {
-                let target = match item {
-                    SidebarItem::Instance(id) => EditTarget::Instance(id),
-                    SidebarItem::Tab(id) => EditTarget::Tab(id),
-                };
-                dialogs::open(&c, target, MenuEntry::Rename);
-            }
+        if let Some(c) = weak.upgrade() {
+            on_row_action(&c, action);
         }
     });
+}
+
+fn on_row_action(c: &Rc<WindowCtx>, action: RowAction) {
+    match action {
+        RowAction::Fold(id) => commit(c, |s| s.desk.workspace.toggle_folded(id)),
+        RowAction::Close(SidebarItem::Instance(id)) => {
+            commit(c, |s| s.ask_close(Closing::Instance(id)));
+        }
+        RowAction::Close(SidebarItem::Tab(id)) => close_tab(c, id),
+        RowAction::Rename(item) => {
+            let target = match item {
+                SidebarItem::Instance(id) => EditTarget::Instance(id),
+                SidebarItem::Tab(id) => EditTarget::Tab(id),
+            };
+            dialogs::open(c, target, MenuEntry::Rename);
+        }
+    }
 }
 
 fn wire_add(ctx: &Rc<WindowCtx>) {
