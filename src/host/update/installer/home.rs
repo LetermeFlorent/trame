@@ -85,7 +85,10 @@ pub fn install(file: &Path, expected: &str, exe: &Path) -> io::Result<()> {
 
 pub fn place(file: &Path, expected: &str, exe: &Path, probe: Probe) -> io::Result<()> {
     let (fresh, handle) = beside(exe)?;
-    let placed = copy_checked(file, expected, exe, &fresh, handle)
+    let placed = copy_beside(file, exe, handle)
+        .and_then(|()| File::open(&fresh))
+        .and_then(|copy| signed::confirm(expected, copy))
+        .and_then(|()| check::release(&fresh))
         .and_then(|()| probe(&fresh))
         .and_then(|()| swap::replace(exe, &fresh));
     if placed.is_err() {
@@ -131,16 +134,8 @@ fn beside(exe: &Path) -> io::Result<(PathBuf, File)> {
     Err(io::Error::other("no free name for the update file"))
 }
 
-fn copy_checked(
-    file: &Path,
-    expected: &str,
-    exe: &Path,
-    fresh: &Path,
-    mut handle: File,
-) -> io::Result<()> {
+fn copy_beside(file: &Path, exe: &Path, mut handle: File) -> io::Result<()> {
     io::copy(&mut File::open(file)?, &mut handle)?;
     handle.set_permissions(fs::metadata(exe)?.permissions())?;
-    handle.sync_all()?;
-    signed::confirm(expected, File::open(fresh)?)?;
-    check::release(fresh)
+    handle.sync_all()
 }
