@@ -7,7 +7,8 @@ use trame::locale::Strings;
 
 use super::Shell;
 
-pub(super) const MENU_ICON: &str = "open-menu-symbolic";
+const MENU_ICON: &str = "open-menu-symbolic";
+const SIDEBAR_ICON: &str = "sidebar-show-symbolic";
 
 impl Shell {
     pub(super) fn label(&self, strings: &'static Strings) {
@@ -56,4 +57,23 @@ pub fn primary_menu(strings: &Strings) -> gio::Menu {
     menu.append_section(None, &windows);
     menu.append_section(None, &app);
     menu
+}
+
+pub(super) fn header_bar() -> (
+    adw::HeaderBar,
+    adw::WindowTitle,
+    gtk::ToggleButton,
+    gtk::MenuButton,
+) {
+    let title = adw::WindowTitle::new("", "");
+    let menu = gtk::MenuButton::builder()
+        .icon_name(MENU_ICON)
+        .primary(true)
+        .build();
+    let toggle = gtk::ToggleButton::builder().icon_name(SIDEBAR_ICON).build();
+    let header = adw::HeaderBar::new();
+    header.set_title_widget(Some(&title));
+    header.pack_start(&toggle);
+    header.pack_end(&menu);
+    (header, title, toggle, menu)
 }

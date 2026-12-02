@@ -4,10 +4,10 @@ use trame::input::ACTIONS;
 use trame::locale::Language;
 use trame::ui::{SidebarMode, UiMetrics};
 
+use super::edge::resize;
 use super::header::{command_label, primary_menu};
 use super::notices::{progress, sentence};
 use super::scaled::{inner, outer, surface_css};
-use super::wire::resize;
 use crate::gnome::actions::tests::test_state;
 
 fn actions_of(section: &gtk::gio::MenuModel) -> Vec<String> {

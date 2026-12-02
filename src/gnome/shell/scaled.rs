@@ -60,12 +60,8 @@ mod imp {
             };
             let scale = self.scale.get();
             let transform = gtk::gsk::Transform::new().scale(scale, scale);
-            child.allocate(
-                inner(width, scale),
-                inner(height, scale),
-                -1,
-                Some(transform),
-            );
+            let (width, height) = (inner(width, scale), inner(height, scale));
+            child.allocate(width, height, -1, Some(transform));
         }
     }
 }
