@@ -9,6 +9,8 @@ pub mod strips;
 mod style;
 mod text;
 
+use std::cell::OnceCell;
+
 use gtk::graphene;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
@@ -33,6 +35,7 @@ pub struct Paint<'a> {
     pub bounds: Rect,
     pub bold_is_bright: bool,
     pub cursor: CursorShape,
+    pub box_light: OnceCell<f32>,
 }
 
 impl Paint<'_> {
@@ -77,6 +80,7 @@ pub fn draw(view: &TermView, snapshot: &gtk::Snapshot) {
             bounds: pixels,
             bold_is_bright,
             cursor,
+            box_light: OnceCell::new(),
         };
         screen(&paint, terminal.screen(), range, scroll_y);
     });

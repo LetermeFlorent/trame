@@ -1,5 +1,3 @@
-use std::cell::OnceCell;
-
 use gtk::prelude::*;
 use gtk::{graphene, pango};
 use trame::geometry::Rect;
@@ -29,7 +27,6 @@ pub fn draw_row(paint: &Paint, screen: &Screen, item: &RowCells, block: Option<C
     let line = screen.grid().view_row(item.row);
     let links = row_links(paint.links, item.row);
     let mut run: Option<Run> = None;
-    let light = OnceCell::new();
     for (col, cell) in item.cells.iter().enumerate() {
         if cell.flags.contains(Flags::WIDE_SPACER) {
             continue;
@@ -48,7 +45,7 @@ pub fn draw_row(paint: &Paint, screen: &Screen, item: &RowCells, block: Option<C
         if boxes::is_drawn(cell.ch) && !cell.flags.contains(Flags::HIDDEN) {
             flush(paint, item.y, run.take());
             let area = paint.cell_y(item.y, col, columns);
-            if draw_box(paint, area, cell.ch, next_style.color, &light) {
+            if draw_box(paint, area, cell.ch, next_style.color) {
                 decorate(paint, area, next_style);
                 continue;
             }
@@ -66,15 +63,10 @@ pub fn draw_row(paint: &Paint, screen: &Screen, item: &RowCells, block: Option<C
     flush(paint, item.y, run);
 }
 
-fn draw_box(
-    paint: &Paint,
-    area: graphene::Rect,
-    ch: char,
-    color: Rgba,
-    light: &OnceCell<f32>,
-) -> bool {
-    let width =
-        light.get_or_init(|| boxes::light_width(&paint.view.pango_context(), &paint.metrics.font));
+fn draw_box(paint: &Paint, area: graphene::Rect, ch: char, color: Rgba) -> bool {
+    let width = paint
+        .box_light
+        .get_or_init(|| boxes::light_width(&paint.view.pango_context(), &paint.metrics.font));
     let rect = Rect::new(area.x(), area.y(), area.width(), area.height());
     boxes::draw_cell(paint.snapshot, ch, rect, color, *width)
 }
