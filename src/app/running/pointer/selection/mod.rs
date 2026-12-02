@@ -14,7 +14,7 @@ use std::time::Instant;
 use winit::event::{ElementState, MouseButton as Button};
 
 use trame::geometry::Point;
-use trame::input::{MouseAction, MouseButton};
+use trame::input::MouseButton;
 use trame::session::SessionId;
 use trame::ui::Hit;
 
@@ -123,39 +123,7 @@ impl Running {
             self.changed();
             return true;
         }
-        self.press_in_pane(id, button, cell, reports);
-        true
-    }
-
-    fn press_in_pane(&mut self, id: SessionId, button: MouseButton, cell: Cell, reports: bool) {
-        self.selecting.cell = Some(cell);
-        if reports {
-            self.selecting.held = Some((id, button));
-            self.send_report(id, MouseAction::Press, Some(button), cell);
-        } else {
-            self.begin_selection(id, cell);
-        }
-        self.changed();
-    }
-
-    fn terminal_release(&mut self, button: MouseButton) -> bool {
-        if button == MouseButton::Left
-            && let Some(id) = self.selecting.drag.take()
-        {
-            self.copy_primary(id);
-            return true;
-        }
-        let Some((id, _)) = self.selecting.held.filter(|(_, held)| *held == button) else {
-            return false;
-        };
-        self.selecting.held = None;
-        if let Some(cell) = self
-            .pointer
-            .position
-            .and_then(|point| self.cell_in_session(id, point))
-        {
-            self.send_report(id, MouseAction::Release, Some(button), cell);
-        }
+        self.press_in_pane(id, button, cell);
         true
     }
 }
