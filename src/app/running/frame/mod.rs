@@ -82,12 +82,7 @@ impl Running {
         if !window::has_area(&self.window) {
             return;
         }
-        let visible = self.desk.workspace.active_instance().map(Instance::tabs);
-        self.labels = visible
-            .unwrap_or_default()
-            .into_iter()
-            .map(|id| (id, self.desk.sessions.label(id)))
-            .collect();
+        self.refresh_labels();
         let title =
             |id: SessionId| title_of(&self.desk.workspace, &self.labels, &self.desk.sessions, id);
         let folder = self.desk.active_folder();
@@ -119,6 +114,15 @@ impl Running {
         self.desk.resize_shells(&self.grids());
         self.sync_rest();
         self.refresh_hover();
+    }
+
+    fn refresh_labels(&mut self) {
+        let visible = self.desk.workspace.active_instance().map(Instance::tabs);
+        self.labels = visible
+            .unwrap_or_default()
+            .into_iter()
+            .map(|id| (id, self.desk.sessions.label(id)))
+            .collect();
     }
 
     fn mark_sessions(&mut self) {
