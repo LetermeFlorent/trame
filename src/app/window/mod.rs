@@ -100,9 +100,7 @@ fn platform_attributes(attributes: WindowAttributes) -> WindowAttributes {
 #[cfg(all(unix, not(target_os = "macos")))]
 fn platform_attributes(attributes: WindowAttributes) -> WindowAttributes {
     use winit::platform::wayland::WindowAttributesExtWayland;
-    use winit::platform::x11::WindowAttributesExtX11;
-    let attributes = WindowAttributesExtWayland::with_name(attributes, APP_ID, APP_NAME);
-    WindowAttributesExtX11::with_name(attributes, APP_ID, APP_NAME).with_decorations(false)
+    WindowAttributesExtWayland::with_name(attributes, APP_ID, APP_NAME).with_decorations(false)
 }
 
 pub fn has_area(window: &Window) -> bool {

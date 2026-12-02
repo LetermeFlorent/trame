@@ -23,7 +23,7 @@ dump = []
 gnome = ["dep:gtk", "dep:adw", "dep:async-channel"]
 
 [dependencies]
-winit = { version = "0.30.13", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen"] }
+winit = { version = "0.30.13", default-features = false, features = ["rwh_06", "wayland", "wayland-dlopen"] }
 wgpu = { version = "30.0.1", default-features = false, features = ["std", "parking_lot", "wgsl"] }
 pollster = "1.0.1"
 bytemuck = { version = "1.25.2", features = ["derive"] }
@@ -94,8 +94,7 @@ section = "x11"
 priority = "optional"
 license-file = ["LICENSE", "0"]
 extended-description = "trame groups shells into instances in a side bar, with tabs and splits in each instance. It follows the light or dark theme of the system, opens the default shell of the system and reopens the last layout at launch."
-depends = "$auto, fontconfig, libxkbcommon0, libvulkan1 | libegl1"
-recommends = "libxkbcommon-x11-0, libx11-6, libx11-xcb1, libxcursor1, libxi6, libxrandr2, libwayland-client0, libwayland-cursor0"
+depends = "$auto, fontconfig, libxkbcommon0, libwayland-client0, libwayland-cursor0, libvulkan1 | libegl1"
 assets = [
     ["target/release/trame", "usr/bin/", "755"],
     ["packaging/linux/io.github.LetermeFlorent.Trame.desktop", "usr/share/applications/", "644"],
@@ -117,17 +116,9 @@ assets = [
 [package.metadata.generate-rpm.requires]
 fontconfig = "*"
 libxkbcommon = "*"
-"(vulkan-loader or mesa-libEGL)" = ""
-
-[package.metadata.generate-rpm.recommends]
-libxkbcommon-x11 = "*"
-libX11 = "*"
-libX11-xcb = "*"
-libXcursor = "*"
-libXi = "*"
-libXrandr = "*"
 libwayland-client = "*"
 libwayland-cursor = "*"
+"(vulkan-loader or mesa-libEGL)" = ""
 
 [lints.clippy]
 too_many_lines = "warn"
