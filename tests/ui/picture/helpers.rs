@@ -11,6 +11,8 @@ use trame::text::TextSystem;
 use trame::theme::{Appearance, Theme};
 use trame::ui::terminal::{ScreenCopy, TerminalPaint, draw_terminal};
 
+use crate::{HEIGHT, WIDTH};
+
 const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 pub(super) fn osc_image(bytes: &[u8]) -> Vec<u8> {
@@ -37,9 +39,12 @@ pub(super) fn osc_image(bytes: &[u8]) -> Vec<u8> {
 }
 
 pub(super) fn jpeg_4000x3000() -> Vec<u8> {
-    let mut rgb = Vec::with_capacity(4000 * 3000 * 3);
-    for y in 0..3000u32 {
-        for x in 0..4000u32 {
+    const JPEG_WIDTH: u32 = 4000;
+    const JPEG_HEIGHT: u32 = 3000;
+    const CHANNELS: u32 = 3;
+    let mut rgb = Vec::with_capacity((JPEG_WIDTH * JPEG_HEIGHT * CHANNELS) as usize);
+    for y in 0..JPEG_HEIGHT {
+        for x in 0..JPEG_WIDTH {
             rgb.push(((x / 16) * 13 + (y / 16) * 7) as u8);
             rgb.push(((x / 8) ^ (y / 8)) as u8);
             rgb.push(((x + y) / 32) as u8);
@@ -47,13 +52,13 @@ pub(super) fn jpeg_4000x3000() -> Vec<u8> {
     }
     let mut out = Cursor::new(Vec::new());
     JpegEncoder::new_with_quality(&mut out, 75)
-        .write_image(&rgb, 4000, 3000, ColorType::Rgb8.into())
+        .write_image(&rgb, JPEG_WIDTH, JPEG_HEIGHT, ColorType::Rgb8.into())
         .expect("jpeg");
     out.into_inner()
 }
 
 pub(super) fn draw(text: &mut TextSystem, term: &Terminal) -> Scene {
-    let mut scene = Scene::new(1200.0, 700.0);
+    let mut scene = Scene::new(WIDTH, HEIGHT);
     let copy = ScreenCopy::of(term.screen(), 0.0).with_session(1);
     let paint = TerminalPaint {
         screen: &copy,
