@@ -50,7 +50,7 @@ fn open(ctx: &Rc<WindowCtx>, shown: Option<glib::GString>) {
     let rows = RowSync::new(ctx, &dialog);
     let pages = [
         general::general(&rows, strings),
-        general::terminals(&rows, strings),
+        general::terminals::terminals(&rows, strings),
         display::display(&rows, strings),
         display::system(&rows, strings),
         instances::page(&rows, strings),

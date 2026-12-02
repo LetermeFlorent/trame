@@ -1,3 +1,5 @@
+mod saved;
+
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -7,16 +9,9 @@ use trame::input::TextField;
 use trame::locale::Strings;
 use trame::preferences::{ConnectForm, FormField, SshHost};
 
-use super::icon_button;
 use crate::gnome::window::WindowCtx;
 
-pub type OnHost = Rc<dyn Fn(SshHost)>;
-
-pub struct OnSaved {
-    pub pick: Option<OnHost>,
-    pub edit: OnHost,
-    pub forget: OnHost,
-}
+pub use saved::{OnHost, OnSaved, fill_saved};
 
 type OnMode = Box<dyn Fn(bool)>;
 
@@ -28,36 +23,6 @@ struct Fields {
     cancel: adw::ButtonRow,
     original: RefCell<Option<SshHost>>,
     mode: RefCell<Option<OnMode>>,
-}
-
-pub fn fill_saved(list: &gtk::ListBox, hosts: &[SshHost], strings: &Strings, on: &OnSaved) {
-    list.remove_all();
-    if hosts.is_empty() {
-        let empty = adw::ActionRow::builder()
-            .title(strings.no_connections)
-            .build();
-        list.append(&empty);
-    }
-    for host in hosts {
-        let row = adw::ActionRow::builder()
-            .title(host.label())
-            .use_markup(false)
-            .activatable(on.pick.is_some())
-            .build();
-        let change = icon_button("document-edit-symbolic", strings.change);
-        let remove = icon_button("user-trash-symbolic", strings.remove);
-        row.add_suffix(&change);
-        row.add_suffix(&remove);
-        if let Some(pick) = on.pick.clone() {
-            let picked = host.clone();
-            row.connect_activated(move |_| pick(picked.clone()));
-        }
-        let (edit, edited) = (Rc::clone(&on.edit), host.clone());
-        change.connect_clicked(move |_| edit(edited.clone()));
-        let (forget, forgot) = (Rc::clone(&on.forget), host.clone());
-        remove.connect_clicked(move |_| forget(forgot.clone()));
-        list.append(&row);
-    }
 }
 
 pub fn host_fields(strings: &Strings) -> HostFields {

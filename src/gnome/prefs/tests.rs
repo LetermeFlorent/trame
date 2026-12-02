@@ -6,11 +6,13 @@ use trame::locale::LanguageChoice;
 use trame::preferences::{ConnectForm, HostEntry};
 
 use super::density::density_css;
+use super::display::system::explorer_flip;
 use super::display::{
-    explorer_flip, read_density, read_interface, read_language, read_side, write_density,
-    write_interface, write_language, write_side,
+    read_density, read_interface, read_language, read_side, write_density, write_interface,
+    write_language, write_side,
 };
-use super::general::{folder_hint, read_lines, read_tabs, write_lines, write_tabs};
+use super::general::folder_hint;
+use super::general::terminals::{read_lines, read_tabs, write_lines, write_tabs};
 use super::hosts::{form_of, texts_of};
 use super::instances::{NumberingFlag, numbering_state};
 use crate::gnome::actions::tests::test_state;

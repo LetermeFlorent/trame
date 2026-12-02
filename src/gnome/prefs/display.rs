@@ -1,18 +1,16 @@
 mod combo;
-mod system;
+pub(super) mod system;
 
 use std::rc::Rc;
 
 use adw::prelude::*;
 use trame::display::{Density, MAX_TERMINAL_FONT_SIZE, MIN_TERMINAL_FONT_SIZE, PanelSide};
 use trame::locale::{LanguageChoice, Strings};
-use trame::log_error;
 use trame::preferences::{MAX_INTERFACE_SIZE, MIN_INTERFACE_SIZE, Preferences};
 use trame::ui::frame::SettingControl;
 
 use super::rows::{RowSync, spin, switch};
 use super::{group, page};
-use crate::app::explorer::{menu_installed, set_menu};
 use combo::{chosen, combo, position};
 
 pub(super) use system::system;
@@ -90,15 +88,6 @@ fn sides(strings: &'static Strings) -> [&'static str; 2] {
         PanelSide::Left => strings.left,
         PanelSide::Right => strings.right,
     })
-}
-
-pub(super) fn explorer_flip(p: &Preferences, label: &str) -> Preferences {
-    let on = !menu_installed();
-    if let Err(error) = set_menu(on, label) {
-        log_error!("the right-click menu could not change: {error}");
-        return p.clone();
-    }
-    p.with(|next| next.explorer_menu = on)
 }
 
 fn read_font(p: &Preferences) -> f64 {
