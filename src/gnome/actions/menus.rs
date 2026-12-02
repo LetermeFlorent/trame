@@ -2,7 +2,6 @@ use std::mem::discriminant;
 
 use gtk::{gio, glib};
 use trame::locale::Strings;
-use trame::ui::frame::MenuEntry;
 use trame::workspace::{InstanceId, PaneId};
 
 use super::targets::{Act, INSTANCE_ACTS, PANE_ACTS, TAB_ACTS};
@@ -55,12 +54,7 @@ fn item(label: &str, name: &str, target: Option<&glib::Variant>) -> gio::MenuIte
 
 pub fn label(strings: &'static Strings, act: Act) -> &'static str {
     match act {
-        Act::Edit(MenuEntry::Rename) => strings.rename,
-        Act::Edit(MenuEntry::Color) => strings.change_color,
-        Act::Edit(MenuEntry::Icon) => strings.change_icon,
-        Act::Edit(MenuEntry::Folder) => strings.change_folder,
-        Act::Edit(MenuEntry::Ssh) => strings.ssh_connection,
-        Act::Edit(MenuEntry::NewTab) => strings.new_tab,
+        Act::Edit(entry) => entry.label(strings),
         Act::Run(command) => command_label(strings, command).unwrap_or_default(),
         Act::Close => strings.close,
     }

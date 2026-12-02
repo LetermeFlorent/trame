@@ -64,6 +64,7 @@ impl WindowState {
             unsaved: !self.desk.saver.keeps_session(),
             update_failed: self.desk.update.failed,
             strings: self.desk.strings,
+            peek: false,
         };
         self.frame = FrameLayout::compute_with(&mut self.text, &input, &mut self.motion);
         self.desk.workspace.sidebar = mode;
