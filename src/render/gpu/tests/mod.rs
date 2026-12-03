@@ -26,6 +26,7 @@ fn failing_backend_returns_adapter_error() {
 }
 
 #[test]
+#[cfg_attr(target_os = "macos", ignore = "Metal offers no software adapter")]
 fn software_fallback_adapter_creates_cpu_device_and_renders() {
     let gpu = Gpu::headless_software().expect("software adapter");
     assert_eq!(gpu.adapter_info().device_type, wgpu::DeviceType::Cpu);
@@ -43,6 +44,7 @@ fn software_fallback_adapter_creates_cpu_device_and_renders() {
 }
 
 #[test]
+#[cfg_attr(target_os = "macos", ignore = "Metal offers no software adapter")]
 fn headless_falls_back_from_empty_backend_to_software_with_logs() {
     let mut logs = Vec::new();
     let gpu = Gpu::headless_with(wgpu::Backends::empty(), &mut |line| {

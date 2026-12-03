@@ -113,8 +113,8 @@ fn a_build_that_cannot_start_leaves_the_program_alone() {
 #[cfg(unix)]
 #[test]
 fn the_start_probe_follows_the_exit_status() {
-    assert!(home::starts(Path::new("/bin/true")).is_ok());
-    assert!(home::starts(Path::new("/bin/false")).is_err());
+    assert!(home::starts(Path::new("/usr/bin/true")).is_ok());
+    assert!(home::starts(Path::new("/usr/bin/false")).is_err());
     assert!(home::starts(Path::new("/nonexistent/trame")).is_err());
 }
 

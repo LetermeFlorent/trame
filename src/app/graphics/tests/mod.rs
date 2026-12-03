@@ -88,6 +88,7 @@ fn lost_device_recovery_recreates_session_and_invalidates_atlas() {
 }
 
 #[test]
+#[cfg_attr(target_os = "macos", ignore = "Metal offers no software adapter")]
 fn recovery_falls_back_to_software_adapter_and_renders() {
     let mut atlas = Atlas::new();
     let mut session = Some(open_headless(&mut atlas, false).expect("initial session"));

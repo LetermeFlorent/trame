@@ -31,7 +31,11 @@ struct Shell {
 
 const BASH: Shell = Shell {
     name: "bash",
-    rc: ".bashrc",
+    rc: if cfg!(target_os = "macos") {
+        ".bash_profile"
+    } else {
+        ".bashrc"
+    },
     rc_text: "RC_MARK=loaded\nPROMPT_COMMAND='PC_MARK=ran'\n",
 };
 

@@ -19,7 +19,17 @@ const SAVED_ZDOTDIR: &str = "TRAME_ZDOTDIR";
 const FISH_INIT_FLAG: &str = "--init-command";
 const BASH_RC_FLAG: &str = "--rcfile";
 
-const BASH_HOOK: &str = r#"if [ -r ~/.bashrc ]; then . ~/.bashrc; fi
+const BASH_LOGIN_FLAG: &str = "-l";
+const BASH_LOGIN: &str = "TRAME_BASH_LOGIN";
+
+const BASH_HOOK: &str = r#"if [ -n "${TRAME_BASH_LOGIN+x}" ]; then
+    unset TRAME_BASH_LOGIN
+    if [ -r /etc/profile ]; then . /etc/profile; fi
+    for __trame_file in ~/.bash_profile ~/.bash_login ~/.profile; do
+        if [ -r "$__trame_file" ]; then . "$__trame_file"; break; fi
+    done
+    unset __trame_file
+elif [ -r ~/.bashrc ]; then . ~/.bashrc; fi
 __trame_prompt() {
     local code=$__trame_code dir= char index
     for (( index = 0; index < ${#PWD}; index++ )); do
@@ -40,6 +50,10 @@ else
 fi
 unset __trame_call
 PS0="${PS0-}"'\e]133;C\a'
+if (( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] < 404 )); then
+    PROMPT_COMMAND="$PROMPT_COMMAND;__trame_ready=1"
+    trap 'if [[ $BASH_COMMAND == "__trame_code=\$?" ]]; then __trame_ready=; elif [[ -n $__trame_ready ]]; then __trame_ready=; printf "\e]133;C\a"; fi' DEBUG
+fi
 "#;
 
 const ZSH_HOOK: &str = r#"if [[ -n ${TRAME_ZDOTDIR+x} ]]; then
@@ -93,6 +107,11 @@ pub(in crate::session::pty) fn with_prompt_hook(shell: ShellCommand) -> ShellCom
 }
 
 fn bash(mut shell: ShellCommand, dir: &Path) -> ShellCommand {
+    let asked = shell.args.len();
+    shell.args.retain(|arg| arg != BASH_LOGIN_FLAG);
+    if shell.args.len() < asked {
+        shell.env.push((BASH_LOGIN.into(), "1".into()));
+    }
     let rc = [OsString::from(BASH_RC_FLAG), dir.join(BASH_FILE).into()];
     shell.args.splice(0..0, rc);
     shell

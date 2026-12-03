@@ -27,6 +27,7 @@ fn open_software_fallback(
 }
 
 #[test]
+#[cfg_attr(target_os = "macos", ignore = "Metal offers no software adapter")]
 fn software_fallback_preference_preserved_across_recoveries() {
     let mut atlas = Atlas::new();
     let mut session = Some(open_headless(&mut atlas, false).expect("initial session"));

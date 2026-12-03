@@ -32,7 +32,10 @@ impl Family {
         if wanted.is_empty() && self.saved.is_empty() {
             return;
         }
-        let roots = self.saved.iter().map(|(&id, saved)| (id, saved.since));
+        let roots = self
+            .saved
+            .iter()
+            .map(|(&id, saved)| (id, saved.since, saved.handle.as_raw_handle()));
         let (taken, members) = descendants(roots);
         let mut left = std::mem::take(&mut self.saved);
         let mut restored = HashMap::new();
