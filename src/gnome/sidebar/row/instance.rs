@@ -8,13 +8,12 @@ use trame::ui::frame::SidebarItem;
 use trame::workspace::{Instance, InstanceId};
 
 use super::chevron::chevron;
-use super::{Handler, ROW_SPACING, RowAction, close_button, emit, name_label, wire_row};
+use super::{END_CLASS, Handler, ROW_SPACING, RowAction, close_button, emit, name_label, wire_row};
 use crate::gnome::sidebar::emblem::{Paint, Swatches, restyle, show};
 use crate::gnome::sidebar::weave::Slot;
 
 const AVATAR_SIZE: i32 = 24;
 const END_SPACING: i32 = 2;
-const FOLD_GAP: i32 = 8;
 const WEAVE_SIZE: i32 = 18;
 const COUNT_MARGIN: i32 = 12;
 
@@ -36,8 +35,8 @@ pub struct InstanceRow {
 fn fold_button(chevron: &gtk::DrawingArea, id: InstanceId, handler: &Handler) -> gtk::Button {
     let fold = gtk::Button::builder().child(chevron).build();
     fold.add_css_class("flat");
+    fold.add_css_class(END_CLASS);
     fold.set_valign(gtk::Align::Center);
-    fold.set_margin_end(FOLD_GAP - END_SPACING);
     let on_fold = handler.clone();
     fold.connect_clicked(move |_| emit(&on_fold, RowAction::Fold(id)));
     fold

@@ -23,9 +23,10 @@ pub use emblem::{icon_name, restyle};
 pub use menu::wire_menu;
 pub use rail::RAIL_WIDTH;
 pub use row::RowAction;
-use row::{Handler, Row};
+use row::{END_CLASS, Handler, Row};
 
 const ADD_ICON: &str = "list-add-symbolic";
+const END_CSS: &str = "min-width: 24px; min-height: 24px; padding: 0;";
 
 pub struct Sidebar {
     pub view: adw::ToolbarView,
@@ -68,6 +69,13 @@ impl Sidebar {
 
     pub fn attach(&self, display: &gtk::gdk::Display) {
         self.swatches.attach(display);
+        let ends = gtk::CssProvider::new();
+        ends.load_from_string(&format!("button.{END_CLASS} {{ {END_CSS} }}"));
+        gtk::style_context_add_provider_for_display(
+            display,
+            &ends,
+            gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+        );
     }
 
     pub fn class_for(&self, theme: &Theme, swatch: Swatch, paint: Paint) -> String {

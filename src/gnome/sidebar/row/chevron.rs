@@ -11,6 +11,8 @@ pub(super) fn chevron(folded: Rc<Cell<bool>>) -> gtk::DrawingArea {
     let area = gtk::DrawingArea::builder()
         .content_width(CHEVRON_SIZE)
         .content_height(CHEVRON_SIZE)
+        .halign(gtk::Align::Center)
+        .valign(gtk::Align::Center)
         .build();
     area.set_draw_func(move |area, cr, width, height| {
         let color = area.color();

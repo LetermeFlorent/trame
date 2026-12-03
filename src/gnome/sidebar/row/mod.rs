@@ -16,6 +16,7 @@ use tab::TabRow;
 
 const ROW_SPACING: i32 = 12;
 const CLOSE_ICON: &str = "window-close-symbolic";
+pub(super) const END_CLASS: &str = "trame-row-end";
 
 #[derive(Clone, Copy)]
 pub enum RowAction {
@@ -74,6 +75,7 @@ fn emit(handler: &Handler, action: RowAction) {
 fn close_button(item: SidebarItem, handler: &Handler) -> gtk::Button {
     let close = gtk::Button::from_icon_name(CLOSE_ICON);
     close.add_css_class("flat");
+    close.add_css_class(END_CLASS);
     close.set_valign(gtk::Align::Center);
     let handler = handler.clone();
     close.connect_clicked(move |_| emit(&handler, RowAction::Close(item)));
