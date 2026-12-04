@@ -6,6 +6,7 @@ use gtk::{gdk, glib};
 use trame::session::SessionId;
 
 use super::carry::CARRIED;
+use super::outside::dropped_outside;
 use super::pages::page_session;
 use crate::gnome::fleet::OpenSpec;
 use crate::gnome::state::WindowState;
@@ -30,9 +31,7 @@ pub fn wire_lone_drag(ctx: &Rc<WindowCtx>, view: &adw::TabView, bar: &adw::TabBa
     let weak = Rc::downgrade(ctx);
     source.connect_drag_cancel(move |_, _, reason| {
         let carried = CARRIED.take();
-        let c = weak
-            .upgrade()
-            .filter(|_| reason == gdk::DragCancelReason::NoTarget);
+        let c = weak.upgrade().filter(|_| dropped_outside(reason));
         if let (Some(c), Some((key, id))) = (c, carried)
             && key == c.key
         {

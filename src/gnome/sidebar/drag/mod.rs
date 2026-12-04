@@ -10,7 +10,7 @@ use trame::workspace::InstanceId;
 
 use super::drop::wire_tab_drop;
 use crate::gnome::fleet::OpenSpec;
-use crate::gnome::tabs::{CARRIED, carry_from, hand_out, live, torn_out};
+use crate::gnome::tabs::{CARRIED, carry_from, dropped_outside, hand_out, live, torn_out};
 use crate::gnome::window::WindowCtx;
 use crate::gnome::window::timer::refresh;
 use moves::{can_give, carry_instance, give_out, move_row};
@@ -60,7 +60,7 @@ fn cancel_to_window(ctx: &Rc<WindowCtx>, source: &gtk::DragSource) {
         let value = drag.content().value(u64::static_type()).ok();
         let carried = value.and_then(|v| v.get::<u64>().ok()).map(unpack);
         let tab = CARRIED.take().filter(|_| carried.is_none());
-        let Some(c) = live(&weak).filter(|_| reason == gdk::DragCancelReason::NoTarget) else {
+        let Some(c) = live(&weak).filter(|_| dropped_outside(reason)) else {
             return false;
         };
         if let Some((_, id)) = carried.filter(|(key, _)| *key == c.key) {

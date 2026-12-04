@@ -4,6 +4,7 @@ mod carry;
 mod dnd;
 mod lone;
 mod offline;
+mod outside;
 mod pages;
 #[cfg(test)]
 mod tests;
@@ -23,6 +24,7 @@ use super::window::timer::{commit, relayout};
 pub use carry::{CARRIED, carry_from, fits, land, tab_types};
 pub use dnd::live;
 pub use lone::{hand_out, torn_out};
+pub use outside::{dropped_outside, watch_outside};
 use pages::{HostBadge, page_session};
 
 pub struct Leaf {
