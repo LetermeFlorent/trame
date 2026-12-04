@@ -21,6 +21,7 @@ use std::error::Error;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
+use std::time::Duration;
 
 use adw::prelude::*;
 use gtk::{gdk, gio, glib};
@@ -33,6 +34,7 @@ use fleet::Fleet;
 const APP_ID: &str = "io.github.LetermeFlorent.Trame";
 const UI_VARIABLE: &str = "TRAME_UI";
 const CLASSIC_UI: &str = "classic";
+const SETTLED_AFTER_START: Duration = Duration::from_secs(5);
 
 pub fn wanted() -> bool {
     env::var(UI_VARIABLE).map_or(true, |value| value != CLASSIC_UI)
@@ -65,6 +67,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let builder_weak = Rc::downgrade(&fleet_cell);
     *weak_slot.borrow_mut() = builder_weak.clone();
     wire_background(&app, &fleet_cell, &builder_weak);
+    glib::timeout_add_local_once(SETTLED_AFTER_START, release_freed_memory);
     actions::install_app(&app, &builder_weak);
     app.connect_activate(move |a| {
         if fleet_cell.borrow().windows.is_empty() {
@@ -128,6 +131,13 @@ fn wire_background(
         let _ = update_tx.send_blocking(status);
     });
     fleet.borrow_mut().update = initial;
+}
+
+fn release_freed_memory() {
+    #[cfg(target_env = "gnu")]
+    unsafe {
+        libc::malloc_trim(0);
+    }
 }
 
 fn launch_folder(arguments: impl Iterator<Item = OsString>) -> Option<PathBuf> {
