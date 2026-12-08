@@ -13,11 +13,17 @@ pub enum MenuEntry {
     SplitRight,
     SplitDown,
     Close,
+    NewFile,
+    NewFolder,
 }
 
 impl MenuEntry {
     pub fn adding(strings: &Strings) -> [(MenuEntry, &'static str); 2] {
         [MenuEntry::NewTab, MenuEntry::Ssh].map(|entry| (entry, entry.label(strings)))
+    }
+
+    pub fn files(strings: &Strings) -> [(MenuEntry, &'static str); 2] {
+        [MenuEntry::NewFile, MenuEntry::NewFolder].map(|entry| (entry, entry.label(strings)))
     }
 
     pub fn editing(target: EditTarget, strings: &Strings) -> Vec<(MenuEntry, &'static str)> {
@@ -57,6 +63,8 @@ impl MenuEntry {
             MenuEntry::SplitRight => action_label(strings, Command::SplitRight),
             MenuEntry::SplitDown => action_label(strings, Command::SplitDown),
             MenuEntry::Close => strings.close,
+            MenuEntry::NewFile => strings.new_file,
+            MenuEntry::NewFolder => strings.new_folder,
         }
     }
 }

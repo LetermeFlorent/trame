@@ -38,6 +38,8 @@ pub const FRENCH: Strings = Strings {
     pick_folder: "Choisir un dossier",
     open_folder: "Ouvrir un dossier",
     file_tree: "Fichiers",
+    new_file: "Nouveau fichier",
+    new_folder: "Nouveau dossier",
     edit_preview: "Modifier ou aperçu",
     ssh_connection: "Connexion SSH",
     new_tab: "Nouvel onglet",

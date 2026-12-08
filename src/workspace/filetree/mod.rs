@@ -3,9 +3,9 @@ mod tests;
 
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
-use std::fs;
+use std::fs::{self, OpenOptions};
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
@@ -125,4 +125,27 @@ fn push_rows(
             more: true,
         });
     }
+}
+
+pub fn new_entry_path(folder: &Path, name: &str) -> Option<PathBuf> {
+    let name = name.trim().trim_end_matches(['/', '\\']);
+    let relative = Path::new(name);
+    let plain = relative
+        .components()
+        .all(|part| matches!(part, Component::Normal(_)));
+    (!name.is_empty() && plain).then(|| folder.join(relative))
+}
+
+pub fn create_entry(path: &Path, folder: bool) -> io::Result<()> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    if folder {
+        return fs::create_dir(path);
+    }
+    OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .map(drop)
 }

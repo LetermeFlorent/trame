@@ -15,7 +15,9 @@ mod tree;
 pub use document::{
     Document, LineKind, Move, PreviewLine, SAVE_PAUSE, is_markdown, preview, shown_text,
 };
-pub use filetree::{FileEntry, FileRow, FileTree, PAGE, list_folder, visible_rows};
+pub use filetree::{
+    FileEntry, FileRow, FileTree, PAGE, create_entry, list_folder, new_entry_path, visible_rows,
+};
 pub use instance::{Instance, InstanceId};
 pub use marks::{TabMark, clean_name};
 pub use moves::DropTarget;

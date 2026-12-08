@@ -22,6 +22,11 @@ impl Running {
                 self.split(exiting, menu.target, Command::SplitDown)
             }
             Some(Hit::MenuEntry(MenuEntry::Close)) => self.close_target(exiting, menu.target),
+            Some(Hit::MenuEntry(entry @ (MenuEntry::NewFile | MenuEntry::NewFolder))) => {
+                if let Some(folder) = menu.folder {
+                    self.start_create(menu.target, folder, entry == MenuEntry::NewFolder);
+                }
+            }
             Some(Hit::MenuEntry(entry)) => self.start_edit(menu.target, menu.anchor, entry),
             _ => {}
         }

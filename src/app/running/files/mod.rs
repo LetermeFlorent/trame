@@ -2,12 +2,14 @@ mod document;
 mod typing;
 
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use trame::desk::FolderTarget;
 use trame::files::home_dir;
-use trame::ui::frame::{FilesListing, file_rows_shown};
-use trame::workspace::{FileRow, visible_rows};
+use trame::log_error;
+use trame::ui::Hit;
+use trame::ui::frame::{EditAnchor, EditTarget, FilesListing, file_rows_shown};
+use trame::workspace::{FileRow, create_entry, new_entry_path, visible_rows};
 
 use crate::app::running::Running;
 
@@ -108,6 +110,47 @@ impl Running {
         let last = self.tree.rows.len().saturating_sub(shown);
         self.tree.first = self.tree.first.saturating_add_signed(-lines).min(last);
         self.changed();
+        true
+    }
+}
+
+impl Running {
+    pub(super) fn tree_folder(&self, hit: Hit) -> Option<PathBuf> {
+        let root = self.tree.root.as_ref().filter(|root| root.is_dir())?;
+        let row = match hit {
+            Hit::FileRow(index) => self.tree.rows.get(index)?,
+            Hit::FilesPanel => return Some(root.clone()),
+            _ => return None,
+        };
+        let path = &row.entry.path;
+        match row.entry.folder || row.more {
+            true => Some(path.clone()),
+            false => path.parent().map(Path::to_path_buf),
+        }
+    }
+
+    pub(super) fn files_target(&self) -> Option<(EditTarget, EditAnchor)> {
+        let instance = self.desk.workspace.active_instance()?;
+        Some((EditTarget::Instance(instance.id), EditAnchor::Files))
+    }
+
+    pub(super) fn create_in_tree(&mut self, folder: &Path, name: &str, dir: bool) -> bool {
+        let Some(path) = new_entry_path(folder, name) else {
+            return false;
+        };
+        if let Err(error) = create_entry(&path, dir) {
+            log_error!("a new file could not be made: {error}");
+            return false;
+        }
+        let opened = path
+            .ancestors()
+            .skip(1)
+            .take_while(|up| up.starts_with(folder));
+        self.tree.expanded.extend(opened.map(Path::to_path_buf));
+        self.tree.reload();
+        if !dir {
+            self.open_document(path);
+        }
         true
     }
 }

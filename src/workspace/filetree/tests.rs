@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use std::collections::{HashMap, HashSet};
 
-use super::{FileEntry, FileTree, PAGE, list_folder, visible_rows};
+use super::{FileEntry, FileTree, PAGE, create_entry, list_folder, new_entry_path, visible_rows};
 use crate::preferences::Preferences;
 use crate::workspace::{TabSnapshot, Workspace};
 
@@ -135,4 +135,31 @@ fn large_folders_show_one_page_more_each_time() {
     assert_eq!(last.entry.name, "\u{2026} +5");
     assert_eq!(all.len(), PAGE + 5);
     assert!(all.iter().all(|row| !row.more));
+}
+
+#[test]
+fn a_new_entry_name_stays_inside_its_folder() {
+    let root = PathBuf::from("/r");
+    let named = |name| new_entry_path(&root, name);
+    assert_eq!(named(" a.md "), Some(root.join("a.md")));
+    assert_eq!(named("notes/"), Some(root.join("notes")));
+    assert_eq!(named("d/b.txt"), Some(root.join("d").join("b.txt")));
+    for bad in ["", "/", "../x", "/etc/x", "a/../b", "./a"] {
+        assert_eq!(named(bad), None, "{bad}");
+    }
+}
+
+#[test]
+fn creating_an_entry_never_overwrites() {
+    let root = scratch("create");
+    let file = root.join("d").join("a.txt");
+    create_entry(&file, false).unwrap();
+    fs::write(&file, "kept").unwrap();
+    assert!(create_entry(&file, false).is_err());
+    let folder = root.join("e");
+    create_entry(&folder, true).unwrap();
+    assert!(create_entry(&folder, true).is_err());
+    let kept = fs::read_to_string(&file).unwrap();
+    fs::remove_dir_all(&root).unwrap();
+    assert_eq!(kept, "kept");
 }
