@@ -2,6 +2,7 @@ mod cursor;
 mod editing;
 mod file;
 mod markdown;
+mod picture;
 #[cfg(test)]
 mod tests;
 
@@ -16,6 +17,7 @@ pub use cursor::Move;
 #[cfg(test)]
 use file::MAX_BYTES;
 pub use markdown::{LineKind, PreviewLine, is_markdown, preview};
+pub use picture::{Picture, is_picture};
 
 pub const SAVE_PAUSE: Duration = Duration::from_millis(700);
 const TAB: &str = "    ";
@@ -31,11 +33,26 @@ pub struct Document {
     preview: Option<Vec<PreviewLine>>,
     first: usize,
     changed: Option<Instant>,
+    picture: Option<Picture>,
 }
 
 impl Document {
     pub fn open(path: &Path) -> Self {
-        let loaded = file::load(path).unwrap_or_else(|error| {
+        let picture = is_picture(path)
+            .then(|| picture::load(path))
+            .and_then(|loaded| {
+                loaded
+                    .map_err(|error| log_error!("a picture could not open: {error}"))
+                    .ok()
+            });
+        let read = match picture.is_some() {
+            true => Ok(file::Loaded {
+                text: String::new(),
+                editable: false,
+            }),
+            false => file::load(path),
+        };
+        let loaded = read.unwrap_or_else(|error| {
             log_error!("a file could not open: {error}");
             file::Loaded {
                 text: String::new(),
@@ -54,7 +71,12 @@ impl Document {
             preview,
             first: 0,
             changed: None,
+            picture,
         }
+    }
+
+    pub fn picture(&self) -> Option<&Picture> {
+        self.picture.as_ref()
     }
 
     pub fn path(&self) -> &Path {

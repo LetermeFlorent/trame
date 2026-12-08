@@ -3,11 +3,13 @@ mod preview;
 use super::{ChromeInput, Icon, Painter};
 use crate::geometry::Rect;
 use crate::render::Scene;
-use crate::text::{REGULAR, TextStyle, TextSystem};
+use crate::text::{ImageKey, REGULAR, TextStyle, TextSystem};
+use crate::theme::Rgba;
 use crate::ui::frame::PaneFrame;
 use crate::ui::hit::Hit;
 use crate::ui::metrics::UiMetrics;
-use crate::workspace::{Document, shown_text};
+use crate::ui::terminal::preview_fit;
+use crate::workspace::{Document, Picture, shown_text};
 
 const FONT: f32 = 13.5;
 const LINE: f32 = 1.55;
@@ -39,6 +41,11 @@ pub fn draw_document(
 ) {
     let mut painter = Painter::new(scene, text, input);
     painter.scene.push_clip(pane.body);
+    if let Some(picture) = document.picture() {
+        draw_picture(&mut painter, pane, picture);
+        painter.scene.pop_clip();
+        return;
+    }
     match document.preview() {
         Some(lines) => preview::draw_preview(
             &mut painter,
@@ -88,5 +95,24 @@ fn draw_source(painter: &mut Painter, pane: &PaneFrame, document: &Document, foc
             let caret = Rect::new((row.x + before.width).round(), row.y, width, height);
             painter.scene.fill(caret, theme.accent, 0.0);
         }
+    }
+}
+
+fn draw_picture(painter: &mut Painter, pane: &PaneFrame, picture: &Picture) {
+    let Some(id) = pane.active else {
+        return;
+    };
+    let side = painter.text.max_image_side();
+    let (target, max_w, max_h) = preview_fit(pane.terminal, picture.width, picture.height, side);
+    let key = ImageKey {
+        id: id.0 << 24,
+        width: target.width.round() as u32,
+        height: target.height.round() as u32,
+    };
+    if let Some(region) = painter
+        .text
+        .queued_image(key, (max_w, max_h), &picture.bytes)
+    {
+        painter.scene.glyph(region, target.x, target.y, Rgba::WHITE);
     }
 }

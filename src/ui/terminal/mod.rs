@@ -22,8 +22,8 @@ use links::LinkSpan;
 use pictures::draw_images;
 use preedit::draw_preedit;
 pub use preedit::{Preedit, PreeditPlace};
-pub use row::preview_rect;
 use row::{RowPaint, draw_backgrounds, draw_glyphs};
+pub use row::{preview_fit, preview_rect};
 pub use style::colors;
 
 pub struct TerminalPaint<'a> {

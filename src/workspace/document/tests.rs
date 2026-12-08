@@ -113,3 +113,22 @@ fn markdown_opens_in_preview_and_toggles_to_editing() {
     drop(document);
     fs::remove_file(&path).unwrap();
 }
+
+#[test]
+fn pictures_open_as_pictures_and_stay_read_only() {
+    let png = crate::files::encode_png(3, 2, &[0; 24]).unwrap();
+    let path = scratch("tiny.PNG", &png);
+    let mut document = Document::open(&path);
+    let picture = document.picture().expect("a picture");
+    assert_eq!((picture.width, picture.height), (3, 2));
+    assert!(!document.insert("x"));
+    drop(document);
+    assert_eq!(fs::read(&path).unwrap(), png);
+    let broken = scratch("broken.png", b"not a picture");
+    assert!(Document::open(&broken).picture().is_none());
+    let notes = scratch("notes.txt", b"a");
+    assert!(Document::open(&notes).picture().is_none());
+    fs::remove_file(&notes).unwrap();
+    fs::remove_file(&path).unwrap();
+    fs::remove_file(&broken).unwrap();
+}
