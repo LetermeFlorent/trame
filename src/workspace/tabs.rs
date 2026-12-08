@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::instance::Instance;
 use super::tree::Edge;
@@ -15,6 +15,15 @@ impl Workspace {
                 ..TabMark::default()
             },
         );
+    }
+
+    pub fn tab_editor(&self, tab: SessionId) -> Option<&Path> {
+        self.marks.get(&tab)?.editor.as_deref()
+    }
+
+    pub fn editor_tab(&self, path: &Path) -> Option<SessionId> {
+        let open = |tab: &SessionId| self.tab_editor(*tab) == Some(path);
+        self.tabs().into_iter().find(open)
     }
 
     pub fn add_tab(&mut self, tab: SessionId) {
