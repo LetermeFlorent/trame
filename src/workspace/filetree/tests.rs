@@ -1,9 +1,9 @@
 use std::fs;
 use std::path::PathBuf;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
-use super::{FileEntry, FileTree, list_folder, visible_rows};
+use super::{FileEntry, FileTree, PAGE, list_folder, visible_rows};
 use crate::preferences::Preferences;
 use crate::workspace::{TabSnapshot, Workspace};
 
@@ -100,7 +100,7 @@ fn visible_rows_open_only_expanded_folders() {
     fs::write(root.join("open/note.md"), "").unwrap();
     fs::write(root.join("shut/hidden.txt"), "").unwrap();
     let expanded = HashSet::from([root.join("open")]);
-    let rows: Vec<(String, usize, bool)> = visible_rows(&root, &expanded)
+    let rows: Vec<(String, usize, bool)> = visible_rows(&root, &expanded, &HashMap::new())
         .into_iter()
         .map(|row| (row.entry.name, row.depth, row.expanded))
         .collect();
@@ -116,4 +116,23 @@ fn visible_rows_open_only_expanded_folders() {
         .map(|(name, depth, open)| (name.to_string(), *depth, *open))
         .collect();
     assert_eq!(rows, expected);
+}
+
+#[test]
+fn large_folders_show_one_page_more_each_time() {
+    let root = scratch("pages");
+    for index in 0..PAGE + 5 {
+        fs::write(root.join(format!("f{index:04}")), "").unwrap();
+    }
+    let first = visible_rows(&root, &HashSet::new(), &HashMap::new());
+    let pages = HashMap::from([(root.clone(), 2)]);
+    let all = visible_rows(&root, &HashSet::new(), &pages);
+    fs::remove_dir_all(&root).unwrap();
+    assert_eq!(first.len(), PAGE + 1);
+    let last = first.last().unwrap();
+    assert!(last.more);
+    assert_eq!(last.entry.path, root);
+    assert_eq!(last.entry.name, "\u{2026} +5");
+    assert_eq!(all.len(), PAGE + 5);
+    assert!(all.iter().all(|row| !row.more));
 }

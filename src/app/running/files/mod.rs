@@ -1,7 +1,7 @@
 mod document;
 mod typing;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 use trame::desk::FolderTarget;
@@ -15,6 +15,7 @@ use crate::app::running::Running;
 pub(super) struct FileBrowser {
     root: Option<PathBuf>,
     expanded: HashSet<PathBuf>,
+    pages: HashMap<PathBuf, usize>,
     rows: Vec<FileRow>,
     first: usize,
 }
@@ -22,10 +23,26 @@ pub(super) struct FileBrowser {
 impl FileBrowser {
     fn reload(&mut self) {
         self.rows = match self.root.as_deref().filter(|root| root.is_dir()) {
-            Some(root) => visible_rows(root, &self.expanded),
+            Some(root) => visible_rows(root, &self.expanded, &self.pages),
             None => Vec::new(),
         };
         self.first = self.first.min(self.rows.len().saturating_sub(1));
+    }
+
+    fn load_shown(&mut self, shown: usize) {
+        let end = self.first.saturating_add(shown).min(self.rows.len());
+        let more: Vec<PathBuf> = self.rows[self.first.min(end)..end]
+            .iter()
+            .filter(|row| row.more)
+            .map(|row| row.entry.path.clone())
+            .collect();
+        if more.is_empty() {
+            return;
+        }
+        for folder in more {
+            *self.pages.entry(folder).or_insert(1) += 1;
+        }
+        self.reload();
     }
 }
 
@@ -38,6 +55,10 @@ impl Running {
                 ..FileBrowser::default()
             };
             self.tree.reload();
+        }
+        if let Some(files) = self.frame.files.as_ref().filter(|f| f.rect.height > 0.0) {
+            self.tree
+                .load_shown(file_rows_shown(files.rect, &self.metrics));
         }
         let listing = FilesListing {
             strings: self.desk.strings,
@@ -62,7 +83,7 @@ impl Running {
     }
 
     pub(super) fn file_row(&mut self, index: usize) {
-        let Some(row) = self.tree.rows.get(index) else {
+        let Some(row) = self.tree.rows.get(index).filter(|row| !row.more) else {
             return;
         };
         let path = row.entry.path.clone();
