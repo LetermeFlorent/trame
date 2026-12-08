@@ -112,11 +112,10 @@ pub(super) fn assemble_ctx(parts: CtxParts<'_>) -> Rc<WindowCtx> {
 }
 
 pub(super) fn current_appearance() -> Appearance {
-    let manager = adw::StyleManager::default();
-    if manager.system_supports_color_schemes() && !manager.is_dark() {
-        Appearance::Light
-    } else {
+    if adw::StyleManager::default().is_dark() {
         Appearance::Dark
+    } else {
+        Appearance::Light
     }
 }
 

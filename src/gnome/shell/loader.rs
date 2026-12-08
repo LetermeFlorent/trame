@@ -135,11 +135,9 @@ pub fn cover(content: &impl IsA<gtk::Widget>) -> (gtk::Overlay, Loader) {
 }
 
 fn appearance() -> Appearance {
-    let manager = adw::StyleManager::default();
-    if manager.system_supports_color_schemes() && !manager.is_dark() {
-        Appearance::Light
-    } else {
-        Appearance::Dark
+    match adw::StyleManager::default().is_dark() {
+        true => Appearance::Dark,
+        false => Appearance::Light,
     }
 }
 

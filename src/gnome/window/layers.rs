@@ -74,10 +74,8 @@ fn sync_shown(c: &Rc<WindowCtx>) {
 
 fn theme_and_maximize_signals(ctx: &Rc<WindowCtx>) {
     let weak = Rc::downgrade(ctx);
-    adw::StyleManager::default().connect_dark_notify(move |mgr| {
-        if let Some(c) = weak.upgrade()
-            && mgr.system_supports_color_schemes()
-        {
+    adw::StyleManager::default().connect_dark_notify(move |_| {
+        if let Some(c) = weak.upgrade() {
             c.state.borrow_mut().set_appearance(current_appearance());
             refresh(&c);
         }
