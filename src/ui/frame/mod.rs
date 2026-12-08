@@ -85,10 +85,7 @@ impl FrameLayout {
         let columns = sidebar::Columns::split(input, rest, motion);
         let content = columns.content;
         let footer = sidebar::layout_footer(text, input, columns.side);
-        let (list, files) = files::carve(input, footer.above(columns.sidebar));
-        let files = (columns.reveal > 0.0).then_some(files);
-        let mut sidebar =
-            (columns.reveal > 0.0).then(|| sidebar::layout_sidebar(text, input, list));
+        let (mut sidebar, files) = side_parts(text, input, &columns, footer.above(columns.sidebar));
         let rail = columns
             .has_rail()
             .then(|| sidebar::layout_rail(input, footer.above(columns.side)));
@@ -136,6 +133,22 @@ impl FrameLayout {
     pub fn pane(&self, id: PaneId) -> Option<&PaneFrame> {
         self.panes.iter().find(|pane| pane.id == id)
     }
+}
+
+fn side_parts(
+    text: &mut TextSystem,
+    input: &FrameInput,
+    columns: &sidebar::Columns,
+    area: Rect,
+) -> (Option<SidebarFrame>, Option<FilesFrame>) {
+    if columns.reveal <= 0.0 {
+        return (None, None);
+    }
+    let (list, files) = files::carve(input, area);
+    (
+        Some(sidebar::layout_sidebar(text, input, list)),
+        Some(files),
+    )
 }
 
 fn stack_from_right<I: Copy, T>(
