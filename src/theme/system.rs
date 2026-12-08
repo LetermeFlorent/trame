@@ -37,9 +37,46 @@ pub fn detect() -> Option<Appearance> {
     detect_with(read_setting)
 }
 
-#[cfg(not(all(unix, not(target_os = "macos"))))]
+#[cfg(windows)]
+pub fn detect() -> Option<Appearance> {
+    use std::ffi::OsStr;
+    use std::ptr;
+
+    use windows_sys::Win32::Foundation::ERROR_SUCCESS;
+    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
+
+    use crate::utf16::wide;
+
+    let key = wide(OsStr::new(
+        r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+    ));
+    let name = wide(OsStr::new("AppsUseLightTheme"));
+    let mut value = 0u32;
+    let mut size = size_of::<u32>() as u32;
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            key.as_ptr(),
+            name.as_ptr(),
+            RRF_RT_REG_DWORD,
+            ptr::null_mut(),
+            (&raw mut value).cast(),
+            &mut size,
+        )
+    };
+    (status == ERROR_SUCCESS).then(|| apps_use_light_theme(value))
+}
+
+#[cfg(not(any(windows, all(unix, not(target_os = "macos")))))]
 pub fn detect() -> Option<Appearance> {
     None
+}
+
+pub fn apps_use_light_theme(value: u32) -> Appearance {
+    match value {
+        0 => Appearance::Dark,
+        _ => Appearance::Light,
+    }
 }
 
 fn unquote(output: &str) -> &str {

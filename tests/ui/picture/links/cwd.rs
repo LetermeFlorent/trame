@@ -73,6 +73,7 @@ pub(super) fn underline_count(
         frame: layout,
         view: &FrameView::default(),
         sessions,
+        documents: &HashMap::new(),
         motion: &Motion::default(),
         drag: None,
         loader: None,

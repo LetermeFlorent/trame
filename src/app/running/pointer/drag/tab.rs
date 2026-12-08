@@ -27,7 +27,13 @@ impl Running {
                 }
                 true
             }
-            Some(Drag::Divider(_) | Drag::Sidebar(_) | Drag::List(..) | Drag::Picker(_)) => true,
+            Some(
+                Drag::Divider(_)
+                | Drag::Sidebar(_)
+                | Drag::FilesSplit(_)
+                | Drag::List(..)
+                | Drag::Picker(_),
+            ) => true,
             _ => false,
         }
     }

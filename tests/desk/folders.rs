@@ -71,3 +71,22 @@ fn filetree_folder_starts_new_terminals_while_shown() {
     fs::remove_dir_all(&tree).expect("the tree removed");
     assert_eq!(desk.start_folder(Placement::Tab), instance_folder);
 }
+
+#[test]
+fn the_file_tree_folder_starts_new_tabs_and_instances() {
+    let sandbox = Sandbox::new("desk-file-tree");
+    let mut desk = desk();
+    desk.workspace.file_tree.open = true;
+    desk.workspace.file_tree.root = Some(sandbox.root.join("gone"));
+    assert_eq!(desk.start_folder(Placement::Instance), None);
+    desk.workspace.file_tree.root = Some(sandbox.root.clone());
+    let wanted = Some(sandbox.root.clone());
+    assert_eq!(desk.start_folder(Placement::Instance), wanted);
+    assert_eq!(desk.start_folder(Placement::Tab), wanted);
+    let _ = desk.open(Placement::Instance);
+    desk.start_queued(&Grids::default());
+    let tab = desk.workspace.active_tab().expect("the new tab");
+    let cwd = desk.sessions.cwd(tab).expect("a folder");
+    let canonical = fs::canonicalize(&sandbox.root).expect("the sandbox");
+    assert_eq!(fs::canonicalize(cwd).expect("the folder"), canonical);
+}

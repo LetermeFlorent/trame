@@ -84,6 +84,7 @@ impl Running {
         let loader = self.loader_wake(now);
         let work = self.work_wake(now);
         let secret = self.desk.sessions.secret_deadline(now);
+        let documents = self.save_documents(now);
         let remote = self.desk.redial(now);
         self.apply(remote.effects);
         save.into_iter()
@@ -92,6 +93,7 @@ impl Running {
             .chain(loader)
             .chain(work)
             .chain(secret)
+            .chain(documents)
             .chain(remote.value)
             .chain(self.desk.power.deadline())
             .min()
@@ -128,6 +130,8 @@ impl Running {
             visibility: Visibility::default(),
             loader: None,
             ime: None,
+            documents: HashMap::new(),
+            tree: Default::default(),
         }
     }
 }

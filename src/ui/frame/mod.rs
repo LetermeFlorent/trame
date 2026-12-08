@@ -1,4 +1,5 @@
 mod editor;
+mod files;
 pub mod hit;
 mod label;
 mod marks;
@@ -11,6 +12,7 @@ pub use editor::{
     EmblemView, FieldFrame, FormAction, FormButton, FormFrame, FormRow, MenuEntry, MenuFrame,
     MenuRequest, PickerFrame, PickerPart, PickerView, SECRET_MASK, SwatchSlot,
 };
+pub use files::{FileRowFrame, FilesFrame, FilesListing, file_rows_shown, tree_height};
 pub use label::{fit_label, fit_label_start, fit_text_start};
 pub use panes::{HostBadge, PaneFrame, TabFrame};
 pub use sidebar::{
@@ -59,6 +61,7 @@ pub struct FrameLayout {
     pub reveal: f32,
     pub sidebar: Option<SidebarFrame>,
     pub rail: Option<RailFrame>,
+    pub files: Option<FilesFrame>,
     pub footer: FooterFrame,
     pub content: Rect,
     pub panes: Vec<PaneFrame>,
@@ -80,9 +83,9 @@ impl FrameLayout {
         let (bar, rest) = bounds.split_top(input.metrics.px(UiMetrics::TITLE_BAR));
         let title_bar = titlebar::layout_title_bar(text, input, bar);
         let columns = sidebar::Columns::split(input, rest, motion);
+        let content = columns.content;
         let footer = sidebar::layout_footer(text, input, columns.side);
-        let mut sidebar = (columns.reveal > 0.0)
-            .then(|| sidebar::layout_sidebar(text, input, footer.above(columns.sidebar)));
+        let (mut sidebar, files) = side_parts(text, input, &columns, footer.above(columns.sidebar));
         let rail = columns
             .has_rail()
             .then(|| sidebar::layout_rail(input, footer.above(columns.side)));
@@ -94,7 +97,7 @@ impl FrameLayout {
             motion,
         };
         let active = input.workspace.active_instance();
-        let (mut panes, dividers) = panes::layout_panes(&mut context, columns.content, active);
+        let (mut panes, dividers) = panes::layout_panes(&mut context, content, active);
         marks::apply(input.workspace, sidebar.as_mut(), &mut panes);
         Self {
             bounds,
@@ -104,8 +107,9 @@ impl FrameLayout {
             reveal: columns.reveal,
             sidebar,
             rail,
+            files,
             footer,
-            content: columns.content,
+            content,
             panes,
             dividers,
             editor: None,
@@ -129,6 +133,22 @@ impl FrameLayout {
     pub fn pane(&self, id: PaneId) -> Option<&PaneFrame> {
         self.panes.iter().find(|pane| pane.id == id)
     }
+}
+
+fn side_parts(
+    text: &mut TextSystem,
+    input: &FrameInput,
+    columns: &sidebar::Columns,
+    area: Rect,
+) -> (Option<SidebarFrame>, Option<FilesFrame>) {
+    if columns.reveal <= 0.0 {
+        return (None, None);
+    }
+    let (list, files) = files::carve(input, area);
+    (
+        Some(sidebar::layout_sidebar(text, input, list)),
+        Some(files),
+    )
 }
 
 fn stack_from_right<I: Copy, T>(

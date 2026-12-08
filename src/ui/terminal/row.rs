@@ -120,7 +120,7 @@ fn glyph_color(grid: &GridPaint, row: &RowPaint, col: usize, cell: &Cell) -> Rgb
     }
 }
 
-pub(super) fn preview_fit(box_rect: Rect, src_w: u32, src_h: u32, limit: u32) -> (Rect, u32, u32) {
+pub fn preview_fit(box_rect: Rect, src_w: u32, src_h: u32, limit: u32) -> (Rect, u32, u32) {
     let cap = limit.clamp(1, MAX_COLOR_ATLAS_SIZE - 1);
     let max_w = (box_rect.width.round().max(1.0) as u32).min(cap);
     let max_h = (box_rect.height.round().max(1.0) as u32).min(cap);

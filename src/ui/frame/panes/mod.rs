@@ -43,6 +43,7 @@ pub struct PaneFrame {
     pub active: Option<SessionId>,
     pub tint: Option<Swatch>,
     pub offline: Option<OfflineCard>,
+    pub toggle: Option<Rect>,
 }
 
 impl PaneFrame {
@@ -128,5 +129,6 @@ fn pane_frame(
         active: pane.active_tab(),
         tint: None,
         offline: None,
+        toggle: None,
     })
 }

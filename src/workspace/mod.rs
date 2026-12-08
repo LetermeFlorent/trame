@@ -1,3 +1,4 @@
+mod document;
 mod filetree;
 mod instance;
 mod marks;
@@ -11,7 +12,13 @@ mod target;
 mod transfer;
 mod tree;
 
-pub use filetree::{FileEntry, FileTree, list_capped, list_folder};
+pub use document::{
+    Document, LineKind, Move, Picture, PreviewLine, SAVE_PAUSE, is_markdown, preview, shown_text,
+};
+pub use filetree::{
+    FileEntry, FileRow, FileTree, PAGE, create_entry, list_capped, list_folder, new_entry_path,
+    visible_rows,
+};
 pub use instance::{Instance, InstanceId};
 pub use marks::{TabMark, clean_name};
 pub use moves::DropTarget;

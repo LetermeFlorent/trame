@@ -33,6 +33,9 @@ impl Running {
             self.command(exiting, command);
             return;
         }
+        if self.document_key(event) {
+            return;
+        }
         let base = event.key_without_modifiers();
         let key_input = KeyInput {
             key: &event.logical_key,

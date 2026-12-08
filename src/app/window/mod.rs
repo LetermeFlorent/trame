@@ -123,14 +123,19 @@ pub fn hwnd(window: &Window) -> Option<windows_sys::Win32::Foundation::HWND> {
 }
 
 pub fn appearance(window: &Window) -> Appearance {
-    window
-        .theme()
-        .map(appearance_of)
-        .or_else(system::detect)
-        .unwrap_or_default()
+    appearance_with(window.theme())
 }
 
-pub fn appearance_of(theme: Theme) -> Appearance {
+pub fn appearance_with(theme: Option<Theme>) -> Appearance {
+    let reported = theme.map(appearance_of);
+    match cfg!(windows) {
+        true => system::detect().or(reported),
+        false => reported.or_else(system::detect),
+    }
+    .unwrap_or_default()
+}
+
+fn appearance_of(theme: Theme) -> Appearance {
     match theme {
         Theme::Light => Appearance::Light,
         Theme::Dark => Appearance::Dark,

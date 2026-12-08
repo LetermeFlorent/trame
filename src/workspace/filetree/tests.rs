@@ -1,7 +1,11 @@
 use std::fs;
 use std::path::PathBuf;
 
-use super::{FileEntry, FileTree, list_capped, list_folder};
+use std::collections::{HashMap, HashSet};
+
+use super::{
+    FileEntry, FileTree, PAGE, create_entry, list_capped, list_folder, new_entry_path, visible_rows,
+};
 use crate::preferences::Preferences;
 use crate::workspace::{TabSnapshot, Workspace};
 
@@ -71,6 +75,7 @@ fn snapshot_keeps_the_tree_folder() {
     workspace.file_tree = FileTree {
         open: true,
         root: Some(PathBuf::from("/w/project")),
+        height: Some(180.0),
     };
     let describe = |_| TabSnapshot::default();
     let snapshot = workspace.snapshot(Preferences::default(), &describe);
@@ -78,6 +83,7 @@ fn snapshot_keeps_the_tree_folder() {
     let json = serde_json::to_value(&snapshot.file_tree).unwrap();
     assert_eq!(json["file_tree_folder"], "/w/project");
     assert_eq!(json["file_tree_open"], true);
+    assert_eq!(json["file_tree_height"], 180.0);
     let back: FileTree = serde_json::from_value(json).unwrap();
     assert_eq!(back, workspace.file_tree);
 }
@@ -99,4 +105,76 @@ fn big_folders_list_only_the_first_entries_then_a_count() {
     let names: Vec<&str> = listed.iter().map(|e| e.name.as_str()).collect();
     assert_eq!(names, ["a", "b", "\u{2026} +2"]);
     assert_eq!(listed[2].opened(), None);
+}
+
+#[test]
+fn visible_rows_open_only_expanded_folders() {
+    let root = scratch("rows");
+    fs::create_dir_all(root.join("open/inner")).unwrap();
+    fs::create_dir(root.join("shut")).unwrap();
+    fs::write(root.join("open/note.md"), "").unwrap();
+    fs::write(root.join("shut/hidden.txt"), "").unwrap();
+    let expanded = HashSet::from([root.join("open")]);
+    let rows: Vec<(String, usize, bool)> = visible_rows(&root, &expanded, &HashMap::new())
+        .into_iter()
+        .map(|row| (row.entry.name, row.depth, row.expanded))
+        .collect();
+    fs::remove_dir_all(&root).unwrap();
+    let expected = [
+        ("open", 0, true),
+        ("inner", 1, false),
+        ("note.md", 1, false),
+        ("shut", 0, false),
+    ];
+    let expected: Vec<(String, usize, bool)> = expected
+        .iter()
+        .map(|(name, depth, open)| (name.to_string(), *depth, *open))
+        .collect();
+    assert_eq!(rows, expected);
+}
+
+#[test]
+fn large_folders_show_one_page_more_each_time() {
+    let root = scratch("pages");
+    for index in 0..PAGE + 5 {
+        fs::write(root.join(format!("f{index:04}")), "").unwrap();
+    }
+    let first = visible_rows(&root, &HashSet::new(), &HashMap::new());
+    let pages = HashMap::from([(root.clone(), 2)]);
+    let all = visible_rows(&root, &HashSet::new(), &pages);
+    fs::remove_dir_all(&root).unwrap();
+    assert_eq!(first.len(), PAGE + 1);
+    let last = first.last().unwrap();
+    assert!(last.more);
+    assert_eq!(last.entry.path, root);
+    assert_eq!(last.entry.name, "\u{2026} +5");
+    assert_eq!(all.len(), PAGE + 5);
+    assert!(all.iter().all(|row| !row.more));
+}
+
+#[test]
+fn a_new_entry_name_stays_inside_its_folder() {
+    let root = PathBuf::from("/r");
+    let named = |name| new_entry_path(&root, name);
+    assert_eq!(named(" a.md "), Some(root.join("a.md")));
+    assert_eq!(named("notes/"), Some(root.join("notes")));
+    assert_eq!(named("d/b.txt"), Some(root.join("d").join("b.txt")));
+    for bad in ["", "/", "../x", "/etc/x", "a/../b", "./a"] {
+        assert_eq!(named(bad), None, "{bad}");
+    }
+}
+
+#[test]
+fn creating_an_entry_never_overwrites() {
+    let root = scratch("create");
+    let file = root.join("d").join("a.txt");
+    create_entry(&file, false).unwrap();
+    fs::write(&file, "kept").unwrap();
+    assert!(create_entry(&file, false).is_err());
+    let folder = root.join("e");
+    create_entry(&folder, true).unwrap();
+    assert!(create_entry(&folder, true).is_err());
+    let kept = fs::read_to_string(&file).unwrap();
+    fs::remove_dir_all(&root).unwrap();
+    assert_eq!(kept, "kept");
 }

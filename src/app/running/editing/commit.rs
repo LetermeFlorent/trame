@@ -22,6 +22,12 @@ impl Running {
         let Some(mut editing) = self.editing.take() else {
             return;
         };
+        if let EditMode::Create { field, folder, dir } = &editing.mode {
+            if !self.create_in_tree(folder, field.text(), *dir) {
+                self.editing = Some(editing);
+            }
+            return;
+        }
         let ending = match &mut editing.mode {
             EditMode::Form(panel) => {
                 match panel.form.as_mut().and_then(|entry| self.store_host(entry)) {

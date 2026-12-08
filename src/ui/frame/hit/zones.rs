@@ -64,6 +64,9 @@ pub(super) fn hit_settings(panel: &SettingsFrame, point: Point) -> Option<Hit> {
 }
 
 pub(super) fn hit_pane(pane: &PaneFrame, point: Point) -> Hit {
+    if pane.toggle.is_some_and(|toggle| toggle.contains(point)) {
+        return Hit::DocumentMode(pane.id);
+    }
     if let Some(card) = pane
         .offline
         .as_ref()

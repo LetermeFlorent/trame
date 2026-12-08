@@ -70,6 +70,9 @@ impl Running {
         {
             return self.scroll_list_to(ListKind::Sidebar, bar.scrolled(-(whole as isize)));
         }
+        if self.scroll_files(whole as isize) || self.scroll_document(whole as isize) {
+            return;
+        }
         if let Some(id) = self.session_under_pointer() {
             self.scroll_session(id, whole as isize);
         }

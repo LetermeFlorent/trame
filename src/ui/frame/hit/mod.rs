@@ -33,6 +33,12 @@ pub enum Hit {
     Resize(ResizeEdge),
     TitleBar,
     SidebarToggle,
+    FilesToggle,
+    FilesSplit,
+    FilesPick,
+    FilesPanel,
+    FileRow(usize),
+    DocumentMode(PaneId),
     RailInstance(InstanceId),
     SidebarEdge,
     Minimize,
@@ -110,6 +116,9 @@ impl FrameLayout {
         }
         if self.side.width > 0.0 && self.sidebar_edge().contains(point) {
             return Some(Hit::SidebarEdge);
+        }
+        if let Some(hit) = self.files_hit(point) {
+            return Some(hit);
         }
         if self.footer.rect.contains(point) {
             return Some(self.footer.hit(point));

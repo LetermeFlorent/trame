@@ -113,6 +113,7 @@ fn paint_message_and_picture(
         frame: layout,
         view: &FrameView::focused(),
         sessions: &HashMap::new(),
+        documents: &HashMap::new(),
         motion: &Motion::default(),
         drag: None,
         loader: None,

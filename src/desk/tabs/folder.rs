@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use crate::desk::{Desk, Effects};
+use crate::desk::{Desk, Effect, Effects};
 use crate::session::SessionId;
 use crate::workspace::{EditTarget, Instance, InstanceId};
 
@@ -11,6 +11,7 @@ pub enum FolderTarget {
     Default,
     Instance(InstanceId),
     Tab(SessionId),
+    FileTree,
 }
 
 impl From<EditTarget> for FolderTarget {
@@ -37,6 +38,10 @@ impl Desk {
                 self.relaunch(tabs.unwrap_or_default(), folder)
             }
             FolderTarget::Tab(id) => self.relaunch(vec![id], folder),
+            FolderTarget::FileTree => {
+                self.workspace.file_tree.root = Some(folder);
+                Effects::from([Effect::Changed])
+            }
         }
     }
 
@@ -62,6 +67,7 @@ impl Desk {
                 instance.folder.clone().or(current)
             }
             FolderTarget::Tab(id) => self.sessions.cwd(id),
+            FolderTarget::FileTree => self.workspace.file_tree.root.clone(),
         }
     }
 
