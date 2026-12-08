@@ -5,11 +5,13 @@ mod saver;
 #[cfg(test)]
 mod tests;
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::Path;
 use std::rc::Rc;
 
 use adw::prelude::*;
+use gtk::{gio, glib};
 use trame::desk::Desk;
 use trame::locale::Strings;
 use trame::log_error;
@@ -21,34 +23,35 @@ use saver::Saver;
 
 const MARGIN: i32 = 12;
 
+type SaverSlot = Rc<RefCell<Option<Rc<Saver>>>>;
+
 pub struct Editor {
     pub widget: gtk::Overlay,
     text: gtk::TextView,
-    _saver: Rc<Saver>,
+    _saver: SaverSlot,
 }
 
 impl Editor {
     pub fn open(path: &Path, strings: &Strings) -> Self {
-        let loaded = file::load(path).unwrap_or_else(|error| {
-            log_error!("a file could not open: {error}");
-            Loaded {
-                text: String::new(),
-                editable: false,
-            }
-        });
         let buffer = gtk::TextBuffer::new(None);
-        buffer.set_text(&loaded.text);
-        let text = text_view(&buffer, loaded.editable);
-        let saver = Saver::watch(path.to_path_buf(), &buffer);
-        let widget = gtk::Overlay::new();
+        let text = text_view(&buffer);
+        let banner = adw::Banner::new(strings.file_partial);
         let source = scrolled(&text);
+        let body = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        body.append(&banner);
+        body.append(&source);
+        let widget = gtk::Overlay::new();
         match is_markdown(path) {
-            true => preview::markdown_views(&widget, &source, &text, strings),
-            false => widget.set_child(Some(&source)),
+            true => preview::markdown_views(&widget, &body, &text, strings),
+            false => widget.set_child(Some(&body)),
         }
+        let saver = SaverSlot::default();
+        load_later(path, &text, &banner, &saver);
         let weak = Rc::downgrade(&saver);
         widget.connect_unmap(move |_| {
-            if let Some(saver) = weak.upgrade() {
+            if let Some(slot) = weak.upgrade()
+                && let Some(saver) = slot.borrow().as_ref()
+            {
                 saver.flush();
             }
         });
@@ -62,13 +65,45 @@ impl Editor {
     pub fn focus(&self) -> bool {
         self.text.is_mapped() && self.text.grab_focus()
     }
+
+    #[cfg(test)]
+    fn loaded(&self) -> bool {
+        self._saver.borrow().is_some()
+    }
 }
 
-fn text_view(buffer: &gtk::TextBuffer, editable: bool) -> gtk::TextView {
+fn load_later(path: &Path, text: &gtk::TextView, banner: &adw::Banner, saver: &SaverSlot) {
+    let (path, text, banner, saver) = (
+        path.to_path_buf(),
+        text.clone(),
+        banner.clone(),
+        saver.clone(),
+    );
+    glib::spawn_future_local(async move {
+        let read = path.clone();
+        let loaded = match gio::spawn_blocking(move || file::load(&read)).await {
+            Ok(Ok(loaded)) => loaded,
+            Ok(Err(error)) => {
+                log_error!("a file could not open: {error}");
+                Loaded::default()
+            }
+            Err(_) => Loaded::default(),
+        };
+        let buffer = text.buffer();
+        buffer.set_text(&loaded.text);
+        buffer.place_cursor(&buffer.start_iter());
+        text.set_editable(loaded.editable);
+        text.set_cursor_visible(loaded.editable);
+        banner.set_revealed(!loaded.editable && !loaded.text.is_empty());
+        saver.replace(Some(Saver::watch(path, &buffer)));
+    });
+}
+
+fn text_view(buffer: &gtk::TextBuffer) -> gtk::TextView {
     gtk::TextView::builder()
         .buffer(buffer)
         .monospace(true)
-        .editable(editable)
+        .editable(false)
         .wrap_mode(gtk::WrapMode::WordChar)
         .left_margin(MARGIN)
         .right_margin(MARGIN)

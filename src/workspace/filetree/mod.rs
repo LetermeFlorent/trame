@@ -1,7 +1,6 @@
 #[cfg(test)]
 mod tests;
 
-use std::cmp::Ordering;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -39,31 +38,45 @@ pub struct FileEntry {
     pub folder: bool,
 }
 
+pub const MAX_LISTED: usize = 5000;
+
 impl FileEntry {
     pub fn opened(&self) -> Option<&Path> {
-        (!self.folder).then_some(self.path.as_path())
+        (!self.folder && !self.path.as_os_str().is_empty()).then_some(self.path.as_path())
+    }
+
+    fn more(count: usize) -> Self {
+        Self {
+            path: PathBuf::new(),
+            name: format!("\u{2026} +{count}"),
+            folder: false,
+        }
     }
 }
 
 pub fn list_folder(folder: &Path) -> io::Result<Vec<FileEntry>> {
+    list_capped(folder, MAX_LISTED)
+}
+
+pub fn list_capped(folder: &Path, max: usize) -> io::Result<Vec<FileEntry>> {
     let mut entries: Vec<FileEntry> = fs::read_dir(folder)?
         .filter_map(Result::ok)
         .map(|entry| {
             let path = entry.path();
             FileEntry {
                 name: entry.file_name().to_string_lossy().into_owned(),
-                folder: path.is_dir(),
+                folder: entry
+                    .file_type()
+                    .is_ok_and(|kind| kind.is_dir() || (kind.is_symlink() && path.is_dir())),
                 path,
             }
         })
         .collect();
-    entries.sort_by(order);
+    entries.sort_by_cached_key(|e| (!e.folder, e.name.to_lowercase(), e.name.clone()));
+    if entries.len() > max {
+        let hidden = entries.len() - max;
+        entries.truncate(max);
+        entries.push(FileEntry::more(hidden));
+    }
     Ok(entries)
-}
-
-fn order(a: &FileEntry, b: &FileEntry) -> Ordering {
-    b.folder
-        .cmp(&a.folder)
-        .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
-        .then_with(|| a.name.cmp(&b.name))
 }

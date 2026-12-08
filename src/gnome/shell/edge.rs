@@ -7,7 +7,6 @@ use trame::ui::frame::{dragged_width, shown_width};
 use trame::workspace::Workspace;
 
 use super::Shell;
-use crate::gnome::filetree::FilePanel;
 use crate::gnome::sidebar::{RAIL_WIDTH, Sidebar};
 use crate::gnome::state::WindowState;
 use crate::gnome::window::WindowCtx;
@@ -23,6 +22,7 @@ impl Shell {
         let tree = ws.file_tree.open;
         let rail = ws.sidebar == SidebarMode::Rail && !collapsed && !tree;
         self.sidebar.set_rail(rail);
+        self.files.set_rail(rail);
         let width = match rail {
             true => RAIL_WIDTH,
             false => f64::from(shown_width(ws.sidebar_width)),
@@ -32,28 +32,19 @@ impl Shell {
         self.split.set_max_sidebar_width(width);
         let hierarchy = ws.sidebar != SidebarMode::Hidden;
         self.sidebar.view.set_visible(hierarchy);
-        self.files.view.set_visible(tree);
-        let open = hierarchy || tree;
+        let open = hierarchy;
         self.edge.set_visible(!collapsed && open);
         if !collapsed && self.split.shows_sidebar() != open {
             self.split.set_show_sidebar(open);
         }
         let shown = !collapsed || self.split.shows_sidebar();
         self.toggle.set_active(hierarchy && shown);
-        self.files_toggle.set_active(tree && shown);
     }
 }
 
-pub(super) fn side_split(
-    sidebar: &Sidebar,
-    files: &FilePanel,
-    view: &adw::ToolbarView,
-) -> adw::OverlaySplitView {
-    let side = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    side.append(&sidebar.view);
-    side.append(&files.view);
+pub(super) fn side_split(sidebar: &Sidebar, view: &adw::ToolbarView) -> adw::OverlaySplitView {
     adw::OverlaySplitView::builder()
-        .sidebar(&side)
+        .sidebar(&sidebar.view)
         .sidebar_width_unit(adw::LengthUnit::Px)
         .sidebar_width_fraction(MAX_WINDOW_SHARE)
         .content(view)

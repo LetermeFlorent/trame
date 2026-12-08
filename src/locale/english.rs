@@ -39,6 +39,7 @@ pub const ENGLISH: Strings = Strings {
     open_folder: "Open a folder",
     file_tree: "Files",
     edit_preview: "Edit or preview",
+    file_partial: "Read-only: file too large or not plain text, only the start is shown",
     ssh_connection: "SSH connection",
     new_tab: "New tab",
     new_ssh_connection: "New SSH connection",

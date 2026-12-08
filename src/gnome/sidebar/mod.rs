@@ -67,6 +67,18 @@ impl Sidebar {
         }
     }
 
+    pub fn dock(&self, section: &gtk::Box, bar: &gtk::Box) {
+        let Some(list) = self.view.content() else {
+            return;
+        };
+        self.view.set_content(None::<&gtk::Widget>);
+        let stacked = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        stacked.append(&list);
+        stacked.append(section);
+        self.view.set_content(Some(&stacked));
+        self.view.add_bottom_bar(bar);
+    }
+
     pub fn attach(&self, display: &gtk::gdk::Display) {
         self.swatches.attach(display);
         let ends = gtk::CssProvider::new();

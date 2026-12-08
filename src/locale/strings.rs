@@ -45,6 +45,7 @@ pub struct Strings {
     pub open_folder: &'static str,
     pub file_tree: &'static str,
     pub edit_preview: &'static str,
+    pub file_partial: &'static str,
     pub ssh_connection: &'static str,
     pub new_tab: &'static str,
     pub new_ssh_connection: &'static str,

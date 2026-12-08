@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use super::{FileEntry, FileTree, list_folder};
+use super::{FileEntry, FileTree, list_capped, list_folder};
 use crate::preferences::Preferences;
 use crate::workspace::{TabSnapshot, Workspace};
 
@@ -86,4 +86,17 @@ fn snapshot_keeps_the_tree_folder() {
 fn older_sessions_load_with_a_closed_empty_tree() {
     let back: FileTree = serde_json::from_str("{}").unwrap();
     assert_eq!(back, FileTree::default());
+}
+
+#[test]
+fn big_folders_list_only_the_first_entries_then_a_count() {
+    let root = scratch("big");
+    for name in ["c", "a", "d", "b"] {
+        fs::write(root.join(name), "").unwrap();
+    }
+    let listed = list_capped(&root, 2).unwrap();
+    fs::remove_dir_all(&root).unwrap();
+    let names: Vec<&str> = listed.iter().map(|e| e.name.as_str()).collect();
+    assert_eq!(names, ["a", "b", "\u{2026} +2"]);
+    assert_eq!(listed[2].opened(), None);
 }

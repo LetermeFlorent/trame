@@ -18,6 +18,18 @@ pub fn is_markdown(path: &std::path::Path) -> bool {
         .is_some_and(|ext| ext.eq_ignore_ascii_case("md") || ext.eq_ignore_ascii_case("markdown"))
 }
 
+pub fn preview_part(text: &str, max: usize) -> &str {
+    if text.len() <= max {
+        return text;
+    }
+    let end = (0..=max)
+        .rev()
+        .find(|at| text.is_char_boundary(*at))
+        .unwrap_or(0);
+    let cut = &text[..end];
+    cut.rfind('\n').map_or(cut, |line| &cut[..line])
+}
+
 pub fn pango_markup(markdown: &str) -> String {
     let mut markup = Markup::default();
     for event in Parser::new_ext(markdown, OPTIONS) {

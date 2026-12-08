@@ -26,7 +26,10 @@ pub(super) fn model(root: &Path) -> gtk::SingleSelection {
 }
 
 pub(super) fn list_view(opener: &Opener) -> gtk::ListView {
-    let list = gtk::ListView::builder().factory(&factory()).build();
+    let list = gtk::ListView::builder()
+        .factory(&factory())
+        .single_click_activate(true)
+        .build();
     list.add_css_class("navigation-sidebar");
     let opener = opener.clone();
     list.connect_activate(move |view, position| {

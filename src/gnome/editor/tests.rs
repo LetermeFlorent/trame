@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use adw::prelude::*;
 
 use super::file::{Loaded, MAX_BYTES, load};
+use super::markup::preview_part;
 use super::{Editor, is_markdown, pango_markup};
 use crate::gnome::actions::tests::with_gtk;
 
@@ -108,9 +109,22 @@ fn editor_writes_typed_text_back_to_its_file() {
     let path = scratch("typed.md", b"# Old\n");
     with_gtk(move || {
         let editor = Editor::open(&path, trame::locale::Language::English.strings());
+        while !editor.loaded() {
+            gtk::glib::MainContext::default().iteration(true);
+        }
+        assert!(editor.text.is_editable());
         let buffer = editor.text.buffer();
         buffer.insert(&mut buffer.end_iter(), "new line\n");
         drop(editor);
         assert_eq!(fs::read_to_string(&path).unwrap(), "# Old\nnew line\n");
     });
+}
+
+#[test]
+fn preview_of_a_huge_document_stops_at_a_line_end() {
+    let text = "ab\ncé\nlast";
+    assert_eq!(preview_part(text, 100), text);
+    assert_eq!(preview_part(text, 6), "ab");
+    assert_eq!(preview_part(text, 7), "ab\ncé");
+    assert_eq!(preview_part("ééé", 3), "é");
 }

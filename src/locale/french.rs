@@ -39,6 +39,7 @@ pub const FRENCH: Strings = Strings {
     open_folder: "Ouvrir un dossier",
     file_tree: "Fichiers",
     edit_preview: "Modifier ou aperçu",
+    file_partial: "Lecture seule : fichier trop gros ou pas en texte simple, seul le début est affiché",
     ssh_connection: "Connexion SSH",
     new_tab: "Nouvel onglet",
     new_ssh_connection: "Nouvelle connexion SSH",

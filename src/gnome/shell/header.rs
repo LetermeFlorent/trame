@@ -9,7 +9,6 @@ use super::Shell;
 
 const MENU_ICON: &str = "open-menu-symbolic";
 const SIDEBAR_ICON: &str = "sidebar-show-symbolic";
-const FILES_ICON: &str = "folder-symbolic";
 
 impl Shell {
     pub(super) fn label(&self, strings: &'static Strings) {
@@ -17,7 +16,6 @@ impl Shell {
         self.menu.set_menu_model(Some(&primary_menu(strings)));
         let named = |command| command_label(strings, command);
         self.toggle.set_tooltip_text(named(Command::ToggleSidebar));
-        self.files_toggle.set_tooltip_text(Some(strings.file_tree));
         self.files.label(strings);
         self.sidebar
             .add
@@ -66,7 +64,6 @@ pub(super) struct Header {
     pub bar: adw::HeaderBar,
     pub title: adw::WindowTitle,
     pub toggle: gtk::ToggleButton,
-    pub files_toggle: gtk::ToggleButton,
     pub menu: gtk::MenuButton,
 }
 
@@ -77,17 +74,14 @@ pub(super) fn header_bar() -> Header {
         .primary(true)
         .build();
     let toggle = gtk::ToggleButton::builder().icon_name(SIDEBAR_ICON).build();
-    let files_toggle = gtk::ToggleButton::builder().icon_name(FILES_ICON).build();
     let bar = adw::HeaderBar::new();
     bar.set_title_widget(Some(&title));
     bar.pack_start(&toggle);
-    bar.pack_start(&files_toggle);
     bar.pack_end(&menu);
     Header {
         bar,
         title,
         toggle,
-        files_toggle,
         menu,
     }
 }

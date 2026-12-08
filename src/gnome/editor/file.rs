@@ -4,7 +4,7 @@ use std::path::Path;
 
 pub const MAX_BYTES: u64 = 4 * 1024 * 1024;
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Default, PartialEq, Eq)]
 pub struct Loaded {
     pub text: String,
     pub editable: bool,

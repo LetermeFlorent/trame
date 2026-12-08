@@ -31,7 +31,6 @@ pub struct Shell {
     pub sidebar: Sidebar,
     pub files: FilePanel,
     pub toggle: gtk::ToggleButton,
-    pub files_toggle: gtk::ToggleButton,
     pub syncing: Cell<bool>,
     pub notices: Notices,
     pub confirm: RefCell<Option<adw::AlertDialog>>,
@@ -53,14 +52,14 @@ impl Shell {
             bar,
             title,
             toggle,
-            files_toggle,
             menu,
         } = header::header_bar();
         let notices = Notices::new(content);
         let view = notices.view(&bar);
         let sidebar = Sidebar::new(env!("CARGO_PKG_NAME"));
         let files = FilePanel::new();
-        let split = edge::side_split(&sidebar, &files, &view);
+        sidebar.dock(&files.section, &files.bar);
+        let split = edge::side_split(&sidebar, &view);
         let edge = edge::edge();
         let narrow = narrow(&split);
         window.add_breakpoint(narrow.clone());
@@ -74,7 +73,6 @@ impl Shell {
             sidebar,
             files,
             toggle,
-            files_toggle,
             syncing: Cell::new(false),
             notices,
             confirm: RefCell::new(None),
@@ -97,7 +95,7 @@ impl Shell {
         }
         self.sync_title(window, desk);
         self.sidebar.sync(s);
-        self.files.sync(&desk.workspace.file_tree);
+        self.files.sync(&desk.workspace.file_tree, desk.strings);
         self.rescale(f32::from(desk.preferences.interface_size) / PERCENT);
         self.notices.sync(desk);
         self.sync_side(s.metrics.panel);
@@ -107,7 +105,7 @@ impl Shell {
     }
 
     pub fn show_overlay(&self, shown: bool) {
-        let wanted = shown || self.toggle.is_active() || self.files_toggle.is_active();
+        let wanted = shown || self.toggle.is_active();
         self.split.set_show_sidebar(wanted);
     }
 
