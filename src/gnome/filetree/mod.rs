@@ -1,4 +1,5 @@
 mod listing;
+mod menu;
 mod wire;
 
 use std::cell::RefCell;
@@ -10,6 +11,7 @@ use trame::files::{home_dir, short_path};
 use trame::locale::Strings;
 use trame::workspace::FileTree;
 
+pub use menu::wire_menu;
 pub use wire::wire;
 
 const PICK_ICON: &str = "folder-open-symbolic";
@@ -31,7 +33,7 @@ pub struct FilePanel {
     title: gtk::Label,
     chevron: gtk::Image,
     stack: gtk::Stack,
-    list: gtk::ListView,
+    pub list: gtk::ListView,
     root: RefCell<Option<PathBuf>>,
     opener: Opener,
 }
@@ -92,6 +94,15 @@ impl FilePanel {
             return;
         }
         self.root.replace(tree.root.clone());
+        self.show(shown);
+    }
+
+    pub fn reload(&self) {
+        let root = self.root();
+        self.show(root.as_deref().filter(|path| path.is_dir()));
+    }
+
+    fn show(&self, shown: Option<&Path>) {
         match shown {
             Some(path) => {
                 self.list.set_model(Some(&listing::model(path)));
@@ -166,7 +177,6 @@ fn tree_section(list: &gtk::ListView) -> (gtk::Box, gtk::Stack, gtk::Button) {
     stack.add_named(&scroll, Some(LISTED));
     stack.set_visible_child_name(EMPTY);
     let section = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    section.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
     section.append(&stack);
     section.set_visible(false);
     (section, stack, open)

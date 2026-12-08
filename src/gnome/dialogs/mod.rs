@@ -1,5 +1,6 @@
 mod color;
 pub mod confirm;
+mod create;
 mod files;
 mod icon;
 mod rename;
@@ -19,6 +20,7 @@ use crate::gnome::shell::sentence;
 use crate::gnome::window::WindowCtx;
 use crate::gnome::window::timer::commit;
 
+pub use create::new_file;
 pub use files::choose_folder;
 
 const SHEET_WIDTH: i32 = 380;

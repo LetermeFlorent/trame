@@ -26,6 +26,7 @@ pub fn wire(ctx: &Rc<WindowCtx>) {
             open_editor(&c, path);
         }
     });
+    super::wire_menu(ctx);
     for button in [&ctx.shell.files.open, &ctx.shell.files.pick] {
         wire_pick(ctx, button);
     }

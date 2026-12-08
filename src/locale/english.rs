@@ -38,6 +38,8 @@ pub const ENGLISH: Strings = Strings {
     pick_folder: "Choose a folder",
     open_folder: "Open a folder",
     file_tree: "Files",
+    new_file: "New file",
+    new_folder: "New folder",
     edit_preview: "Edit or preview",
     file_partial: "Read-only: file too large or not plain text, only the start is shown",
     ssh_connection: "SSH connection",

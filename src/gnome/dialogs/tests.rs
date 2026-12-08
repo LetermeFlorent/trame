@@ -70,3 +70,16 @@ fn ssh_rows_fill_the_host_form() {
     let wrong = form_of(["box", "me", "port", "pw"]);
     assert_eq!(wrong.form.first_invalid(), Some(FormField::Port));
 }
+
+#[test]
+fn a_new_file_name_stays_inside_the_tree() {
+    use super::create::target;
+    use std::path::{Path, PathBuf};
+    let root = Path::new("/r");
+    assert_eq!(target(root, " a.md "), Some(PathBuf::from("/r/a.md")));
+    assert_eq!(target(root, "notes/"), Some(PathBuf::from("/r/notes")));
+    assert_eq!(target(root, "d/b.txt"), Some(PathBuf::from("/r/d/b.txt")));
+    for bad in ["", "/", "../x", "/etc/x", "a/../b", "./a"] {
+        assert_eq!(target(root, bad), None, "{bad}");
+    }
+}

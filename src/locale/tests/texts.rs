@@ -26,7 +26,7 @@ fn each_language_has_its_own_update_and_menu_texts() {
 
 #[test]
 fn each_language_has_its_own_settings_texts() {
-    let picks: [fn(&Strings) -> &'static str; 29] = [
+    let picks: [fn(&Strings) -> &'static str; 31] = [
         |s| s.settings,
         |s| s.smooth_scroll,
         |s| s.at_launch,
@@ -51,6 +51,8 @@ fn each_language_has_its_own_settings_texts() {
         |s| s.default_folder,
         |s| s.choose,
         |s| s.pick_folder,
+        |s| s.new_file,
+        |s| s.new_folder,
         |s| s.connections,
         |s| s.no_connections,
         |s| s.keep_remote_tasks,
