@@ -1,7 +1,6 @@
 use gtk::gio;
 use gtk::prelude::*;
 use trame::term::CursorShape;
-use trame::theme::Appearance;
 
 use super::{Look, palette, profile_path};
 
@@ -14,9 +13,6 @@ const USE_SYSTEM_FONT_KEY: &str = "use-system-font";
 const FONT_KEY: &str = "font-name";
 const CURSOR_KEY: &str = "cursor-shape";
 const NO_PADDING_KEY: &str = "disable-padding";
-const STYLE_KEY: &str = "interface-style";
-const LIGHT: &str = "light";
-const DARK: &str = "dark";
 const PROFILE_SCHEMA: &str = "org.gnome.Ptyxis.Profile";
 const PALETTE_KEY: &str = "palette";
 const OPACITY_KEY: &str = "opacity";
@@ -29,9 +25,8 @@ const UNDERLINE: &str = "underline";
 pub type Watch = dyn Fn(&gio::Settings, &str);
 
 const INTERFACE_KEYS: [&str; 2] = [MONOSPACE_KEY, TEXT_SCALE_KEY];
-const APP_KEYS: [&str; 6] = [
+const APP_KEYS: [&str; 5] = [
     DEFAULT_PROFILE_KEY,
-    STYLE_KEY,
     USE_SYSTEM_FONT_KEY,
     FONT_KEY,
     CURSOR_KEY,
@@ -73,7 +68,6 @@ fn read_app(app: &gio::Settings, look: &mut Look) -> Option<String> {
     }
     look.cursor = text(app, CURSOR_KEY).map_or(look.cursor, |name| cursor_shape(&name));
     look.padded = flag(app, NO_PADDING_KEY) != Some(true);
-    look.style = text(app, STYLE_KEY).and_then(|name| style(&name));
     text(app, DEFAULT_PROFILE_KEY).and_then(|uuid| profile_path(&uuid))
 }
 
@@ -118,14 +112,6 @@ fn number(settings: &gio::Settings, key: &str) -> Option<f32> {
 
 fn flag(settings: &gio::Settings, key: &str) -> Option<bool> {
     has(settings, key).then(|| settings.boolean(key))
-}
-
-pub fn style(name: &str) -> Option<Appearance> {
-    match name {
-        LIGHT => Some(Appearance::Light),
-        DARK => Some(Appearance::Dark),
-        _ => None,
-    }
 }
 
 fn cursor_shape(name: &str) -> CursorShape {

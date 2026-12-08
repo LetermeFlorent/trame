@@ -15,7 +15,6 @@ pub struct Look {
     pub cell_scale: (f32, f32),
     pub cursor: CursorShape,
     pub padded: bool,
-    pub style: Option<Appearance>,
 }
 
 impl Default for Look {
@@ -29,14 +28,13 @@ impl Default for Look {
             cell_scale: (1.0, 1.0),
             cursor: CursorShape::Block,
             padded: true,
-            style: None,
         }
     }
 }
 
 impl Look {
     pub fn dress(&self, theme: &Theme) -> Theme {
-        let appearance = self.style.unwrap_or(theme.appearance);
+        let appearance = theme.appearance;
         let face = match appearance {
             Appearance::Dark => &self.faces.dark,
             Appearance::Light => &self.faces.light,

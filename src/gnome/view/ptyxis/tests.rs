@@ -2,7 +2,6 @@ use trame::theme::{Appearance, Rgba, Swatch, Theme};
 
 use super::elf::elf_section;
 use super::palette::{gnome, lookup, parse, read_capped};
-use super::settings::style;
 use super::{Look, profile_path};
 
 #[test]
@@ -58,17 +57,13 @@ fn profile_path_rejects_unsafe_uuids() {
 }
 
 #[test]
-fn ptyxis_interface_style_overrides_the_appearance() {
-    assert_eq!(style("dark"), Some(Appearance::Dark));
-    assert_eq!(style("light"), Some(Appearance::Light));
-    assert_eq!(style("system"), None);
-    let look = Look {
-        style: Some(Appearance::Light),
-        ..Look::default()
-    };
-    let dressed = look.dress(&Theme::new(Appearance::Dark));
+fn terminal_follows_the_chrome_appearance_whatever_ptyxis_style() {
+    let look = Look::default();
+    let dressed = look.dress(&Theme::new(Appearance::Light));
     assert_eq!(dressed.appearance, Appearance::Light);
     assert_eq!(dressed.terminal, gnome().light.background);
+    let dressed = look.dress(&Theme::new(Appearance::Dark));
+    assert_eq!(dressed.terminal, gnome().dark.background);
 }
 
 #[test]
