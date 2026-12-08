@@ -1,4 +1,5 @@
 mod listing;
+mod wire;
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -8,6 +9,8 @@ use adw::prelude::*;
 use trame::files::{home_dir, short_path};
 use trame::locale::Strings;
 use trame::workspace::FileTree;
+
+pub use wire::wire;
 
 const PICK_ICON: &str = "folder-open-symbolic";
 const EMPTY: &str = "empty";

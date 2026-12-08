@@ -24,7 +24,6 @@ use super::state::WindowState;
 
 const NARROW: f32 = 600.0;
 const PERCENT: f32 = 100.0;
-const MAX_WINDOW_SHARE: f64 = 0.5;
 
 pub struct Shell {
     pub title: adw::WindowTitle,
@@ -61,7 +60,7 @@ impl Shell {
         let view = notices.view(&bar);
         let sidebar = Sidebar::new(env!("CARGO_PKG_NAME"));
         let files = FilePanel::new();
-        let (side, split) = side_split(&sidebar, &files, &view);
+        let (side, split) = edge::side_split(&sidebar, &files, &view);
         let edge = edge::edge();
         let narrow = narrow(&split);
         window.add_breakpoint(narrow.clone());
@@ -107,6 +106,11 @@ impl Shell {
         self.loader.ready();
     }
 
+    pub fn show_overlay(&self, shown: bool) {
+        let wanted = shown || self.toggle.is_active() || self.files_toggle.is_active();
+        self.split.set_show_sidebar(wanted);
+    }
+
     fn sync_side(&self, panel: PanelSide) {
         let side = match panel {
             PanelSide::Left => gtk::PackType::Start,
@@ -123,23 +127,6 @@ impl Shell {
             self.narrow.set_condition(Some(&condition(scale)));
         }
     }
-}
-
-fn side_split(
-    sidebar: &Sidebar,
-    files: &FilePanel,
-    view: &adw::ToolbarView,
-) -> (gtk::Box, adw::OverlaySplitView) {
-    let side = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    side.append(&sidebar.view);
-    side.append(&files.view);
-    let split = adw::OverlaySplitView::builder()
-        .sidebar(&side)
-        .sidebar_width_unit(adw::LengthUnit::Px)
-        .sidebar_width_fraction(MAX_WINDOW_SHARE)
-        .content(view)
-        .build();
-    (side, split)
 }
 
 fn condition(scale: f32) -> adw::BreakpointCondition {

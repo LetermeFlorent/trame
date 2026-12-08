@@ -7,13 +7,15 @@ use trame::ui::frame::{dragged_width, shown_width};
 use trame::workspace::Workspace;
 
 use super::Shell;
-use crate::gnome::sidebar::RAIL_WIDTH;
+use crate::gnome::filetree::FilePanel;
+use crate::gnome::sidebar::{RAIL_WIDTH, Sidebar};
 use crate::gnome::state::WindowState;
 use crate::gnome::window::WindowCtx;
 use crate::gnome::window::timer::{commit, relayout};
 
 const EDGE_WIDTH: i32 = 6;
 const EDGE_CURSOR: &str = "col-resize";
+const MAX_WINDOW_SHARE: f64 = 0.5;
 
 impl Shell {
     pub(super) fn sync_width(&self, ws: &Workspace) {
@@ -40,6 +42,23 @@ impl Shell {
         self.toggle.set_active(hierarchy && shown);
         self.files_toggle.set_active(tree && shown);
     }
+}
+
+pub(super) fn side_split(
+    sidebar: &Sidebar,
+    files: &FilePanel,
+    view: &adw::ToolbarView,
+) -> (gtk::Box, adw::OverlaySplitView) {
+    let side = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    side.append(&sidebar.view);
+    side.append(&files.view);
+    let split = adw::OverlaySplitView::builder()
+        .sidebar(&side)
+        .sidebar_width_unit(adw::LengthUnit::Px)
+        .sidebar_width_fraction(MAX_WINDOW_SHARE)
+        .content(view)
+        .build();
+    (side, split)
 }
 
 pub(super) fn edge() -> gtk::Box {
