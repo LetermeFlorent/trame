@@ -20,7 +20,7 @@ path = "src/main.rs"
 default = ["gnome"]
 capture = []
 dump = []
-gnome = ["dep:gtk", "dep:adw", "dep:async-channel"]
+gnome = ["dep:gtk", "dep:adw", "dep:async-channel", "dep:pulldown-cmark"]
 
 [dependencies]
 winit = { version = "0.30.13", default-features = false, features = ["rwh_06", "wayland", "wayland-dlopen"] }
@@ -78,6 +78,7 @@ zbus = { version = "5", default-features = false, features = ["async-io", "block
 gtk = { package = "gtk4", version = "0.10", features = ["v4_18"], optional = true }
 adw = { package = "libadwaita", version = "0.8", features = ["v1_7"], optional = true }
 async-channel = { version = "2", optional = true }
+pulldown-cmark = { version = "0.13.6", default-features = false, optional = true }
 
 [profile.release]
 opt-level = 3

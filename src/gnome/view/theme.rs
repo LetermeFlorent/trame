@@ -7,13 +7,11 @@ use super::TermView;
 
 pub fn follow(view: &TermView) {
     let manager = adw::StyleManager::default();
-    let dark = !manager.system_supports_color_schemes() || manager.is_dark();
-    apply(view, dark);
+    apply(view, manager.is_dark());
     let watched = view.downgrade();
     manager.connect_dark_notify(move |manager| {
         if let Some(view) = watched.upgrade()
             && view.imp().bound.borrow().is_none()
-            && manager.system_supports_color_schemes()
         {
             apply(&view, manager.is_dark());
         }
@@ -60,4 +58,25 @@ pub fn rgba(color: Rgba) -> gdk::RGBA {
 
 pub fn fill(snapshot: &gtk::Snapshot, color: Rgba, area: graphene::Rect) {
     snapshot.append_color(&rgba(color), &area);
+}
+
+#[cfg(test)]
+mod tests {
+    use gtk::subclass::prelude::*;
+    use trame::theme::Appearance;
+
+    use crate::gnome::actions::tests::with_gtk;
+    use crate::gnome::view::TermView;
+
+    #[test]
+    fn unbound_view_theme_matches_the_adwaita_chrome() {
+        with_gtk(|| {
+            let chrome = match adw::StyleManager::default().is_dark() {
+                true => Appearance::Dark,
+                false => Appearance::Light,
+            };
+            let view = TermView::new();
+            assert_eq!(view.imp().theme.borrow().appearance, chrome);
+        });
+    }
 }

@@ -1,6 +1,6 @@
 use crate::locale::{Language, Strings};
 
-fn differ(pick: fn(&Strings) -> &'static str) {
+pub(super) fn differ(pick: fn(&Strings) -> &'static str) {
     let english = pick(Language::English.strings());
     let french = pick(Language::French.strings());
     assert_ne!(english, french);

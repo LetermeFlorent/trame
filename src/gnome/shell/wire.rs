@@ -8,8 +8,7 @@ use trame::ui::frame::{EditTarget, MenuEntry, SidebarItem};
 
 use crate::gnome::dialogs;
 use crate::gnome::sidebar::{RowAction, wire_drag, wire_menu};
-use crate::gnome::tabs::close_tab;
-use crate::gnome::tabs::watch_outside;
+use crate::gnome::tabs::{close_tab, watch_outside};
 use crate::gnome::window::WindowCtx;
 use crate::gnome::window::timer::{commit, refresh, relayout};
 
@@ -18,6 +17,7 @@ pub fn wire(ctx: &Rc<WindowCtx>) {
     wire_actions(ctx);
     wire_add(ctx);
     wire_toggle(ctx);
+    crate::gnome::filetree::wire(ctx);
     super::edge::wire_edge(ctx);
     wire_menu(ctx);
     wire_drag(ctx);
@@ -80,18 +80,33 @@ fn wire_add(ctx: &Rc<WindowCtx>) {
 
 fn wire_toggle(ctx: &Rc<WindowCtx>) {
     let weak = Rc::downgrade(ctx);
-    ctx.shell.split.connect_show_sidebar_notify(move |split| {
+    ctx.shell.toggle.connect_toggled(move |toggle| {
         let Some(c) = weak.upgrade() else {
             return;
         };
-        if c.shell.syncing.get() || split.is_collapsed() {
+        if c.shell.syncing.get() {
             return;
         }
-        let mode = match split.shows_sidebar() {
-            true => SidebarMode::Open,
-            false => SidebarMode::Hidden,
-        };
-        relayout(&c, |s| s.desk.workspace.sidebar = mode);
+        let shown = toggle.is_active();
+        let collapsed = c.shell.split.is_collapsed();
+        relayout(&c, |s| {
+            let ws = &mut s.desk.workspace;
+            ws.sidebar = match (shown, collapsed) {
+                (true, _) if ws.sidebar == SidebarMode::Rail => SidebarMode::Rail,
+                (true, _) => SidebarMode::Open,
+                (false, true) => ws.sidebar,
+                (false, false) => SidebarMode::Hidden,
+            };
+        });
+        if collapsed {
+            c.shell.show_overlay(shown);
+        }
+    });
+    let weak = Rc::downgrade(ctx);
+    ctx.shell.split.connect_show_sidebar_notify(move |split| {
+        if let Some(c) = weak.upgrade().filter(|_| split.is_collapsed()) {
+            refresh(&c);
+        }
     });
     let weak = Rc::downgrade(ctx);
     ctx.shell.split.connect_collapsed_notify(move |_| {

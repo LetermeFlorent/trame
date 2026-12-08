@@ -50,3 +50,24 @@ fn folders_come_from_preferences_and_instances() {
     assert_eq!(desk.folder_of(FolderTarget::Instance(instance)), wanted);
     assert_eq!(desk.start_folder(Placement::Tab), wanted);
 }
+
+#[test]
+fn filetree_folder_starts_new_terminals_while_shown() {
+    let sandbox = Sandbox::new("desk-filetree");
+    let tree = sandbox.root.join("tree");
+    fs::create_dir_all(&tree).expect("the tree folder");
+    let mut desk = desk();
+    let _ = desk.open(Placement::Instance);
+    let instance = desk.workspace.active_instance().expect("an instance").id;
+    desk.workspace
+        .set_instance_folder(instance, Some(sandbox.root.clone()));
+    desk.workspace.file_tree.root = Some(tree.clone());
+    let instance_folder = Some(sandbox.root.clone());
+    assert_eq!(desk.start_folder(Placement::Tab), instance_folder);
+    desk.workspace.file_tree.open = true;
+    for placement in [Placement::Tab, Placement::Instance] {
+        assert_eq!(desk.start_folder(placement), Some(tree.clone()));
+    }
+    fs::remove_dir_all(&tree).expect("the tree removed");
+    assert_eq!(desk.start_folder(Placement::Tab), instance_folder);
+}

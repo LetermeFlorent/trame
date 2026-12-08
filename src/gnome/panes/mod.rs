@@ -15,6 +15,7 @@ use trame::desk::Desk;
 use trame::session::SessionId;
 use trame::workspace::{InstanceId, Node, PaneId};
 
+use super::editor::{Editor, keep_editors};
 use super::picture::PictureOverlay;
 use super::state::WindowState;
 use super::tabs::Leaf;
@@ -31,6 +32,7 @@ pub type ConfigureViewFn<'a> = &'a mut dyn FnMut(SessionId, &TermView);
 pub struct PaneViews {
     root: adw::Bin,
     views: HashMap<SessionId, TermView>,
+    editors: HashMap<SessionId, Editor>,
     leaves: HashMap<PaneId, Leaf>,
     shape: Option<(InstanceId, Node)>,
     focused: Option<SessionId>,
@@ -45,6 +47,7 @@ impl PaneViews {
         Self {
             root,
             views: HashMap::new(),
+            editors: HashMap::new(),
             leaves: HashMap::new(),
             shape: None,
             focused: None,
@@ -66,13 +69,14 @@ impl PaneViews {
     pub fn sync(&mut self, ctx: &Rc<WindowCtx>, redraw: bool, configure: ConfigureViewFn) {
         let state = ctx.state.borrow();
         keep_views(&mut self.views, &state.desk, configure);
+        keep_editors(&mut self.editors, &state.desk);
         let Some(inst) = state.desk.workspace.active_instance() else {
             return;
         };
         self.leaves.retain(|id, _| inst.panes.contains_key(id));
         for (&id, pane) in &inst.panes {
             let leaf = self.leaves.entry(id).or_insert_with(|| Leaf::new(ctx, id));
-            leaf.sync(pane, &self.views, &state);
+            leaf.sync(pane, (&self.views, &self.editors), &state);
             if let Some(tab) = pane.active_tab() {
                 self.style(tab, &state, redraw);
             }
@@ -114,7 +118,8 @@ impl PaneViews {
             return;
         }
         let view = active.and_then(|id| self.views.get(&id));
-        if view.is_some_and(|v| v.grab_focus()) {
+        let editor = active.and_then(|id| self.editors.get(&id));
+        if view.is_some_and(|v| v.grab_focus()) || editor.is_some_and(Editor::focus) {
             self.focused = active;
         }
     }
@@ -125,7 +130,8 @@ fn keep_views(views: &mut HashMap<SessionId, TermView>, desk: &Desk, configure: 
     let Some(inst) = desk.workspace.active_instance() else {
         return;
     };
-    for id in inst.tabs() {
+    let terminals = inst.tabs().into_iter();
+    for id in terminals.filter(|id| desk.workspace.tab_editor(*id).is_none()) {
         let view = views.entry(id).or_default();
         if view.session().is_none() {
             configure(id, view);

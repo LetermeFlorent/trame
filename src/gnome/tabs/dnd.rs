@@ -80,9 +80,13 @@ fn moved(ctx: &Rc<WindowCtx>, view: &adw::TabView, id: SessionId, (pane, positio
 }
 
 fn focus_selected(view: &adw::TabView) {
-    if let Some(term) = view.selected_page().as_ref().and_then(page_term) {
-        term.grab_focus();
-    }
+    let Some(page) = view.selected_page() else {
+        return;
+    };
+    match page_term(&page) {
+        Some(term) => term.grab_focus(),
+        None => page.child().child_focus(gtk::DirectionType::TabForward),
+    };
 }
 
 fn arrived(

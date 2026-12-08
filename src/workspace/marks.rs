@@ -11,11 +11,12 @@ pub struct TabMark {
     pub color: Option<Swatch>,
     pub host: Option<SshHost>,
     pub fill: bool,
+    pub editor: Option<PathBuf>,
 }
 
 impl TabMark {
     pub(super) fn is_blank(&self) -> bool {
-        self.name.is_none() && self.color.is_none() && self.host.is_none() && !self.fill
+        *self == Self::default()
     }
 }
 
