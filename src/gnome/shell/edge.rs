@@ -48,17 +48,16 @@ pub(super) fn side_split(
     sidebar: &Sidebar,
     files: &FilePanel,
     view: &adw::ToolbarView,
-) -> (gtk::Box, adw::OverlaySplitView) {
+) -> adw::OverlaySplitView {
     let side = gtk::Box::new(gtk::Orientation::Vertical, 0);
     side.append(&sidebar.view);
     side.append(&files.view);
-    let split = adw::OverlaySplitView::builder()
+    adw::OverlaySplitView::builder()
         .sidebar(&side)
         .sidebar_width_unit(adw::LengthUnit::Px)
         .sidebar_width_fraction(MAX_WINDOW_SHARE)
         .content(view)
-        .build();
-    (side, split)
+        .build()
 }
 
 pub(super) fn edge() -> gtk::Box {
@@ -67,17 +66,13 @@ pub(super) fn edge() -> gtk::Box {
     edge
 }
 
-pub(super) fn seam(
-    split: &adw::OverlaySplitView,
-    side: &gtk::Box,
-    edge: &gtk::Box,
-) -> gtk::Overlay {
+pub(super) fn seam(split: &adw::OverlaySplitView, edge: &gtk::Box) -> gtk::Overlay {
     let seam = gtk::Overlay::builder().child(split).build();
     seam.add_overlay(edge);
-    let (split, side) = (split.downgrade(), side.downgrade());
+    let split = split.downgrade();
     seam.connect_get_child_position(move |seam, _| {
-        let (split, side) = (split.upgrade()?, side.upgrade()?);
-        let bounds = side.compute_bounds(seam)?;
+        let split = split.upgrade()?;
+        let bounds = split.sidebar()?.compute_bounds(seam)?;
         let x = match split.sidebar_position() {
             gtk::PackType::Start => bounds.x() + bounds.width(),
             _ => bounds.x(),

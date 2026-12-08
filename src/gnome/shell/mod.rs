@@ -60,11 +60,11 @@ impl Shell {
         let view = notices.view(&bar);
         let sidebar = Sidebar::new(env!("CARGO_PKG_NAME"));
         let files = FilePanel::new();
-        let (side, split) = edge::side_split(&sidebar, &files, &view);
+        let split = edge::side_split(&sidebar, &files, &view);
         let edge = edge::edge();
         let narrow = narrow(&split);
         window.add_breakpoint(narrow.clone());
-        let (cover, loader) = loader::cover(&edge::seam(&split, &side, &edge));
+        let (cover, loader) = loader::cover(&edge::seam(&split, &edge));
         let scaled = scaled::Scaled::new(&cover);
         window.set_content(Some(&scaled));
         sidebar.attach(&WidgetExt::display(window));
