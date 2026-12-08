@@ -1,9 +1,11 @@
+use std::path::Path;
+
 use super::{
     InstanceSnapshot, NodeSnapshot, PaneSnapshot, SNAPSHOT_VERSION, Snapshot, TabSnapshot,
 };
 use crate::preferences::Preferences;
 use crate::session::SessionId;
-use crate::workspace::{Instance, Node, Pane, Workspace};
+use crate::workspace::{FileTree, Instance, Node, Pane, Workspace};
 
 pub type DescribeTab<'a> = &'a dyn Fn(SessionId) -> TabSnapshot;
 
@@ -14,6 +16,14 @@ impl Workspace {
             resume: false,
             sidebar: self.sidebar,
             sidebar_width: self.sidebar_width,
+            file_tree: FileTree {
+                open: self.file_tree.open,
+                root: self
+                    .file_tree
+                    .root
+                    .clone()
+                    .filter(|path| path.to_str().is_some()),
+            },
             preferences,
             active_instance: self.active,
             window: None,
@@ -103,5 +113,9 @@ fn capture_tab(workspace: &Workspace, id: SessionId, describe: DescribeTab) -> T
         fill: workspace.tab_fill(id),
         transcript: described.transcript,
         ssh: workspace.tab_host(id).cloned(),
+        editor: workspace
+            .tab_editor(id)
+            .filter(|path| path.to_str().is_some())
+            .map(Path::to_path_buf),
     }
 }

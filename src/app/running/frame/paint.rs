@@ -75,6 +75,7 @@ impl Running {
                 frame: &self.frame,
                 view: &self.view,
                 sessions: self.desk.sessions.map(),
+                documents: &self.documents,
                 motion: &self.motion,
                 drag: drag.as_ref(),
                 loader: loader.as_ref(),

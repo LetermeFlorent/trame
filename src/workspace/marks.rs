@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::{Instance, InstanceId, Workspace};
 use crate::preferences::SshHost;
@@ -11,11 +11,16 @@ pub struct TabMark {
     pub color: Option<Swatch>,
     pub host: Option<SshHost>,
     pub fill: bool,
+    pub editor: Option<PathBuf>,
 }
 
 impl TabMark {
     pub(super) fn is_blank(&self) -> bool {
-        self.name.is_none() && self.color.is_none() && self.host.is_none() && !self.fill
+        self.name.is_none()
+            && self.color.is_none()
+            && self.host.is_none()
+            && !self.fill
+            && self.editor.is_none()
     }
 }
 
@@ -67,6 +72,15 @@ impl Workspace {
             let instance = &self.instances[self.locate(tab)?.instance];
             instance.color.filter(|_| instance.fill)
         })
+    }
+
+    pub fn tab_editor(&self, tab: SessionId) -> Option<&Path> {
+        self.marks.get(&tab)?.editor.as_deref()
+    }
+
+    pub fn editor_tab(&self, path: &Path) -> Option<SessionId> {
+        let open = |tab: &SessionId| self.tab_editor(*tab) == Some(path);
+        self.tabs().into_iter().find(open)
     }
 
     pub fn tab_host(&self, tab: SessionId) -> Option<&SshHost> {

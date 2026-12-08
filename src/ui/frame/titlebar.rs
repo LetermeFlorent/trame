@@ -11,6 +11,7 @@ use crate::ui::metrics::UiMetrics;
 
 const TOGGLE_MARGIN: f32 = 8.0;
 const TITLE_GAP: f32 = 10.0;
+const FILES_GAP: f32 = 4.0;
 const SUBTITLE_GAP: f32 = 8.0;
 const BRAND_GAP: f32 = 16.0;
 const HEADING_MIN: f32 = 180.0;
@@ -32,6 +33,7 @@ pub struct WindowControls {
 pub struct TitleBarFrame {
     pub rect: Rect,
     pub toggle: Rect,
+    pub files: Rect,
     pub title: Placed,
     pub subtitle: Placed,
     pub brand: Placed,
@@ -46,7 +48,9 @@ pub fn layout_title_bar(text: &mut TextSystem, input: &FrameInput, rect: Rect) -
         .platform
         .draws_window_controls()
         .then(|| window_controls(metrics, rect));
-    let start = toggle.right() + metrics.px(TITLE_GAP);
+    let button = metrics.px(UiMetrics::BUTTON);
+    let files = rect.square_at(toggle.right() + metrics.px(FILES_GAP), button);
+    let start = files.right() + metrics.px(TITLE_GAP);
     let end = controls.map_or(rect.right(), |controls| controls.minimize.x) - metrics.px(TITLE_GAP);
     let brand = layout_brand(text, input, rect, start, end);
     let limit = brand
@@ -56,6 +60,7 @@ pub fn layout_title_bar(text: &mut TextSystem, input: &FrameInput, rect: Rect) -
     TitleBarFrame {
         rect,
         toggle,
+        files,
         title,
         subtitle,
         brand,

@@ -1,4 +1,5 @@
 mod editor;
+mod files;
 pub mod hit;
 mod label;
 mod marks;
@@ -11,6 +12,7 @@ pub use editor::{
     EmblemView, FieldFrame, FormAction, FormButton, FormFrame, FormRow, MenuEntry, MenuFrame,
     MenuRequest, PickerFrame, PickerPart, PickerView, SECRET_MASK, SwatchSlot,
 };
+pub use files::{FileRowFrame, FilesFrame, FilesListing, file_rows_shown};
 pub use label::{fit_label, fit_label_start, fit_text_start};
 pub use panes::{HostBadge, PaneFrame, TabFrame};
 pub use sidebar::{
@@ -59,6 +61,7 @@ pub struct FrameLayout {
     pub reveal: f32,
     pub sidebar: Option<SidebarFrame>,
     pub rail: Option<RailFrame>,
+    pub files: Option<FilesFrame>,
     pub footer: FooterFrame,
     pub content: Rect,
     pub panes: Vec<PaneFrame>,
@@ -80,6 +83,7 @@ impl FrameLayout {
         let (bar, rest) = bounds.split_top(input.metrics.px(UiMetrics::TITLE_BAR));
         let title_bar = titlebar::layout_title_bar(text, input, bar);
         let columns = sidebar::Columns::split(input, rest, motion);
+        let (files, content) = files::carve(input, columns.content);
         let footer = sidebar::layout_footer(text, input, columns.side);
         let mut sidebar = (columns.reveal > 0.0)
             .then(|| sidebar::layout_sidebar(text, input, footer.above(columns.sidebar)));
@@ -94,7 +98,7 @@ impl FrameLayout {
             motion,
         };
         let active = input.workspace.active_instance();
-        let (mut panes, dividers) = panes::layout_panes(&mut context, columns.content, active);
+        let (mut panes, dividers) = panes::layout_panes(&mut context, content, active);
         marks::apply(input.workspace, sidebar.as_mut(), &mut panes);
         Self {
             bounds,
@@ -104,8 +108,9 @@ impl FrameLayout {
             reveal: columns.reveal,
             sidebar,
             rail,
+            files: files.map(files::empty_files),
             footer,
-            content: columns.content,
+            content,
             panes,
             dividers,
             editor: None,

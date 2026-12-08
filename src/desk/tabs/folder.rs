@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::desk::{Desk, Effects};
+use crate::desk::{Desk, Effect, Effects};
 use crate::session::SessionId;
 use crate::workspace::{EditTarget, Instance, InstanceId};
 
@@ -11,6 +11,7 @@ pub enum FolderTarget {
     Default,
     Instance(InstanceId),
     Tab(SessionId),
+    FileTree,
 }
 
 impl From<EditTarget> for FolderTarget {
@@ -37,17 +38,22 @@ impl Desk {
                 self.relaunch(tabs.unwrap_or_default(), folder)
             }
             FolderTarget::Tab(id) => self.relaunch(vec![id], folder),
+            FolderTarget::FileTree => {
+                self.workspace.file_tree.root = Some(folder);
+                Effects::from([Effect::Changed])
+            }
         }
     }
 
     pub fn start_folder(&self, placement: Placement) -> Option<PathBuf> {
-        let chosen = match placement {
+        let tree = self.workspace.file_tree.root.clone();
+        let chosen = tree.filter(|folder| folder.is_dir()).or(match placement {
             Placement::Instance => self.preferences.default_folder.clone(),
             Placement::Tab | Placement::Split(_) => self
                 .workspace
                 .active_instance()
                 .and_then(|instance| instance.folder.clone()),
-        };
+        });
         let current = self.active_folder();
         chosen.filter(|folder| folder.is_dir()).or(current)
     }
@@ -61,6 +67,7 @@ impl Desk {
                 instance.folder.clone().or(current)
             }
             FolderTarget::Tab(id) => self.sessions.cwd(id),
+            FolderTarget::FileTree => self.workspace.file_tree.root.clone(),
         }
     }
 

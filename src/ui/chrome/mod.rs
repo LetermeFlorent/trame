@@ -1,3 +1,5 @@
+mod document;
+mod files;
 mod icons;
 pub mod logo;
 mod overlay;
@@ -6,6 +8,7 @@ mod sidebar;
 mod tabbar;
 mod titlebar;
 
+pub use document::{document_line, document_rows, document_style, draw_document};
 pub use icons::Icon;
 pub use overlay::{
     HoverPreviewFrame, LoaderProgress, LoaderView, PictureButton, PictureFrame, draw_editor,
@@ -40,7 +43,10 @@ pub fn draw_chrome(scene: &mut Scene, text: &mut TextSystem, input: &ChromeInput
     let frame = input.frame;
     let mut painter = Painter::new(scene, text, input);
     let shown = frame.side.width > 0.0;
-    titlebar::draw(&mut painter, &frame.title_bar, shown);
+    titlebar::draw(&mut painter, &frame.title_bar, shown, frame.files.is_some());
+    if let Some(files) = &frame.files {
+        files::draw(&mut painter, files);
+    }
     if shown && !floating(frame) {
         draw_clipped_side(&mut painter, frame);
     }

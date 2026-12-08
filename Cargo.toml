@@ -36,6 +36,7 @@ unicode-width = "0.2.2"
 png = "0.18.1"
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
 ed25519-compact = { version = "2.6.0", default-features = false }
+pulldown-cmark = { version = "0.13.6", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
 wgpu = { version = "30.0.1", default-features = false, features = ["dx12", "vulkan"] }

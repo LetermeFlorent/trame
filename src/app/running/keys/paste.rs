@@ -5,6 +5,13 @@ use crate::app::running::Running;
 
 impl Running {
     pub(in crate::app::running) fn paste(&mut self) {
+        let editor = self.desk.workspace.active_tab();
+        if editor.is_some_and(|id| self.desk.workspace.tab_editor(id).is_some()) {
+            if let Some(text) = read_clipboard() {
+                self.document_text(&text);
+            }
+            return;
+        }
         let Some(text) = read_terminal_clipboard() else {
             return;
         };

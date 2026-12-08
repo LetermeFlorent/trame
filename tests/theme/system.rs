@@ -1,7 +1,9 @@
 use std::cell::RefCell;
 
 use trame::theme::Appearance;
-use trame::theme::system::{detect_with, parse_color_scheme, parse_gtk_theme};
+use trame::theme::system::{
+    apps_use_light_theme, detect_with, parse_color_scheme, parse_gtk_theme,
+};
 
 fn reader<'a>(
     color_scheme: Option<&'a str>,
@@ -86,4 +88,10 @@ fn the_gtk_theme_answers_when_the_color_scheme_does_not() {
 fn missing_gsettings_gives_no_answer() {
     let asked = RefCell::new(Vec::new());
     assert_eq!(detect_with(reader(None, None, &asked)), None);
+}
+
+#[test]
+fn windows_apps_use_light_theme_flag_picks_the_appearance() {
+    assert_eq!(apps_use_light_theme(0), Appearance::Dark);
+    assert_eq!(apps_use_light_theme(1), Appearance::Light);
 }

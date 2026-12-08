@@ -1,0 +1,115 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use super::{Document, LineKind, MAX_BYTES, Move, PreviewLine, is_markdown, preview};
+
+fn scratch(name: &str, bytes: &[u8]) -> PathBuf {
+    let folder = std::env::temp_dir().join(format!("trame-document-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    let path = folder.join(name);
+    fs::write(&path, bytes).unwrap();
+    path
+}
+
+fn line(kind: LineKind, indent: usize, text: &str) -> PreviewLine {
+    PreviewLine {
+        kind,
+        indent,
+        text: text.to_owned(),
+    }
+}
+
+#[test]
+fn markdown_is_told_by_its_extension() {
+    assert!(is_markdown(Path::new("/a/README.md")));
+    assert!(is_markdown(Path::new("notes.MARKDOWN")));
+    assert!(!is_markdown(Path::new("main.rs")));
+}
+
+#[test]
+fn preview_splits_headings_lists_and_code() {
+    let shown =
+        preview("# Title\n\nSome *soft* `code`.\n\n- one\n- [x] two\n\n```\nfn a()\n\nb\n```\n");
+    assert_eq!(
+        shown,
+        [
+            line(LineKind::Heading(1), 0, "Title"),
+            line(LineKind::Blank, 0, ""),
+            line(LineKind::Text, 0, "Some soft code."),
+            line(LineKind::Blank, 0, ""),
+            line(LineKind::Text, 0, "• one"),
+            line(LineKind::Text, 0, "• [x] two"),
+            line(LineKind::Blank, 0, ""),
+            line(LineKind::Code, 0, "fn a()"),
+            line(LineKind::Code, 0, ""),
+            line(LineKind::Code, 0, "b"),
+        ]
+    );
+}
+
+#[test]
+fn typing_edits_lines_and_saves_once() {
+    let path = scratch("typing.txt", b"ab\ncd");
+    let mut document = Document::open(&path);
+    document.go(Move::Right);
+    assert!(document.insert("X\nY"));
+    assert_eq!(document.lines(), ["aX", "Yb", "cd"]);
+    assert_eq!(document.cursor(), (1, 1));
+    assert!(document.erase_back());
+    assert!(document.erase_back());
+    assert_eq!(document.lines(), ["aXb", "cd"]);
+    document.go(Move::End);
+    assert!(document.erase_forward());
+    assert_eq!(document.lines(), ["aXbcd"]);
+    assert!(document.save_at().is_some());
+    document.save().unwrap();
+    assert_eq!(document.save_at(), None);
+    assert_eq!(fs::read_to_string(&path).unwrap(), "aXbcd");
+    fs::remove_file(&path).unwrap();
+}
+
+#[test]
+fn moving_keeps_the_column_on_char_boundaries() {
+    let path = scratch("moves.txt", "éa\nb".as_bytes());
+    let mut document = Document::open(&path);
+    document.go(Move::Right);
+    assert_eq!(document.cursor(), (0, 2));
+    document.go(Move::Down);
+    assert_eq!(document.cursor(), (1, 1));
+    document.place(0, 1);
+    assert_eq!(document.cursor(), (0, 0));
+    drop(document);
+    fs::remove_file(&path).unwrap();
+}
+
+#[test]
+fn large_or_binary_files_stay_read_only() {
+    let binary = scratch("binary.bin", &[0xff, 0xfe, b'a']);
+    let mut document = Document::open(&binary);
+    assert!(!document.is_editable());
+    assert!(!document.insert("x"));
+    drop(document);
+    assert_eq!(fs::read(&binary).unwrap(), [0xff, 0xfe, b'a']);
+    let big = scratch("big.txt", &vec![b'a'; MAX_BYTES as usize + 1]);
+    assert!(!Document::open(&big).is_editable());
+    fs::remove_file(&binary).unwrap();
+    fs::remove_file(&big).unwrap();
+}
+
+#[test]
+fn markdown_opens_in_preview_and_toggles_to_editing() {
+    let path = scratch("notes.md", b"# Hi");
+    let mut document = Document::open(&path);
+    assert!(document.preview().is_some());
+    assert!(!document.insert("x"));
+    document.toggle_preview();
+    assert!(document.preview().is_none());
+    assert!(document.insert("x"));
+    document.toggle_preview();
+    assert_eq!(
+        document.preview().unwrap(),
+        [line(LineKind::Text, 0, "x# Hi")]
+    );
+    drop(document);
+    fs::remove_file(&path).unwrap();
+}

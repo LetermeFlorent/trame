@@ -1,3 +1,5 @@
+mod document;
+mod filetree;
 mod instance;
 mod marks;
 mod moves;
@@ -10,6 +12,10 @@ mod target;
 mod transfer;
 mod tree;
 
+pub use document::{
+    Document, LineKind, Move, PreviewLine, SAVE_PAUSE, is_markdown, preview, shown_text,
+};
+pub use filetree::{FileEntry, FileRow, FileTree, list_folder, visible_rows};
 pub use instance::{Instance, InstanceId};
 pub use marks::{TabMark, clean_name};
 pub use moves::DropTarget;
@@ -43,6 +49,7 @@ pub struct Workspace {
     pub sidebar: SidebarMode,
     pub sidebar_width: Option<f32>,
     pub sidebar_first: usize,
+    pub file_tree: FileTree,
     marks: HashMap<SessionId, TabMark>,
     next_pane: u32,
     next_instance: u32,
@@ -63,6 +70,7 @@ impl Workspace {
             sidebar: SidebarMode::Open,
             sidebar_width: None,
             sidebar_first: 0,
+            file_tree: FileTree::default(),
             marks: HashMap::new(),
             next_pane: 0,
             next_instance: 0,

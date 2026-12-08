@@ -1,5 +1,6 @@
 mod editing;
 mod effects;
+mod files;
 mod frame;
 mod keys;
 mod lifecycle;
@@ -25,6 +26,7 @@ use trame::session::{SessionEvent, SessionId};
 use trame::text::TextSystem;
 use trame::ui::terminal::links::LinkCache;
 use trame::ui::{FrameLayout, FrameView, Motion, UiMetrics};
+use trame::workspace::Document;
 
 use super::graphics::Graphics;
 use super::notice::Notifier;
@@ -68,6 +70,8 @@ pub struct Running {
     loader: Option<Loader>,
     notifier: Notifier,
     ime: Option<Rect>,
+    documents: HashMap<SessionId, Document>,
+    tree: files::FileBrowser,
 }
 
 impl Running {
@@ -96,7 +100,9 @@ impl Running {
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
                 self.rescale(scale_factor as f32)
             }
-            WindowEvent::ThemeChanged(theme) => self.set_appearance(window::appearance_of(theme)),
+            WindowEvent::ThemeChanged(theme) => {
+                self.set_appearance(window::appearance_with(Some(theme)))
+            }
             WindowEvent::Focused(focused) => {
                 self.visibility.forget();
                 self.focus_changed(focused);

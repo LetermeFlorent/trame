@@ -1,9 +1,10 @@
 use super::{Icon, Painter, Press, centered};
 use crate::display::Platform;
 use crate::geometry::Rect;
-use crate::theme::Rgba;
+use crate::theme::{Emblem, Rgba};
 use crate::ui::frame::{TitleBarFrame, WindowControls};
 use crate::ui::hit::Hit;
+use crate::ui::metrics::UiMetrics;
 
 const SQUARE_GLYPH: f32 = 13.0;
 const SQUARE_CROSS: f32 = 16.0;
@@ -13,7 +14,12 @@ const CLOSE_RED: Rgba = Rgba::hex(0xc42b1c);
 const CLOSE_PRESSED_SHADE: f32 = 0.15;
 const ROUND_IDLE_ALPHA: f32 = 0.7;
 
-pub(super) fn draw(painter: &mut Painter, bar: &TitleBarFrame, panel_shown: bool) {
+pub(super) fn draw(
+    painter: &mut Painter,
+    bar: &TitleBarFrame,
+    panel_shown: bool,
+    files_shown: bool,
+) {
     let theme = painter.theme;
     let line = painter.metrics.line();
     painter.rule(bar.rect, theme.chrome);
@@ -26,6 +32,11 @@ pub(super) fn draw(painter: &mut Painter, bar: &TitleBarFrame, panel_shown: bool
         Hit::SidebarToggle,
         Icon::Sidebar { open: panel_shown },
     );
+    if files_shown {
+        let radius = painter.metrics.px(UiMetrics::RADIUS);
+        painter.scene.fill(bar.files, theme.hover, radius);
+    }
+    painter.button(bar.files, Hit::FilesToggle, Icon::Emblem(Emblem::Folder));
     let title_color = match painter.view.window_focused {
         true => theme.text,
         false => theme.text_muted,

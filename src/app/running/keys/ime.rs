@@ -11,7 +11,9 @@ impl Running {
         self.view.preedit = None;
         match ime {
             Ime::Commit(text) if self.ime.is_some() && !self.frame.blocked => {
-                self.write_to_active(|_| text.into_bytes())
+                if !self.document_text(&text) {
+                    self.write_to_active(|_| text.into_bytes())
+                }
             }
             Ime::Preedit(text, cursor) if !text.is_empty() => {
                 self.view.preedit = Some(Preedit { text, cursor })

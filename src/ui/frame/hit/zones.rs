@@ -8,6 +8,9 @@ use crate::ui::frame::{
 const CORNER_FACTOR: f32 = 2.0;
 
 pub(super) fn hit_title_bar(bar: &TitleBarFrame, point: Point) -> Hit {
+    if bar.files.contains(point) {
+        return Hit::FilesToggle;
+    }
     if bar.toggle.contains(point) {
         return Hit::SidebarToggle;
     }
@@ -64,6 +67,9 @@ pub(super) fn hit_settings(panel: &SettingsFrame, point: Point) -> Option<Hit> {
 }
 
 pub(super) fn hit_pane(pane: &PaneFrame, point: Point) -> Hit {
+    if pane.toggle.is_some_and(|toggle| toggle.contains(point)) {
+        return Hit::DocumentMode(pane.id);
+    }
     if let Some(card) = pane
         .offline
         .as_ref()

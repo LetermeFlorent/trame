@@ -1,9 +1,22 @@
+use std::path::PathBuf;
+
 use super::instance::Instance;
 use super::tree::Edge;
 use super::{TabLocation, TabMark, Workspace};
 use crate::session::SessionId;
 
 impl Workspace {
+    pub fn open_editor(&mut self, tab: SessionId, path: PathBuf) {
+        self.add_tab(tab);
+        self.mark_tab(
+            tab,
+            TabMark {
+                editor: Some(path),
+                ..TabMark::default()
+            },
+        );
+    }
+
     pub fn add_tab(&mut self, tab: SessionId) {
         match self.active_instance_mut().and_then(Instance::active_mut) {
             Some(pane) => pane.insert(tab, Some(pane.active + 1)),
