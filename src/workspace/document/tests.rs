@@ -132,3 +132,17 @@ fn pictures_open_as_pictures_and_stay_read_only() {
     fs::remove_file(&path).unwrap();
     fs::remove_file(&broken).unwrap();
 }
+
+#[test]
+fn svg_pictures_open_rasterised_and_capped() {
+    let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" width="8000" height="4000"><rect width="8000" height="4000" fill="red"/></svg>"#;
+    let path = scratch("wide.svg", svg);
+    let document = Document::open(&path);
+    let picture = document.picture().expect("a picture");
+    assert_eq!((picture.width, picture.height), (2048, 1024));
+    drop(document);
+    let broken = scratch("broken.svg", b"<svg");
+    assert!(Document::open(&broken).picture().is_none());
+    fs::remove_file(&path).unwrap();
+    fs::remove_file(&broken).unwrap();
+}
