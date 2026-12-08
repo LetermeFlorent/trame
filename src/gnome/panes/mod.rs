@@ -15,7 +15,7 @@ use trame::desk::Desk;
 use trame::session::SessionId;
 use trame::workspace::{InstanceId, Node, PaneId};
 
-use super::editor::Editor;
+use super::editor::{Editor, keep_editors};
 use super::picture::PictureOverlay;
 use super::state::WindowState;
 use super::tabs::Leaf;
@@ -125,30 +125,13 @@ impl PaneViews {
     }
 }
 
-fn keep_editors(editors: &mut HashMap<SessionId, Editor>, desk: &Desk) {
-    let ws = &desk.workspace;
-    editors.retain(|id, _| ws.locate(*id).is_some() && ws.tab_editor(*id).is_some());
-    let Some(inst) = ws.active_instance() else {
-        return;
-    };
-    for id in inst.tabs() {
-        if let Some(path) = ws.tab_editor(id) {
-            editors
-                .entry(id)
-                .or_insert_with(|| Editor::open(path, desk.strings));
-        }
-    }
-}
-
 fn keep_views(views: &mut HashMap<SessionId, TermView>, desk: &Desk, configure: ConfigureViewFn) {
     views.retain(|id, _| desk.sessions.get(*id).is_some() || desk.workspace.locate(*id).is_some());
     let Some(inst) = desk.workspace.active_instance() else {
         return;
     };
-    for id in inst.tabs() {
-        if desk.workspace.tab_editor(id).is_some() {
-            continue;
-        }
+    let terminals = inst.tabs().into_iter();
+    for id in terminals.filter(|id| desk.workspace.tab_editor(*id).is_none()) {
         let view = views.entry(id).or_default();
         if view.session().is_none() {
             configure(id, view);
