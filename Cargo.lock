@@ -2981,7 +2981,7 @@ dependencies = [
 
 [[package]]
 name = "trame"
-version = "0.3.42"
+version = "0.3.43"
 dependencies = [
  "arboard",
  "async-channel",
