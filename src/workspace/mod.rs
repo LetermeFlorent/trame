@@ -11,7 +11,7 @@ mod target;
 mod transfer;
 mod tree;
 
-pub use filetree::{FileEntry, FileTree, list_folder};
+pub use filetree::{FileEntry, FileTree, list_capped, list_folder};
 pub use instance::{Instance, InstanceId};
 pub use marks::{TabMark, clean_name};
 pub use moves::DropTarget;

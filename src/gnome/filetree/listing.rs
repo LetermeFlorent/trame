@@ -1,15 +1,22 @@
+use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
 use adw::prelude::*;
 use gtk::{gio, glib};
 use trame::log_error;
-use trame::workspace::{FileEntry, list_folder};
+use trame::workspace::{FileEntry, list_capped};
 
 use super::Opener;
 
 const FOLDER_ICON: &str = "folder-symbolic";
 const FILE_ICON: &str = "text-x-generic-symbolic";
 const ROW_SPACING: i32 = 6;
+const PAGE: usize = 300;
+
+struct Rest {
+    entries: RefCell<Vec<FileEntry>>,
+    store: glib::WeakRef<gio::ListStore>,
+}
 
 pub(super) fn model(root: &Path) -> gtk::SingleSelection {
     let tree = gtk::TreeListModel::new(filled(root.to_path_buf()), false, false, |item| {
@@ -92,10 +99,14 @@ fn bind(item: &gtk::ListItem) {
         return;
     };
     expander.set_list_row(Some(&row));
-    let Some(entry) = row.item().as_ref().and_then(entry_of) else {
+    let Some(content) = expander.child() else {
         return;
     };
-    let Some(content) = expander.child() else {
+    let Some(entry) = row.item().as_ref().and_then(entry_of) else {
+        if let Some(label) = content.last_child().and_downcast::<gtk::Label>() {
+            label.set_label("\u{2026}");
+        }
+        load_more(&row);
         return;
     };
     if let Some(icon) = content.first_child().and_downcast::<gtk::Image>() {
@@ -106,23 +117,54 @@ fn bind(item: &gtk::ListItem) {
     }
 }
 
-fn entry_of(item: &glib::Object) -> Option<FileEntry> {
+pub(super) fn entry_of(item: &glib::Object) -> Option<FileEntry> {
     let boxed = item.downcast_ref::<glib::BoxedAnyObject>()?;
-    Some(boxed.borrow::<FileEntry>().clone())
+    boxed
+        .try_borrow::<FileEntry>()
+        .ok()
+        .map(|entry| entry.clone())
 }
 
 fn filled(folder: PathBuf) -> gio::ListStore {
     let store = gio::ListStore::new::<glib::BoxedAnyObject>();
     let target = store.clone();
     glib::spawn_future_local(async move {
-        match gio::spawn_blocking(move || list_folder(&folder)).await {
-            Ok(Ok(entries)) => {
-                let items: Vec<_> = entries.into_iter().map(glib::BoxedAnyObject::new).collect();
-                target.extend_from_slice(&items);
-            }
+        match gio::spawn_blocking(move || list_capped(&folder, usize::MAX)).await {
+            Ok(Ok(entries)) => push_page(&target, entries),
             Ok(Err(e)) => log_error!("a folder could not be listed: {e}"),
             Err(_) => log_error!("a folder listing stopped"),
         }
     });
     store
+}
+
+fn push_page(store: &gio::ListStore, mut entries: Vec<FileEntry>) {
+    let rest = entries.split_off(entries.len().min(PAGE));
+    let mut items: Vec<_> = entries.into_iter().map(glib::BoxedAnyObject::new).collect();
+    if !rest.is_empty() {
+        items.push(glib::BoxedAnyObject::new(Rest {
+            entries: RefCell::new(rest),
+            store: store.downgrade(),
+        }));
+    }
+    store.extend_from_slice(&items);
+}
+
+fn load_more(row: &gtk::TreeListRow) {
+    let Some(item) = row.item().and_downcast::<glib::BoxedAnyObject>() else {
+        return;
+    };
+    let (rest, store) = match item.try_borrow::<Rest>() {
+        Ok(rest) => (rest.entries.take(), rest.store.upgrade()),
+        Err(_) => return,
+    };
+    let Some(store) = store.filter(|_| !rest.is_empty()) else {
+        return;
+    };
+    glib::idle_add_local_once(move || {
+        if let Some(at) = store.find(&item) {
+            store.remove(at);
+        }
+        push_page(&store, rest);
+    });
 }
