@@ -17,6 +17,7 @@ impl Workspace {
             reserve,
         };
         restorer.workspace.sidebar = snapshot.sidebar;
+        restorer.workspace.file_tree = snapshot.file_tree.clone();
         restorer.workspace.sidebar_width = snapshot
             .sidebar_width
             .filter(|width| width.is_finite() && *width > 0.0);
@@ -120,6 +121,7 @@ impl Restorer<'_> {
                 color: tab.color,
                 host: tab.ssh.clone().filter(SshHost::is_valid),
                 fill: tab.fill,
+                editor: tab.editor.clone(),
             };
             self.workspace.restore_mark(id, mark);
             tabs.push(id);

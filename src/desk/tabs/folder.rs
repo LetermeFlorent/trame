@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::desk::{Desk, Effects};
 use crate::session::SessionId;
@@ -48,8 +48,9 @@ impl Desk {
                 .active_instance()
                 .and_then(|instance| instance.folder.clone()),
         };
+        let tree = self.workspace.file_tree.folder().map(Path::to_path_buf);
         let current = self.active_folder();
-        chosen.filter(|folder| folder.is_dir()).or(current)
+        tree.or(chosen.filter(|folder| folder.is_dir())).or(current)
     }
 
     pub fn folder_of(&self, target: FolderTarget) -> Option<PathBuf> {

@@ -18,6 +18,7 @@ pub use notices::{Notices, sentence};
 pub use scaled::zoom_of;
 pub use wire::wire;
 
+use super::filetree::FilePanel;
 use super::sidebar::Sidebar;
 use super::state::WindowState;
 
@@ -29,6 +30,9 @@ pub struct Shell {
     pub title: adw::WindowTitle,
     pub split: adw::OverlaySplitView,
     pub sidebar: Sidebar,
+    pub files: FilePanel,
+    pub toggle: gtk::ToggleButton,
+    pub files_toggle: gtk::ToggleButton,
     pub syncing: Cell<bool>,
     pub notices: Notices,
     pub confirm: RefCell<Option<adw::AlertDialog>>,
@@ -36,7 +40,6 @@ pub struct Shell {
     loader: loader::Loader,
     scaled: scaled::Scaled,
     narrow: adw::Breakpoint,
-    toggle: gtk::ToggleButton,
     menu: gtk::MenuButton,
     strings: Cell<&'static Strings>,
 }
@@ -47,25 +50,22 @@ impl Shell {
         content: &impl IsA<gtk::Widget>,
         strings: &'static Strings,
     ) -> Self {
-        let (header, title, toggle, menu) = header::header_bar();
+        let header::Header {
+            bar,
+            title,
+            toggle,
+            files_toggle,
+            menu,
+        } = header::header_bar();
         let notices = Notices::new(content);
-        let view = notices.view(&header);
+        let view = notices.view(&bar);
         let sidebar = Sidebar::new(env!("CARGO_PKG_NAME"));
-        let split = adw::OverlaySplitView::builder()
-            .sidebar(&sidebar.view)
-            .sidebar_width_unit(adw::LengthUnit::Px)
-            .sidebar_width_fraction(MAX_WINDOW_SHARE)
-            .content(&view)
-            .build();
+        let files = FilePanel::new();
+        let (side, split) = side_split(&sidebar, &files, &view);
         let edge = edge::edge();
-        split
-            .bind_property("show-sidebar", &toggle, "active")
-            .bidirectional()
-            .sync_create()
-            .build();
         let narrow = narrow(&split);
         window.add_breakpoint(narrow.clone());
-        let (cover, loader) = loader::cover(&edge::seam(&split, &sidebar.view, &edge));
+        let (cover, loader) = loader::cover(&edge::seam(&split, &side, &edge));
         let scaled = scaled::Scaled::new(&cover);
         window.set_content(Some(&scaled));
         sidebar.attach(&WidgetExt::display(window));
@@ -73,6 +73,9 @@ impl Shell {
             title,
             split,
             sidebar,
+            files,
+            toggle,
+            files_toggle,
             syncing: Cell::new(false),
             notices,
             confirm: RefCell::new(None),
@@ -80,7 +83,6 @@ impl Shell {
             loader,
             scaled,
             narrow,
-            toggle,
             menu,
             strings: Cell::new(strings),
         };
@@ -96,6 +98,7 @@ impl Shell {
         }
         self.sync_title(window, desk);
         self.sidebar.sync(s);
+        self.files.sync(&desk.workspace.file_tree);
         self.rescale(f32::from(desk.preferences.interface_size) / PERCENT);
         self.notices.sync(desk);
         self.sync_side(s.metrics.panel);
@@ -120,6 +123,23 @@ impl Shell {
             self.narrow.set_condition(Some(&condition(scale)));
         }
     }
+}
+
+fn side_split(
+    sidebar: &Sidebar,
+    files: &FilePanel,
+    view: &adw::ToolbarView,
+) -> (gtk::Box, adw::OverlaySplitView) {
+    let side = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    side.append(&sidebar.view);
+    side.append(&files.view);
+    let split = adw::OverlaySplitView::builder()
+        .sidebar(&side)
+        .sidebar_width_unit(adw::LengthUnit::Px)
+        .sidebar_width_fraction(MAX_WINDOW_SHARE)
+        .content(view)
+        .build();
+    (side, split)
 }
 
 fn condition(scale: f32) -> adw::BreakpointCondition {

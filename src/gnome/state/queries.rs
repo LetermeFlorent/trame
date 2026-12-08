@@ -70,9 +70,12 @@ pub(super) fn initial_frame(
 }
 
 pub(super) fn title_of(desk: &Desk, labels: &HashMap<SessionId, String>, id: SessionId) -> String {
-    match desk.workspace.tab_name(id) {
-        Some(name) => name.to_owned(),
-        None => labels
+    let editor = desk.workspace.tab_editor(id);
+    let file = editor.map(|path| path.file_name().unwrap_or(path.as_os_str()));
+    match (desk.workspace.tab_name(id), file) {
+        (Some(name), _) => name.to_owned(),
+        (None, Some(file)) => file.to_string_lossy().into_owned(),
+        (None, None) => labels
             .get(&id)
             .cloned()
             .unwrap_or_else(|| desk.sessions.label(id)),

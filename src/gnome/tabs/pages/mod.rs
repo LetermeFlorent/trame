@@ -8,6 +8,7 @@ use trame::session::SessionId;
 use trame::workspace::Pane;
 
 use super::{Leaf, offline};
+use crate::gnome::editor::Editor;
 use crate::gnome::panes::detach;
 use crate::gnome::sidebar::weave::{WEAVE_PERIOD, texture};
 use crate::gnome::state::WindowState;
@@ -15,8 +16,13 @@ use crate::gnome::view::TermView;
 pub use badge::{HostBadge, host_label};
 pub use paint::TabLook;
 
+pub type Bodies<'a> = (
+    &'a HashMap<SessionId, TermView>,
+    &'a HashMap<SessionId, Editor>,
+);
+
 impl Leaf {
-    pub fn sync(&self, pane: &Pane, views: &HashMap<SessionId, TermView>, state: &WindowState) {
+    pub fn sync(&self, pane: &Pane, (views, editors): Bodies, state: &WindowState) {
         let view = &self.view;
         self.bar.set_expand_tabs(pane.even);
         self.host.set(host_label(&state.desk.workspace, pane));
@@ -35,9 +41,11 @@ impl Leaf {
         }
         let mut shown = Vec::new();
         for (index, &id) in pane.tabs.iter().enumerate() {
-            let Some(page) =
-                find(view, id).or_else(|| views.get(&id).map(|term| add(view, term, id)))
-            else {
+            let body = |id| match editors.get(&id) {
+                Some(editor) => Some(add(view, &editor.widget, id)),
+                None => views.get(&id).map(|term| add(view, term, id)),
+            };
+            let Some(page) = find(view, id).or_else(|| body(id)) else {
                 continue;
             };
             shown.push((page.clone(), id));
@@ -99,10 +107,14 @@ fn find(view: &adw::TabView, id: SessionId) -> Option<adw::TabPage> {
     pages(view).find(|page| page_session(page) == Some(id))
 }
 
-pub(super) fn add(view: &adw::TabView, term: &TermView, id: SessionId) -> adw::TabPage {
-    detach(term.upcast_ref());
+pub(super) fn add(
+    view: &adw::TabView,
+    body: &impl IsA<gtk::Widget>,
+    id: SessionId,
+) -> adw::TabPage {
+    detach(body.upcast_ref());
     let bin = adw::Bin::new();
-    bin.set_child(Some(term));
+    bin.set_child(Some(body));
     let stack = gtk::Stack::new();
     stack.set_widget_name(&id.0.to_string());
     stack.add_named(&bin, Some(offline::TERM));
