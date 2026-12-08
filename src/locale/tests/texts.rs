@@ -1,6 +1,6 @@
 use crate::locale::{Language, Strings};
 
-fn differ(pick: fn(&Strings) -> &'static str) {
+pub(super) fn differ(pick: fn(&Strings) -> &'static str) {
     let english = pick(Language::English.strings());
     let french = pick(Language::French.strings());
     assert_ne!(english, french);
@@ -26,7 +26,7 @@ fn each_language_has_its_own_update_and_menu_texts() {
 
 #[test]
 fn each_language_has_its_own_settings_texts() {
-    let picks: [fn(&Strings) -> &'static str; 32] = [
+    let picks: [fn(&Strings) -> &'static str; 29] = [
         |s| s.settings,
         |s| s.smooth_scroll,
         |s| s.at_launch,
@@ -51,9 +51,6 @@ fn each_language_has_its_own_settings_texts() {
         |s| s.default_folder,
         |s| s.choose,
         |s| s.pick_folder,
-        |s| s.open_folder,
-        |s| s.file_tree,
-        |s| s.edit_preview,
         |s| s.connections,
         |s| s.no_connections,
         |s| s.keep_remote_tasks,
