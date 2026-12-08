@@ -26,6 +26,8 @@ pub use row::RowAction;
 use row::{END_CLASS, Handler, Row};
 
 const ADD_ICON: &str = "list-add-symbolic";
+const TREE_MENU_CSS: &str =
+    "popover.trame-tree-menu > contents > scrolledwindow { margin-top: 1px; margin-bottom: 1px; }";
 const END_CSS: &str = "min-width: 24px; min-height: 24px; padding: 0;";
 
 pub struct Sidebar {
@@ -72,17 +74,23 @@ impl Sidebar {
             return;
         };
         self.view.set_content(None::<&gtk::Widget>);
-        let stacked = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        stacked.append(&list);
-        stacked.append(section);
-        self.view.set_content(Some(&stacked));
+        let split = gtk::Paned::builder()
+            .orientation(gtk::Orientation::Vertical)
+            .start_child(&list)
+            .end_child(section)
+            .shrink_start_child(false)
+            .shrink_end_child(false)
+            .build();
+        self.view.set_content(Some(&split));
         self.view.add_bottom_bar(bar);
     }
 
     pub fn attach(&self, display: &gtk::gdk::Display) {
         self.swatches.attach(display);
         let ends = gtk::CssProvider::new();
-        ends.load_from_string(&format!("button.{END_CLASS} {{ {END_CSS} }}"));
+        ends.load_from_string(&format!(
+            "button.{END_CLASS} {{ {END_CSS} }}\n{TREE_MENU_CSS}"
+        ));
         gtk::style_context_add_provider_for_display(
             display,
             &ends,
