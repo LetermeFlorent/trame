@@ -1,4 +1,5 @@
 mod document;
+mod typing;
 
 use std::collections::HashSet;
 use std::path::PathBuf;
