@@ -18,7 +18,7 @@ use trame::log_error;
 use trame::session::SessionId;
 
 use file::Loaded;
-pub use markup::{is_markdown, pango_markup};
+pub use markup::{is_image, is_markdown, pango_markup};
 use saver::Saver;
 
 const MARGIN: i32 = 12;
@@ -41,6 +41,17 @@ impl Editor {
         body.append(&banner);
         body.append(&source);
         let widget = gtk::Overlay::new();
+        if is_image(path) {
+            let picture = gtk::Picture::for_filename(path);
+            picture.set_content_fit(gtk::ContentFit::ScaleDown);
+            picture.set_can_shrink(true);
+            widget.set_child(Some(&picture));
+            return Self {
+                widget,
+                text,
+                _saver: SaverSlot::default(),
+            };
+        }
         match is_markdown(path) {
             true => preview::markdown_views(&widget, &body, &text, strings),
             false => widget.set_child(Some(&body)),

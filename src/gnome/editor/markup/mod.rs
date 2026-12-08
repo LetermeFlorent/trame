@@ -18,6 +18,15 @@ pub fn is_markdown(path: &std::path::Path) -> bool {
         .is_some_and(|ext| ext.eq_ignore_ascii_case("md") || ext.eq_ignore_ascii_case("markdown"))
 }
 
+pub fn is_image(path: &std::path::Path) -> bool {
+    const KINDS: [&str; 9] = [
+        "png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "ico", "tiff",
+    ];
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| KINDS.iter().any(|kind| ext.eq_ignore_ascii_case(kind)))
+}
+
 pub fn preview_part(text: &str, max: usize) -> &str {
     if text.len() <= max {
         return text;

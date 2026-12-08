@@ -5,7 +5,7 @@ use adw::prelude::*;
 
 use super::file::{Loaded, MAX_BYTES, load};
 use super::markup::preview_part;
-use super::{Editor, is_markdown, pango_markup};
+use super::{Editor, is_image, is_markdown, pango_markup};
 use crate::gnome::actions::tests::with_gtk;
 
 fn scratch(name: &str, bytes: &[u8]) -> PathBuf {
@@ -127,4 +127,10 @@ fn preview_of_a_huge_document_stops_at_a_line_end() {
     assert_eq!(preview_part(text, 6), "ab");
     assert_eq!(preview_part(text, 7), "ab\ncé");
     assert_eq!(preview_part("ééé", 3), "é");
+}
+
+#[test]
+fn pictures_open_as_images() {
+    assert!(is_image(Path::new("/a/shot.PNG")));
+    assert!(!is_image(Path::new("/a/notes.md")));
 }
