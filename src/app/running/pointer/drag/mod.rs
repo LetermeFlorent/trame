@@ -32,6 +32,7 @@ pub(in crate::app::running) enum Drag {
     Out(Lifted, PhysicalPosition<i32>),
     Divider(DividerDrag),
     Sidebar(SidebarDrag),
+    FilesSplit(Option<f32>),
     List(ListKind, f32),
     Picker(PickerPart),
     PendingInstance(InstanceId, Point),
@@ -49,6 +50,7 @@ impl Running {
             Hit::SidebarEdge if self.desk.workspace.sidebar != SidebarMode::Hidden => {
                 Some(Drag::Sidebar(self.sidebar_drag()))
             }
+            Hit::FilesSplit => Some(Drag::FilesSplit(self.desk.workspace.file_tree.height)),
             Hit::List(ListControl::Thumb) => self.list_drag(ListKind::Hosts, origin),
             Hit::SidebarBar(BarPart::Thumb) => self.list_drag(ListKind::Sidebar, origin),
             Hit::Picker(part) => Some(Drag::Picker(part)),
@@ -92,6 +94,10 @@ impl Running {
                 self.drag_sidebar(drag, point);
                 Drag::Sidebar(drag)
             }
+            Some(Drag::FilesSplit(start)) => {
+                self.drag_files_split(point);
+                Drag::FilesSplit(start)
+            }
             Some(Drag::List(list, grab)) => {
                 self.drag_list(list, point.y - grab);
                 Drag::List(list, grab)
@@ -124,6 +130,7 @@ impl Running {
                 Some(Cursor::Icon(super::divider_cursor(drag.divider.axis)))
             }
             Some(Drag::Sidebar(_)) => Some(Cursor::Icon(CursorIcon::ColResize)),
+            Some(Drag::FilesSplit(_)) => Some(Cursor::Icon(CursorIcon::RowResize)),
             Some(Drag::Tab(..)) => Some(self.pointer.ghost.cursor()),
             Some(Drag::Instance(..)) => Some(Cursor::Icon(CursorIcon::Grabbing)),
             _ => None,

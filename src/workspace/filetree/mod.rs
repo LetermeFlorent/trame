@@ -23,6 +23,12 @@ pub struct FileTree {
         skip_serializing_if = "Option::is_none"
     )]
     pub root: Option<PathBuf>,
+    #[serde(
+        default,
+        rename = "file_tree_height",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub height: Option<f32>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

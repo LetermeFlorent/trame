@@ -1,7 +1,7 @@
 use winit::event::ElementState;
 
 use trame::geometry::Point;
-use trame::ui::frame::dragged_width;
+use trame::ui::frame::{dragged_width, tree_height};
 use trame::ui::{PanelSide, SidebarMode};
 
 use super::Drag;
@@ -47,6 +47,16 @@ impl Running {
             self.desk.workspace.sidebar = mode;
             self.motion.animate_next();
         }
+    }
+
+    pub(super) fn drag_files_split(&mut self, point: Point) {
+        let (Some(files), Some(sidebar)) = (&self.frame.files, &self.frame.sidebar) else {
+            return;
+        };
+        let scale = self.metrics.scale;
+        let room = (files.toggle.y - sidebar.rect.y) / scale;
+        let wanted = (files.toggle.y - point.y) / scale;
+        self.desk.workspace.file_tree.height = Some(tree_height(Some(wanted), room));
     }
 
     pub(in crate::app::running::pointer) fn fold_peek(&mut self, state: ElementState) {

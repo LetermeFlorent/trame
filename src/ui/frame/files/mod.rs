@@ -14,6 +14,7 @@ use crate::workspace::FileRow;
 
 const PAD: f32 = 8.0;
 const GAP: f32 = 4.0;
+const MIN_PART: f32 = 60.0;
 
 #[derive(Clone, Debug)]
 pub struct FilesFrame {
@@ -53,8 +54,18 @@ pub(super) fn carve(input: &FrameInput, area: Rect) -> (Rect, FilesFrame) {
         let tree = Rect::new(rest.x, rest.bottom(), rest.width, 0.0);
         return (rest, empty_files(tree, toggle));
     }
-    let (list, tree) = rest.split_top((rest.height / 2.0).round());
+    let room = rest.height / input.metrics.scale;
+    let height = input
+        .metrics
+        .px(tree_height(input.workspace.file_tree.height, room));
+    let (list, tree) = rest.split_top(rest.height - height);
     (list, empty_files(tree, toggle))
+}
+
+pub fn tree_height(stored: Option<f32>, room: f32) -> f32 {
+    let wanted = stored.unwrap_or(room / 2.0);
+    let most = (room - MIN_PART).max(MIN_PART);
+    wanted.clamp(MIN_PART, most).min(room).max(0.0)
 }
 
 pub fn file_rows_shown(rect: Rect, metrics: &UiMetrics) -> usize {
@@ -81,6 +92,9 @@ impl FrameLayout {
         if files.toggle.contains(point) {
             return Some(Hit::FilesToggle);
         }
+        if files.split(&self.metrics).contains(point) {
+            return Some(Hit::FilesSplit);
+        }
         if !files.rect.contains(point) {
             return None;
         }
@@ -90,6 +104,16 @@ impl FrameLayout {
         }
         let row = files.rows.iter().find(|row| row.rect.contains(point));
         Some(row.map_or(Hit::FilesPanel, |row| Hit::FileRow(row.index)))
+    }
+}
+
+impl FilesFrame {
+    pub fn split(&self, metrics: &UiMetrics) -> Rect {
+        if self.rect.height <= 0.0 {
+            return Rect::default();
+        }
+        let grab = metrics.px(UiMetrics::DIVIDER_GRAB);
+        Rect::new(self.rect.x, self.rect.y, self.rect.width, 0.0).inset_by(0.0, -grab)
     }
 }
 

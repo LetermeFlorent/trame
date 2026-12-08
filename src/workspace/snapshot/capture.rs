@@ -23,6 +23,7 @@ impl Workspace {
                     .root
                     .clone()
                     .filter(|path| path.to_str().is_some()),
+                height: self.file_tree.height,
             },
             preferences,
             active_instance: self.active,

@@ -34,6 +34,7 @@ pub enum Hit {
     TitleBar,
     SidebarToggle,
     FilesToggle,
+    FilesSplit,
     FilesPick,
     FilesPanel,
     FileRow(usize),

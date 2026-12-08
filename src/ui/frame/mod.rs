@@ -12,7 +12,7 @@ pub use editor::{
     EmblemView, FieldFrame, FormAction, FormButton, FormFrame, FormRow, MenuEntry, MenuFrame,
     MenuRequest, PickerFrame, PickerPart, PickerView, SECRET_MASK, SwatchSlot,
 };
-pub use files::{FileRowFrame, FilesFrame, FilesListing, file_rows_shown};
+pub use files::{FileRowFrame, FilesFrame, FilesListing, file_rows_shown, tree_height};
 pub use label::{fit_label, fit_label_start, fit_text_start};
 pub use panes::{HostBadge, PaneFrame, TabFrame};
 pub use sidebar::{

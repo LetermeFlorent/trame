@@ -1,4 +1,4 @@
-use super::{Icon, Painter, centered};
+use super::{Icon, Painter, Press, centered};
 use crate::geometry::Rect;
 use crate::theme::Emblem;
 use crate::ui::frame::{FileRowFrame, FilesFrame};
@@ -10,7 +10,11 @@ pub(super) fn draw(painter: &mut Painter, files: &FilesFrame) {
     let line = painter.metrics.line();
     let top = |rect: Rect| Rect::new(rect.x, rect.y, rect.width, line);
     if files.rect.height > 0.0 {
-        painter.rule(top(files.rect), theme.border);
+        let color = match painter.state(Hit::FilesSplit) {
+            Press::Idle => theme.border,
+            _ => theme.accent,
+        };
+        painter.rule(top(files.rect), color);
     }
     painter.rule(top(files.toggle), theme.border);
     draw_toggle(painter, files);

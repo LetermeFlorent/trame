@@ -73,6 +73,7 @@ fn snapshot_keeps_the_tree_folder() {
     workspace.file_tree = FileTree {
         open: true,
         root: Some(PathBuf::from("/w/project")),
+        height: Some(180.0),
     };
     let describe = |_| TabSnapshot::default();
     let snapshot = workspace.snapshot(Preferences::default(), &describe);
@@ -80,6 +81,7 @@ fn snapshot_keeps_the_tree_folder() {
     let json = serde_json::to_value(&snapshot.file_tree).unwrap();
     assert_eq!(json["file_tree_folder"], "/w/project");
     assert_eq!(json["file_tree_open"], true);
+    assert_eq!(json["file_tree_height"], 180.0);
     let back: FileTree = serde_json::from_value(json).unwrap();
     assert_eq!(back, workspace.file_tree);
 }

@@ -25,6 +25,7 @@ fn cursor_for(hit: Option<Hit>, dividers: &[Divider]) -> CursorIcon {
             .get(index)
             .map_or(CursorIcon::Default, |divider| divider_cursor(divider.axis)),
         Some(Hit::SidebarEdge) => CursorIcon::ColResize,
+        Some(Hit::FilesSplit) => CursorIcon::RowResize,
         Some(
             Hit::Terminal(_) | Hit::EditField | Hit::FormField(_) | Hit::Picker(PickerPart::Field),
         ) => CursorIcon::Text,
