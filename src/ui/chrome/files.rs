@@ -1,5 +1,4 @@
-use super::{Icon, Painter};
-use crate::display::PanelSide;
+use super::{Icon, Painter, centered};
 use crate::geometry::Rect;
 use crate::theme::Emblem;
 use crate::ui::frame::{FileRowFrame, FilesFrame};
@@ -9,15 +8,12 @@ use crate::ui::metrics::UiMetrics;
 pub(super) fn draw(painter: &mut Painter, files: &FilesFrame) {
     let theme = painter.theme;
     let line = painter.metrics.line();
-    painter.rule(files.rect, theme.chrome);
-    let x = match painter.metrics.panel {
-        PanelSide::Left => files.rect.right() - line,
-        PanelSide::Right => files.rect.x,
-    };
-    painter.rule(
-        Rect::new(x, files.rect.y, line, files.rect.height),
-        theme.border,
-    );
+    let top = |rect: Rect| Rect::new(rect.x, rect.y, rect.width, line);
+    if files.rect.height > 0.0 {
+        painter.rule(top(files.rect), theme.border);
+    }
+    painter.rule(top(files.toggle), theme.border);
+    draw_toggle(painter, files);
     painter.scene.push_clip(files.rect);
     if let Some((title, title_x)) = &files.title {
         painter.label(title, *title_x, files.header, theme.text_muted);
@@ -35,6 +31,25 @@ pub(super) fn draw(painter: &mut Painter, files: &FilesFrame) {
         draw_row(painter, row);
     }
     painter.scene.pop_clip();
+}
+
+fn draw_toggle(painter: &mut Painter, files: &FilesFrame) {
+    let theme = painter.theme;
+    let glow = painter.press_fill(files.toggle, Hit::FilesToggle, 0.0);
+    let Some(label) = &files.toggle_label else {
+        return;
+    };
+    let icon = painter.metrics.px(UiMetrics::ICON);
+    let gap = painter.metrics.px(UiMetrics::TAB_PADDING);
+    let x = files.toggle.centered_x(icon + gap + label.width).round();
+    let fold = centered(
+        Rect::new(x, files.toggle.y, icon, files.toggle.height),
+        icon,
+    );
+    let color = theme.muted_text(glow);
+    let folded = files.rect.height <= 0.0;
+    painter.icon(Icon::Fold { folded }, fold, color);
+    painter.label(label, x + icon + gap, files.toggle, color);
 }
 
 fn draw_row(painter: &mut Painter, row: &FileRowFrame) {

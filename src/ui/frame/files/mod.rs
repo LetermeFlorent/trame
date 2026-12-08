@@ -4,7 +4,6 @@ use std::path::Path;
 use std::sync::Arc;
 
 use super::{FrameInput, FrameLayout};
-use crate::display::PanelSide;
 use crate::geometry::{Point, Rect};
 use crate::locale::Strings;
 use crate::session::SessionId;
@@ -13,14 +12,14 @@ use crate::ui::hit::Hit;
 use crate::ui::metrics::UiMetrics;
 use crate::workspace::FileRow;
 
-const WIDTH: f32 = 220.0;
-const MAX_SHARE: f32 = 0.4;
 const PAD: f32 = 8.0;
 const GAP: f32 = 4.0;
 
 #[derive(Clone, Debug)]
 pub struct FilesFrame {
     pub rect: Rect,
+    pub toggle: Rect,
+    pub toggle_label: Option<Arc<TextLayout>>,
     pub header: Rect,
     pub title: Option<(Arc<TextLayout>, f32)>,
     pub pick: Option<Rect>,
@@ -47,25 +46,15 @@ pub struct FilesListing<'a> {
     pub first: usize,
 }
 
-pub(super) fn carve(input: &FrameInput, content: Rect) -> (Option<Rect>, Rect) {
+pub(super) fn carve(input: &FrameInput, area: Rect) -> (Rect, FilesFrame) {
+    let toggle_height = input.metrics.px(UiMetrics::SIDEBAR_ROW);
+    let (rest, toggle) = area.split_top(area.height - toggle_height);
     if !input.workspace.file_tree.open {
-        return (None, content);
+        let tree = Rect::new(rest.x, rest.bottom(), rest.width, 0.0);
+        return (rest, empty_files(tree, toggle));
     }
-    let width = input
-        .metrics
-        .px(WIDTH)
-        .min(content.width * MAX_SHARE)
-        .round();
-    match input.metrics.panel {
-        PanelSide::Left => {
-            let (files, rest) = content.split_left(width);
-            (Some(files), rest)
-        }
-        PanelSide::Right => {
-            let (rest, files) = content.split_left(content.width - width);
-            (Some(files), rest)
-        }
-    }
+    let (list, tree) = rest.split_top((rest.height / 2.0).round());
+    (list, empty_files(tree, toggle))
 }
 
 pub fn file_rows_shown(rect: Rect, metrics: &UiMetrics) -> usize {
@@ -75,17 +64,26 @@ pub fn file_rows_shown(rect: Rect, metrics: &UiMetrics) -> usize {
 
 impl FrameLayout {
     pub fn place_files(&mut self, text: &mut TextSystem, listing: &FilesListing) {
-        let Some(rect) = self.files.as_ref().map(|files| files.rect) else {
+        let Some(files) = self.files.as_ref() else {
             return;
         };
-        self.files = Some(layout::layout_files(text, &self.metrics, rect, listing));
+        let mut placed = match files.rect.height > 0.0 {
+            true => layout::layout_files(text, &self.metrics, files.rect, listing),
+            false => files.clone(),
+        };
+        placed.toggle = files.toggle;
+        placed.toggle_label = Some(text.layout(listing.strings.file_tree, self.metrics.label()));
+        self.files = Some(placed);
     }
 
     pub(super) fn files_hit(&self, point: Point) -> Option<Hit> {
-        let files = self
-            .files
-            .as_ref()
-            .filter(|files| files.rect.contains(point))?;
+        let files = self.files.as_ref()?;
+        if files.toggle.contains(point) {
+            return Some(Hit::FilesToggle);
+        }
+        if !files.rect.contains(point) {
+            return None;
+        }
         let on = |rect: Option<Rect>| rect.is_some_and(|rect| rect.contains(point));
         if on(files.pick) || on(files.open.as_ref().map(|(rect, _)| *rect)) {
             return Some(Hit::FilesPick);
@@ -95,9 +93,11 @@ impl FrameLayout {
     }
 }
 
-pub(super) fn empty_files(rect: Rect) -> FilesFrame {
+fn empty_files(rect: Rect, toggle: Rect) -> FilesFrame {
     FilesFrame {
         rect,
+        toggle,
+        toggle_label: None,
         header: Rect::new(rect.x, rect.y, rect.width, 0.0),
         title: None,
         pick: None,

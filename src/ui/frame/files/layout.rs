@@ -37,6 +37,8 @@ pub(super) fn layout_files(
     };
     FilesFrame {
         rect,
+        toggle: Rect::default(),
+        toggle_label: None,
         header,
         title: Some((title, header.x + pad)),
         pick,

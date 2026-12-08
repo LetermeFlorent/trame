@@ -83,10 +83,12 @@ impl FrameLayout {
         let (bar, rest) = bounds.split_top(input.metrics.px(UiMetrics::TITLE_BAR));
         let title_bar = titlebar::layout_title_bar(text, input, bar);
         let columns = sidebar::Columns::split(input, rest, motion);
-        let (files, content) = files::carve(input, columns.content);
+        let content = columns.content;
         let footer = sidebar::layout_footer(text, input, columns.side);
-        let mut sidebar = (columns.reveal > 0.0)
-            .then(|| sidebar::layout_sidebar(text, input, footer.above(columns.sidebar)));
+        let (list, files) = files::carve(input, footer.above(columns.sidebar));
+        let files = (columns.reveal > 0.0).then_some(files);
+        let mut sidebar =
+            (columns.reveal > 0.0).then(|| sidebar::layout_sidebar(text, input, list));
         let rail = columns
             .has_rail()
             .then(|| sidebar::layout_rail(input, footer.above(columns.side)));
@@ -108,7 +110,7 @@ impl FrameLayout {
             reveal: columns.reveal,
             sidebar,
             rail,
-            files: files.map(files::empty_files),
+            files,
             footer,
             content,
             panes,

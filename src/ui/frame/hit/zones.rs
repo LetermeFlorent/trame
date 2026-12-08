@@ -8,9 +8,6 @@ use crate::ui::frame::{
 const CORNER_FACTOR: f32 = 2.0;
 
 pub(super) fn hit_title_bar(bar: &TitleBarFrame, point: Point) -> Hit {
-    if bar.files.contains(point) {
-        return Hit::FilesToggle;
-    }
     if bar.toggle.contains(point) {
         return Hit::SidebarToggle;
     }

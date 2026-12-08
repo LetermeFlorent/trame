@@ -43,10 +43,7 @@ pub fn draw_chrome(scene: &mut Scene, text: &mut TextSystem, input: &ChromeInput
     let frame = input.frame;
     let mut painter = Painter::new(scene, text, input);
     let shown = frame.side.width > 0.0;
-    titlebar::draw(&mut painter, &frame.title_bar, shown, frame.files.is_some());
-    if let Some(files) = &frame.files {
-        files::draw(&mut painter, files);
-    }
+    titlebar::draw(&mut painter, &frame.title_bar, shown);
     if shown && !floating(frame) {
         draw_clipped_side(&mut painter, frame);
     }
@@ -97,6 +94,9 @@ fn draw_side(painter: &mut Painter, frame: &FrameLayout) {
     if let Some(sidebar) = &frame.sidebar {
         painter.scene.push_opacity(frame.reveal);
         sidebar::draw(painter, sidebar);
+        if let Some(files) = &frame.files {
+            files::draw(painter, files);
+        }
         painter.scene.pop_opacity();
     }
     let open = frame.settings.is_some();
