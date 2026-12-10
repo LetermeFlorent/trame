@@ -11,6 +11,7 @@ pub(super) struct Controls {
     pub(super) badge: Option<Rect>,
     pub(super) new_tab: Rect,
     pub(super) split: Rect,
+    pub(super) split_down: Rect,
 }
 
 impl Controls {
@@ -18,7 +19,8 @@ impl Controls {
         let button = metrics.px(STRIP_BUTTON);
         let margin = metrics.px(BUTTON_MARGIN);
         let split = rect.square_at(rect.right() - margin - button, button);
-        let new_tab = rect.square_at(split.x - metrics.px(BUTTON_GAP) - button, button);
+        let split_down = rect.square_at(split.x - metrics.px(BUTTON_GAP) - button, button);
+        let new_tab = rect.square_at(split_down.x - metrics.px(BUTTON_GAP) - button, button);
         let end = new_tab.x - margin;
         let badge = host.map(|host| {
             let width = badge::width(metrics, host, end - rect.x);
@@ -30,6 +32,7 @@ impl Controls {
             badge,
             new_tab,
             split,
+            split_down,
         }
     }
 }

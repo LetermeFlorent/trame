@@ -5,6 +5,7 @@ use trame::input::Command;
 use trame::log_error;
 use trame::ui::Hit;
 use trame::ui::frame::{BarPart, SidebarItem};
+use trame::workspace::PaneId;
 
 use crate::app::running::Running;
 use crate::app::running::settings::ListKind;
@@ -108,15 +109,21 @@ impl Running {
             Hit::RowFold(id) => self.desk.workspace.toggle_folded(id),
             Hit::NewTab(pane) => self.open_adding_menu(exiting, pane),
             Hit::Split(pane) => {
-                self.desk.focus_pane(pane);
-                let command = match self.modifiers.shift_key() {
-                    true => Command::SplitDown,
-                    false => Command::SplitRight,
-                };
-                self.command(exiting, command);
+                let shift = self.modifiers.shift_key();
+                self.split_pane(exiting, pane, shift);
             }
+            Hit::SplitDown(pane) => self.split_pane(exiting, pane, true),
             _ => {}
         }
+    }
+
+    fn split_pane(&mut self, exiting: bool, pane: PaneId, down: bool) {
+        self.desk.focus_pane(pane);
+        let command = match down {
+            true => Command::SplitDown,
+            false => Command::SplitRight,
+        };
+        self.command(exiting, command);
     }
 
     pub(super) fn middle_click(&mut self, exiting: bool, hit: Option<Hit>) {

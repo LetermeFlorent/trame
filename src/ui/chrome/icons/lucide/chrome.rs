@@ -8,6 +8,7 @@ const PANEL_LEFT_OPEN: &[Element] = &[FRAME, Path("M9 3v18"), Path("m14 9 3 3-3 
 const PLUS: &[Element] = &[Path("M5 12h14"), Path("M12 5v14")];
 const X: &[Element] = &[Path("M18 6 6 18"), Path("m6 6 12 12")];
 const COLUMNS_2: &[Element] = &[FRAME, Path("M12 3v18")];
+const ROWS_2: &[Element] = &[FRAME, Path("M3 12h18")];
 const MINUS: &[Element] = &[Path("M5 12h14")];
 const SQUARE: &[Element] = &[FRAME];
 const COPY: &[Element] = &[
@@ -50,6 +51,7 @@ pub(super) fn source(glyph: Glyph) -> Option<&'static [Element]> {
         Glyph::Plus => PLUS,
         Glyph::X => X,
         Glyph::Columns2 => COLUMNS_2,
+        Glyph::Rows2 => ROWS_2,
         Glyph::Minus => MINUS,
         Glyph::Square => SQUARE,
         Glyph::Copy => COPY,

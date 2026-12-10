@@ -35,6 +35,7 @@ pub struct TabStrip {
     pub host: Option<HostBadge>,
     pub new_tab: Rect,
     pub split: Rect,
+    pub split_down: Rect,
 }
 
 impl TabStrip {
@@ -72,6 +73,7 @@ pub(super) fn layout_strip(cx: &mut PaneContext, placement: StripPlacement) -> T
         host,
         new_tab: controls.new_tab,
         split: controls.split,
+        split_down: controls.split_down,
     }
 }
 

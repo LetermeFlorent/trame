@@ -44,6 +44,7 @@ pub(super) fn draw(painter: &mut Painter, pane: &PaneFrame) {
         draw_host(painter, host);
     }
     painter.button(strip.new_tab, Hit::NewTab(pane.id), Icon::Plus);
+    painter.button(strip.split_down, Hit::SplitDown(pane.id), Icon::SplitDown);
     painter.button(strip.split, Hit::Split(pane.id), Icon::SplitRight);
 }
 

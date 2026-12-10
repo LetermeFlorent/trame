@@ -17,6 +17,7 @@ pub(super) enum Glyph {
     Plus,
     X,
     Columns2,
+    Rows2,
     Minus,
     Square,
     Copy,
@@ -40,12 +41,13 @@ pub(super) enum Glyph {
 }
 
 impl Glyph {
-    pub(super) const ALL: [Glyph; 25] = [
+    pub(super) const ALL: [Glyph; 26] = [
         Glyph::PanelLeftClose,
         Glyph::PanelLeftOpen,
         Glyph::Plus,
         Glyph::X,
         Glyph::Columns2,
+        Glyph::Rows2,
         Glyph::Minus,
         Glyph::Square,
         Glyph::Copy,

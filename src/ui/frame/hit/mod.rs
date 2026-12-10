@@ -55,6 +55,7 @@ pub enum Hit {
     TabClose(PaneId, SessionId),
     NewTab(PaneId),
     Split(PaneId),
+    SplitDown(PaneId),
     Divider(usize),
     Terminal(PaneId),
     Disconnect(SessionId),

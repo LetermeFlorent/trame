@@ -80,6 +80,7 @@ pub(super) fn hit_pane(pane: &PaneFrame, point: Point) -> Hit {
     }
     let buttons = [
         (strip.new_tab, Hit::NewTab(pane.id)),
+        (strip.split_down, Hit::SplitDown(pane.id)),
         (strip.split, Hit::Split(pane.id)),
     ];
     if let Some(hit) = first_hit(&buttons, point) {

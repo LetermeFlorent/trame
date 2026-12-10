@@ -36,8 +36,10 @@ pub fn buttons(ctx: &Rc<WindowCtx>, pane: PaneId) -> gtk::Box {
     });
     new_tab.add_controller(click);
     let split = split_button(ctx, pane, strings);
+    let split_down = split_down_button(ctx, pane, strings);
     let actions = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     actions.append(&new_tab);
+    actions.append(&split_down);
     actions.append(&split);
     actions
 }
@@ -47,7 +49,7 @@ fn split_button(
     pane: PaneId,
     strings: &trame::locale::Strings,
 ) -> gtk::Button {
-    let split = gtk::Button::builder().child(&columns_icon()).build();
+    let split = gtk::Button::builder().child(&split_icon(false)).build();
     let pressed = Rc::new(Cell::new(None));
     let press = gtk::GestureClick::new();
     press.set_propagation_phase(gtk::PropagationPhase::Capture);
@@ -78,6 +80,30 @@ fn split_button(
     split
 }
 
+fn split_down_button(
+    ctx: &Rc<WindowCtx>,
+    pane: PaneId,
+    strings: &trame::locale::Strings,
+) -> gtk::Button {
+    let split = gtk::Button::builder().child(&split_icon(true)).build();
+    let weak = Rc::downgrade(ctx);
+    split.connect_clicked(move |button| {
+        let Some(c) = weak.upgrade() else {
+            return;
+        };
+        if c.state.borrow().picture_open {
+            return;
+        }
+        c.state.borrow_mut().desk.focus_pane(pane);
+        if let Err(error) = button.activate_action(split_action(true), None) {
+            log_error!("split action failed: {error}");
+        }
+    });
+    split.set_tooltip_text(command_label(strings, Command::SplitDown));
+    split.add_css_class("flat");
+    split
+}
+
 pub(super) fn context_menu(button: &gtk::Button, model: &gtk::gio::Menu) -> gtk::PopoverMenu {
     let menu = gtk::PopoverMenu::from_model(Some(model));
     menu.set_parent(button);
@@ -102,12 +128,12 @@ pub(super) fn split_action(shift: bool) -> &'static str {
     }
 }
 
-fn columns_icon() -> gtk::DrawingArea {
+fn split_icon(stacked: bool) -> gtk::DrawingArea {
     let area = gtk::DrawingArea::builder()
         .content_width(SPLIT_SIZE)
         .content_height(SPLIT_SIZE)
         .build();
-    area.set_draw_func(|area, cr, width, height| {
+    area.set_draw_func(move |area, cr, width, height| {
         cr.set_source_color(&area.color());
         let unit = f64::from(width.min(height)) / ICON_GRID;
         cr.translate(
@@ -122,8 +148,16 @@ fn columns_icon() -> gtk::DrawingArea {
         cr.arc(5.0, 19.0, 2.0, PI / 2.0, PI);
         cr.arc(5.0, 5.0, 2.0, PI, 1.5 * PI);
         cr.close_path();
-        cr.move_to(12.0, 3.0);
-        cr.line_to(12.0, 21.0);
+        match stacked {
+            true => {
+                cr.move_to(3.0, 12.0);
+                cr.line_to(21.0, 12.0);
+            }
+            false => {
+                cr.move_to(12.0, 3.0);
+                cr.line_to(12.0, 21.0);
+            }
+        }
         let _ = cr.stroke();
     });
     area

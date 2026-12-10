@@ -97,6 +97,7 @@ fn every_icon_and_emblem_has_lucide_data() {
         Icon::Plus,
         Icon::Close,
         Icon::SplitRight,
+        Icon::SplitDown,
         Icon::Minimize,
         Icon::Maximize,
         Icon::Restore,
