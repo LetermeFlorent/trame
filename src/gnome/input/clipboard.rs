@@ -43,7 +43,10 @@ pub fn paste_into_terminal(
     display: Option<&gdk::Display>,
     redraw: impl Fn() + 'static,
 ) {
-    if let Some(text) = read_arboard_terminal() {
+    let own = display.is_some_and(|shown| shown.clipboard().is_local());
+    if reads_outside(own)
+        && let Some(text) = read_arboard_terminal()
+    {
         paste_text(state, text, &redraw);
         return;
     }
@@ -74,6 +77,10 @@ pub fn paste_primary(
         });
 }
 
+fn reads_outside(own: bool) -> bool {
+    !own
+}
+
 fn paste_text(state: &RefCell<WindowState>, text: String, redraw: &impl Fn()) {
     {
         let mut s = state.borrow_mut();
@@ -100,5 +107,16 @@ fn read_arboard_terminal() -> Option<String> {
             log_error!("the copied image could not be saved: {err}");
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::reads_outside;
+
+    #[test]
+    fn own_clipboard_is_never_read_through_a_second_connection() {
+        assert!(!reads_outside(true));
+        assert!(reads_outside(false));
     }
 }
