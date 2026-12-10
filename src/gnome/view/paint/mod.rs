@@ -21,6 +21,7 @@ use trame::ui::terminal::links::LinkSpan;
 use super::TermView;
 use super::metrics::{self, Metrics};
 use super::theme::{dressed, fill};
+use crate::gnome::pixels;
 use strips::{RowCells, to_graphene};
 use text::layouts;
 pub(super) use text::layouts::Layouts;
@@ -106,7 +107,7 @@ fn snap_offset(view: &TermView, zoom: f32) -> graphene::Point {
     let at = view
         .compute_point(&root, &graphene::Point::zero())
         .unwrap_or_else(graphene::Point::zero);
-    let scale = view.scale_factor().max(1) as f32;
+    let scale = pixels::device_scale(view);
     let fraction = |value: f32| ((value * scale).round() / scale - value) / zoom;
     graphene::Point::new(fraction(at.x()), fraction(at.y()))
 }

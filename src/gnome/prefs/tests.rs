@@ -93,8 +93,8 @@ fn density_row_round_trips_and_spacious_adds_room() {
         assert_eq!(next.density, *density);
         assert_eq!(read_density(&next), index as u32);
     }
-    assert!(density_css(Density::Compact).is_empty());
-    assert!(density_css(Density::Spacious).contains("tabbar"));
+    assert!(density_css(Density::Compact, &[1.0]).is_empty());
+    assert!(density_css(Density::Spacious, &[1.0]).contains("tabbar"));
 }
 
 #[test]

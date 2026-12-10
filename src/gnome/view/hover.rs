@@ -9,6 +9,7 @@ use trame::ui::chrome::hover_preview_limit;
 
 use super::{TermView, images};
 use crate::gnome::picture::rules::MAX_PREVIEW_SIDE;
+use crate::gnome::pixels;
 use crate::gnome::worker::{ReadyPixels, WorkerJob, memory_texture};
 
 pub struct ActiveHover {
@@ -27,7 +28,7 @@ pub struct HoverState {
 }
 
 pub fn set_hover(view: &TermView, path: PathBuf, anchor: Rect) {
-    let scale = (view.scale_factor().max(1)) as f32;
+    let scale = pixels::device_scale(view);
     let limit = hover_preview_limit(&UiMetrics::new(scale), MAX_PREVIEW_SIDE);
     let worker = images::ensure_worker(view);
     let mut state = view.imp().hover.borrow_mut();

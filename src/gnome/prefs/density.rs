@@ -3,18 +3,26 @@ use std::cell::RefCell;
 use gtk::gdk;
 use trame::display::Density;
 
-const SPACIOUS_CSS: &str = "overlay-split-view .navigation-sidebar > row { min-height: 44px; margin: 2px 6px; }\n\
-tabbar > revealer > box { padding-top: 6px; padding-bottom: 6px; }\n\
-tabbar tab { min-height: 40px; }\n";
+use crate::gnome::pixels::{css_px, display_scales};
 
 thread_local! {
     static SPACING: RefCell<Option<(gtk::CssProvider, Density)>> = const { RefCell::new(None) };
 }
 
-pub fn density_css(density: Density) -> &'static str {
+pub fn density_css(density: Density, scales: &[f32]) -> String {
+    let px = |value| css_px(value, scales);
     match density {
-        Density::Compact => "",
-        Density::Spacious => SPACIOUS_CSS,
+        Density::Compact => String::new(),
+        Density::Spacious => format!(
+            "overlay-split-view .navigation-sidebar > row {{ min-height: {}; margin: {} {}; }}\n\
+tabbar > revealer > box {{ padding-top: {pad}; padding-bottom: {pad}; }}\n\
+tabbar tab {{ min-height: {}; }}\n",
+            px(44),
+            px(2),
+            px(6),
+            px(40),
+            pad = px(6),
+        ),
     }
 }
 
@@ -38,7 +46,7 @@ pub fn apply(density: Density) {
                 );
                 provider
             });
-        provider.load_from_string(density_css(density));
+        provider.load_from_string(&density_css(density, &display_scales(&display)));
         *kept = Some((provider, density));
     });
 }

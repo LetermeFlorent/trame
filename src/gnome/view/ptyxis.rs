@@ -14,11 +14,17 @@ use trame::term::ReportedColors;
 use trame::theme::Theme;
 
 use super::TermView;
+use crate::gnome::pixels::{css_px, display_scales};
 pub use look::Look;
 
 const PROFILES_PATH: &str = "/org/gnome/Ptyxis/Profiles/";
 const PADDED_CLASS: &str = "ptyxis-padded";
-const PADDING_CSS: &str = ".ptyxis-padded { padding: 7px 6px 4px 6px; }";
+const PADDING: [i32; 4] = [7, 6, 4, 6];
+
+fn padding_css(scales: &[f32]) -> String {
+    let [top, right, bottom, left] = PADDING.map(|value| css_px(value, scales));
+    format!(".ptyxis-padded {{ padding: {top} {right} {bottom} {left}; }}")
+}
 
 pub fn profile_path(uuid: &str) -> Option<String> {
     let valid = !uuid.is_empty() && uuid.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
@@ -103,7 +109,7 @@ fn install_padding() {
         return;
     };
     let provider = gtk::CssProvider::new();
-    provider.load_from_string(PADDING_CSS);
+    provider.load_from_string(&padding_css(&display_scales(&display)));
     gtk::style_context_add_provider_for_display(
         &display,
         &provider,

@@ -7,6 +7,7 @@ use trame::ui::UiMetrics;
 use trame::ui::chrome::place_hover_preview;
 
 use super::strips::to_graphene;
+use crate::gnome::pixels;
 use crate::gnome::view::TermView;
 use crate::gnome::view::theme::{fill, rgba};
 
@@ -27,7 +28,7 @@ pub fn draw_card(view: &TermView, snapshot: &gtk::Snapshot, theme: &Theme, bound
     let Some((width, height, ref texture)) = active.ready else {
         return;
     };
-    let scale = (view.scale_factor().max(1)) as f32;
+    let scale = pixels::device_scale(view);
     let metrics = UiMetrics::new(scale);
     let (card, image) =
         place_hover_preview(bounds, TITLE_TOP, active.anchor, &metrics, (width, height));

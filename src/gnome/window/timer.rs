@@ -9,6 +9,7 @@ use super::WindowCtx;
 use super::actions::configure_pane;
 use super::input::raise_if_asked;
 use crate::gnome::dialogs::confirm;
+use crate::gnome::pixels;
 use crate::gnome::prefs::density;
 use crate::gnome::state::WindowState;
 
@@ -64,7 +65,7 @@ pub fn on_session_event(ctx: &Rc<WindowCtx>, event: SessionEvent) {
 }
 
 fn sync_geometry(ctx: &WindowCtx) {
-    let scale = ctx.window.scale_factor().max(1) as f32;
+    let scale = pixels::device_scale(&ctx.window);
     let physical = |w: &gtk::Widget| {
         let (w, h) = (w.width().max(1), w.height().max(1));
         (w as f32 * scale, h as f32 * scale)

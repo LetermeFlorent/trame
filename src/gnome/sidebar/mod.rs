@@ -25,10 +25,12 @@ pub use rail::RAIL_WIDTH;
 pub use row::RowAction;
 use row::{END_CLASS, Handler, Row};
 
+use super::pixels;
+
 const ADD_ICON: &str = "list-add-symbolic";
 const TREE_MENU_CSS: &str =
     "popover.trame-tree-menu > contents > scrolledwindow { margin-top: 1px; margin-bottom: 1px; }";
-const END_CSS: &str = "min-width: 24px; min-height: 24px; padding: 0;";
+const END_SIZE: i32 = 24;
 
 pub struct Sidebar {
     pub view: adw::ToolbarView,
@@ -88,8 +90,9 @@ impl Sidebar {
     pub fn attach(&self, display: &gtk::gdk::Display) {
         self.swatches.attach(display);
         let ends = gtk::CssProvider::new();
+        let size = pixels::css_px(END_SIZE, &pixels::display_scales(display));
         ends.load_from_string(&format!(
-            "button.{END_CLASS} {{ {END_CSS} }}\n{TREE_MENU_CSS}"
+            "button.{END_CLASS} {{ min-width: {size}; min-height: {size}; padding: 0; }}\n{TREE_MENU_CSS}"
         ));
         gtk::style_context_add_provider_for_display(
             display,

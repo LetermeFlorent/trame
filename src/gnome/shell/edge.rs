@@ -7,6 +7,7 @@ use trame::ui::frame::{dragged_width, shown_width};
 use trame::workspace::Workspace;
 
 use super::Shell;
+use crate::gnome::pixels;
 use crate::gnome::sidebar::{RAIL_WIDTH, Sidebar};
 use crate::gnome::state::WindowState;
 use crate::gnome::window::WindowCtx;
@@ -27,6 +28,8 @@ impl Shell {
             true => RAIL_WIDTH,
             false => f64::from(shown_width(ws.sidebar_width)),
         };
+        let scales = pixels::display_scales(&self.split.display());
+        let width = f64::from(pixels::snap_to_all(width.round() as i32, &scales));
         let least = if rail { width } else { 0.0 };
         self.split.set_min_sidebar_width(least);
         self.split.set_max_sidebar_width(width);
@@ -68,8 +71,10 @@ pub(super) fn seam(split: &adw::OverlaySplitView, edge: &gtk::Box) -> gtk::Overl
             gtk::PackType::Start => bounds.x() + bounds.width(),
             _ => bounds.x(),
         };
-        let left = x.round() as i32 - EDGE_WIDTH / 2;
-        Some(gtk::gdk::Rectangle::new(left, 0, EDGE_WIDTH, seam.height()))
+        let scales = pixels::display_scales(&seam.display());
+        let edge = pixels::snap_to_all(EDGE_WIDTH, &scales);
+        let left = pixels::snap_to_all(x.round() as i32, &scales) - edge / 2;
+        Some(gtk::gdk::Rectangle::new(left, 0, edge, seam.height()))
     });
     seam
 }

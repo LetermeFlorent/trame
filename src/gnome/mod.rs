@@ -8,6 +8,7 @@ mod input;
 mod notify;
 mod panes;
 mod picture;
+mod pixels;
 mod prefs;
 mod shell;
 mod sidebar;

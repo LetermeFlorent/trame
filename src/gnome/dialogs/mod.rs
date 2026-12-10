@@ -15,6 +15,7 @@ use gtk::{gdk, glib};
 use trame::theme::{Swatch, Theme};
 use trame::ui::frame::{EditTarget, MenuEntry};
 
+use crate::gnome::pixels;
 use crate::gnome::prefs::icon_button;
 use crate::gnome::shell::sentence;
 use crate::gnome::window::WindowCtx;
@@ -27,7 +28,7 @@ const SHEET_WIDTH: i32 = 380;
 const GRID_MIN_COLUMNS: u32 = 5;
 const GRID_MAX_COLUMNS: u32 = 9;
 const GRID_GAP: u32 = 6;
-const CHIP_CSS: &str = "button.trame-chip { min-width: 32px; min-height: 32px; padding: 0; }\n";
+const CHIP_SIZE: i32 = 32;
 
 thread_local! {
     static CHIPS: RefCell<Option<(gtk::CssProvider, String)>> = const { RefCell::new(None) };
@@ -126,11 +127,16 @@ fn chip_class(theme: &Theme, swatch: Swatch) -> String {
 
 fn attach_chips() -> (gtk::CssProvider, String) {
     let provider = gtk::CssProvider::new();
+    let mut scales = vec![1.0];
     if let Some(display) = gdk::Display::default() {
         let priority = gtk::STYLE_PROVIDER_PRIORITY_APPLICATION;
         gtk::style_context_add_provider_for_display(&display, &provider, priority);
+        scales = pixels::display_scales(&display);
     }
-    (provider, CHIP_CSS.to_owned())
+    let size = pixels::css_px(CHIP_SIZE, &scales);
+    let css =
+        format!("button.trame-chip {{ min-width: {size}; min-height: {size}; padding: 0; }}\n");
+    (provider, css)
 }
 
 pub fn on_return(ctx: &Rc<WindowCtx>, dialog: &adw::Dialog, again: impl Fn() + 'static) {
