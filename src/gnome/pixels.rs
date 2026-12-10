@@ -29,6 +29,14 @@ pub fn snap_to_all(value: i32, scales: &[f32]) -> i32 {
     snap_by(value, step)
 }
 
+pub fn snap_up_to_all(value: i32, scales: &[f32]) -> i32 {
+    let step = scales
+        .iter()
+        .fold(1, |step, scale| lcm(step, whole_step(*scale)))
+        .min(MAX_STEP);
+    (value + step - 1) / step * step
+}
+
 pub fn device_scale(widget: &impl IsA<gtk::Widget>) -> f32 {
     let whole = widget.scale_factor().max(1) as f32;
     widget
@@ -93,6 +101,13 @@ mod tests {
         assert_eq!(snap_to_all(741, &[1.25]), 740);
         assert_eq!(snap_to_all(1, &[1.25]), 4);
         assert_eq!(snap_to_all(0, &[1.25]), 0);
+    }
+
+    #[test]
+    fn snap_up_never_goes_below_the_value() {
+        assert_eq!(snap_up_to_all(30, &[1.25]), 32);
+        assert_eq!(snap_up_to_all(30, &[1.5]), 30);
+        assert_eq!(snap_up_to_all(30, &[1.0]), 30);
     }
 
     #[test]

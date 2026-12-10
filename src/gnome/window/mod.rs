@@ -4,6 +4,7 @@ mod layers;
 mod pointer;
 mod setup;
 pub(super) mod timer;
+mod whole;
 
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -147,5 +148,6 @@ fn build_gtk_window(
         .maximized(max)
         .build();
     window.set_size_request(min_w, min_h);
+    whole::keep_whole(&window, (min_w, min_h));
     (window, w, h)
 }
