@@ -6,7 +6,7 @@
 AppId={{DB914DBB-D16E-4120-BD4C-FEA6BC09B482}
 AppName=trame
 AppVersion={#AppVersion}
-AppPublisher=Florent Leterme
+AppPublisher=Dreyka Oas
 AppPublisherURL=https://github.com/LetermeFlorent/trame
 AppSupportURL=https://github.com/LetermeFlorent/trame/issues
 AppUpdatesURL=https://github.com/LetermeFlorent/trame/releases
