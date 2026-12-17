@@ -21,7 +21,7 @@ pub fn set_own(on: bool) {
         true => (OWN_TIMER_SLACK_NS, libc::SCHED_BATCH),
         false => (0, libc::SCHED_OTHER),
     };
-    let param = libc::sched_param { sched_priority: 0 };
+    let param: libc::sched_param = unsafe { std::mem::zeroed() };
     unsafe {
         libc::prctl(libc::PR_SET_TIMERSLACK, slack);
         libc::sched_setscheduler(0, policy, &param);
