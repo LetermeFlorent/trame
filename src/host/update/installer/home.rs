@@ -18,6 +18,10 @@ use super::super::{PROBE_FLAG, UPDATED_FLAG};
 use super::package::ARCHITECTURE;
 
 const NEW_SUFFIX: &str = ".new";
+pub const LIBC: &str = match cfg!(target_env = "musl") {
+    true => "-musl",
+    false => "",
+};
 const NAME_ATTEMPTS: u32 = 16;
 const PROBE_LIMIT: Duration = Duration::from_secs(10);
 const PROBE_PAUSE: Duration = Duration::from_millis(50);
@@ -40,8 +44,8 @@ impl Build {
 
     pub fn asset(self, number: &str) -> String {
         match self {
-            Self::Classic => format!("trame-{number}-{ARCHITECTURE}-linux"),
-            Self::Gnome => format!("trame-{number}-{ARCHITECTURE}-linux-gnome"),
+            Self::Classic => format!("trame-{number}-{ARCHITECTURE}-linux{LIBC}"),
+            Self::Gnome => format!("trame-{number}-{ARCHITECTURE}-linux{LIBC}-gnome"),
         }
     }
 }

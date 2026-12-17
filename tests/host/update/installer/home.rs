@@ -4,7 +4,7 @@ use std::path::Path;
 
 use ed25519_compact::{KeyPair, Seed};
 
-use trame::host::update::installer::home::{self, Build};
+use trame::host::update::installer::home::{self, Build, LIBC};
 use trame::host::update::replace::check::SMALLEST_RELEASE;
 use trame::host::update::replace::signed::{SignedList, digest};
 use trame::host::update::replace::swap::{self, OLD_SUFFIX};
@@ -31,11 +31,11 @@ fn mode(path: &Path) -> u32 {
 fn a_home_install_keeps_its_own_kind_of_build() {
     assert_eq!(
         Route::Home(Build::Classic).asset("0.4.0"),
-        "trame-0.4.0-x86_64-linux"
+        format!("trame-0.4.0-x86_64-linux{LIBC}")
     );
     assert_eq!(
         Route::Home(Build::Gnome).asset("0.4.0"),
-        "trame-0.4.0-x86_64-linux-gnome"
+        format!("trame-0.4.0-x86_64-linux{LIBC}-gnome")
     );
     let expected = match cfg!(feature = "gnome") {
         true => Build::Gnome,
@@ -45,6 +45,7 @@ fn a_home_install_keeps_its_own_kind_of_build() {
     assert!(!Route::Home(Build::Gnome).replaces());
     assert!(WORKFLOW.contains("\"dist/trame-$version-x86_64-linux\""));
     assert!(WORKFLOW.contains("\"dist/trame-$version-x86_64-linux-gnome\""));
+    assert!(WORKFLOW.contains("\"dist/trame-$version-x86_64-linux-musl-gnome\""));
 }
 
 #[test]
@@ -52,7 +53,7 @@ fn a_release_without_the_matching_build_is_not_offered() {
     let version = Version::parse("1.2.3").expect("a version");
     let keys = KeyPair::from_seed(Seed::new([3; 32]));
     let hash = digest(&program(1)[..]).expect("a digest");
-    let list = format!("# trame v1.2.3\n{hash}  trame-1.2.3-x86_64-linux\n").into_bytes();
+    let list = format!("# trame v1.2.3\n{hash}  trame-1.2.3-x86_64-linux{LIBC}\n").into_bytes();
     let signature = keys.sk.sign(&list, None).to_vec();
     let signed = || SignedList::checked(list.clone(), signature.clone(), &keys.pk, version);
     assert!(home::offers(signed(), Build::Classic, version));

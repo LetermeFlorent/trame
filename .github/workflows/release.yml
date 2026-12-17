@@ -145,6 +145,37 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  linux-musl-gnome:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Build on Alpine with GTK 4 and libadwaita
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e sh -euc '
+            apk add --no-cache build-base pkgconf python3 rust cargo gtk4.0-dev libadwaita-dev
+            pkg-config --atleast-version=4.18 gtk4
+            pkg-config --atleast-version=1.7 libadwaita-1
+            need=$(sed -n "s/^rust-version = \"\(.*\)\"$/\1/p" Cargo.toml)
+            have=$(rustc --version | cut -d " " -f 2)
+            test -n "$need"
+            test "$(printf "%s\n" "$need" "$have" | sort -V | head -n 1)" = "$need"
+            cargo build --release --locked
+            version=$(cargo metadata --no-deps --format-version 1 | python3 -c "import json, sys; print(json.load(sys.stdin)[\"packages\"][0][\"version\"])")
+            ldd target/release/trame | grep -q libgtk-4
+            target/release/trame --probe-start
+            mkdir dist
+            cp target/release/trame "dist/trame-$version-x86_64-linux-musl-gnome"
+          '
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: linux-musl-gnome
+          path: dist/*
+          if-no-files-found: error
+
   macos:
     runs-on: macos-latest
     steps:
@@ -189,7 +220,7 @@ jobs:
 
   publish:
     if: github.ref_type == 'tag'
-    needs: [windows, test, linux, linux-gnome, macos]
+    needs: [windows, test, linux, linux-gnome, linux-musl-gnome, macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write
