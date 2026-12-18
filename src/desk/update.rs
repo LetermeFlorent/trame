@@ -30,5 +30,13 @@ impl Desk {
     pub fn mark_restarting(&mut self) {
         self.update.restarting = true;
         self.saver.stop();
+        self.sessions.detach_all();
+    }
+
+    pub fn end_sessions(&mut self) {
+        match self.update.restarting {
+            true => self.sessions.detach_all(),
+            false => self.sessions.close_all(),
+        }
     }
 }

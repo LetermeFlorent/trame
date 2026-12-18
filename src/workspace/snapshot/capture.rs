@@ -118,5 +118,6 @@ fn capture_tab(workspace: &Workspace, id: SessionId, describe: DescribeTab) -> T
             .tab_editor(id)
             .filter(|path| path.to_str().is_some())
             .map(Path::to_path_buf),
+        live: described.live,
     }
 }

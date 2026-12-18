@@ -10,12 +10,25 @@ mod private_state;
 
 use std::error::Error;
 
+use trame::host::persist;
+use trame::session::pty;
+
+const LIVE_DIR: &str = "live";
+
 fn main() {
-    if std::env::args_os()
-        .nth(1)
+    let mut args = std::env::args_os().skip(1);
+    let flag = args.next();
+    if flag
+        .as_ref()
         .is_some_and(|flag| flag == trame::host::update::PROBE_FLAG)
     {
         return;
+    }
+    if flag.as_ref().is_some_and(|flag| flag == pty::KEEP_FLAG) {
+        std::process::exit(pty::keep(args));
+    }
+    if let (Ok(program), Some(folder)) = (std::env::current_exe(), persist::app_dir()) {
+        pty::keep_sessions(program, folder.join(LIVE_DIR));
     }
     if let Err(error) = start() {
         let strings = trame::locale::system_language().strings();

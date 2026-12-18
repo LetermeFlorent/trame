@@ -1,6 +1,8 @@
 mod cwd;
 mod foreground;
 mod hook;
+#[cfg(target_os = "linux")]
+pub(super) mod keep;
 mod open;
 mod waiting;
 
@@ -15,8 +17,8 @@ use std::os::fd::{AsRawFd, OwnedFd};
 use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 use super::{DUMP_VARIABLE, PtyOptions, PtySize, Spawned, terminal_env};
 
@@ -26,6 +28,8 @@ pub(super) struct Pty {
     master: OwnedFd,
     pid: libc::pid_t,
     exited: Arc<AtomicBool>,
+    #[cfg(target_os = "linux")]
+    link: Option<keep::Link>,
 }
 
 impl Pty {
@@ -44,10 +48,53 @@ impl Pty {
     pub(super) fn cwd(&self) -> Option<PathBuf> {
         cwd::process_cwd(self.pid)
     }
+
+    #[cfg(target_os = "linux")]
+    pub(super) fn live(&self) -> Option<&str> {
+        self.link.as_ref().map(keep::Link::name)
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    pub(super) fn live(&self) -> Option<&str> {
+        None
+    }
+
+    pub(super) fn release(&self) {
+        #[cfg(target_os = "linux")]
+        if let Some(link) = &self.link {
+            link.close();
+        }
+    }
+
+    pub(super) fn detach(&self) {
+        #[cfg(target_os = "linux")]
+        if let Some(link) = &self.link {
+            link.detach();
+        }
+    }
+
+    pub(super) fn nudge(&self, wanted: Arc<Mutex<PtySize>>) {
+        #[cfg(target_os = "linux")]
+        keep::nudge(&self.master, wanted);
+        #[cfg(not(target_os = "linux"))]
+        drop(wanted);
+    }
+
+    fn left(&self) -> bool {
+        #[cfg(target_os = "linux")]
+        if let Some(link) = &self.link {
+            return link.left();
+        }
+        false
+    }
 }
 
 impl Drop for Pty {
     fn drop(&mut self) {
+        if self.left() {
+            return;
+        }
+        self.release();
         if !self.exited.load(Ordering::Acquire) {
             unsafe { libc::kill(self.pid, libc::SIGHUP) };
         }
@@ -55,19 +102,33 @@ impl Drop for Pty {
 }
 
 pub(super) struct Child {
-    child: std::process::Child,
+    waited: Waited,
     exited: Arc<AtomicBool>,
 }
 
+enum Waited {
+    Process(std::process::Child),
+    #[cfg(target_os = "linux")]
+    Kept(keep::Watch),
+}
+
 impl Child {
-    pub(super) fn wait(mut self) -> Option<i32> {
-        let status = self.child.wait().ok();
+    pub(super) fn wait(self) -> Option<i32> {
+        let code = match self.waited {
+            Waited::Process(mut child) => child.wait().ok().and_then(|status| status.code()),
+            #[cfg(target_os = "linux")]
+            Waited::Kept(watch) => watch.wait(),
+        };
         self.exited.store(true, Ordering::Release);
-        status.and_then(|status| status.code())
+        code
     }
 }
 
 pub(super) fn spawn(options: &PtyOptions) -> io::Result<Spawned> {
+    #[cfg(target_os = "linux")]
+    if let Some(spawned) = keep::spawn(options) {
+        return Ok(spawned);
+    }
     let (master, slave) = open_pty(options.size)?;
     let mut command = Command::new(&options.shell.program);
     command
@@ -92,10 +153,15 @@ pub(super) fn spawn(options: &PtyOptions) -> io::Result<Spawned> {
             master,
             pid: child.id() as libc::pid_t,
             exited: Arc::clone(&exited),
+            #[cfg(target_os = "linux")]
+            link: None,
         }),
         reader,
         writer,
-        child: super::Child(Child { child, exited }),
+        child: super::Child(Child {
+            waited: Waited::Process(child),
+            exited,
+        }),
     })
 }
 

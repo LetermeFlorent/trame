@@ -77,6 +77,7 @@ impl Fleet {
         };
         let handle = self.windows.remove(idx);
         handle.state.borrow_mut().desk.transcripts.flush();
+        handle.state.borrow_mut().desk.end_sessions();
         let slot_idx = handle.state.borrow().desk.saver.slot().index();
         if let Err(err) = self.role.slot(slot_idx).forget() {
             log_error!("a closed window's files could not be removed: {err}");
@@ -92,6 +93,7 @@ impl Fleet {
             let effects = s.desk.save_on_exit(snap);
             s.apply(effects);
             s.desk.transcripts.flush();
+            s.desk.end_sessions();
         }
         app.quit();
     }

@@ -15,7 +15,7 @@ use std::thread;
 
 use crate::log_error;
 use crate::term::{ReportedColors, Terminal};
-use pty::{Pty, PtyOptions, PtySize, ShellCommand};
+use pty::{Attached, Pty, PtyOptions, PtySize, ShellCommand};
 pub use title::starting_label;
 pub use transcript::{MAX_TRANSCRIPT_BYTES, TRANSCRIPT_SAVE_INTERVAL, TranscriptCopy, Transcripts};
 
@@ -67,6 +67,7 @@ pub struct Session {
     route: Route,
     pty: Option<Pty>,
     size: (usize, usize),
+    wanted: Arc<Mutex<PtySize>>,
     shell: String,
 }
 
@@ -79,9 +80,46 @@ impl Session {
             cwd: options.cwd,
             size: PtySize::new(rows, cols),
         })?;
+        let started = Attached {
+            spawned,
+            backlog: Vec::new(),
+            size: PtySize::new(rows, cols),
+        };
+        Self::start(id, options, started, notify)
+    }
+
+    pub fn attach(
+        id: SessionId,
+        name: &str,
+        options: &SessionOptions,
+        notify: Notifier,
+    ) -> io::Result<Self> {
+        let session = Self::start(id, options, pty::attach(name)?, notify)?;
+        if let Some(pty) = &session.pty {
+            pty.nudge(Arc::clone(&session.wanted));
+        }
+        Ok(session)
+    }
+
+    fn start(
+        id: SessionId,
+        options: &SessionOptions,
+        started: Attached,
+        notify: Notifier,
+    ) -> io::Result<Self> {
+        let Attached {
+            spawned,
+            backlog,
+            size,
+        } = started;
+        let (rows, cols) = (usize::from(size.rows), usize::from(size.cols));
         let mut terminal = Terminal::new(rows, cols, options.history);
         terminal.screen_mut().set_reported_colors(options.colors);
         terminal.feed(options.transcript);
+        if !backlog.is_empty() {
+            terminal.feed(&backlog);
+            terminal.screen_mut().take_responses();
+        }
         let terminal = Arc::new(Mutex::new(terminal));
         let (input, queue) = mpsc::channel();
         let pending = Arc::new(AtomicBool::new(false));
@@ -106,8 +144,21 @@ impl Session {
             route,
             pty: Some(spawned.pty),
             size: (rows, cols),
+            wanted: Arc::new(Mutex::new(PtySize::new(rows, cols))),
             shell: title::shell_name(&options.shell.program),
         })
+    }
+
+    pub fn live(&self) -> Option<&str> {
+        self.pty.as_ref().and_then(Pty::live)
+    }
+
+    pub fn detach(&mut self) {
+        let quiet: Notifier = Arc::new(|_| {});
+        *lock(&self.route) = (quiet, self.id);
+        if let Some(pty) = &self.pty {
+            pty.detach();
+        }
     }
 
     pub fn id(&self) -> SessionId {
@@ -150,10 +201,12 @@ impl Session {
         }
         self.size = size;
         self.terminal().screen_mut().resize(size.0, size.1);
-        if let Some(pty) = &self.pty
-            && let Err(error) = pty.resize(PtySize::new(size.0, size.1))
-        {
-            log_error!("resizing the terminal failed: {error}");
+        if let Some(pty) = &self.pty {
+            let mut wanted = lock(&self.wanted);
+            *wanted = PtySize::new(size.0, size.1);
+            if let Err(error) = pty.resize(*wanted) {
+                log_error!("resizing the terminal failed: {error}");
+            }
         }
     }
 
@@ -165,6 +218,7 @@ impl Session {
 impl Drop for Session {
     fn drop(&mut self) {
         if let Some(pty) = self.pty.take() {
+            pty.release();
             let _ = thread::Builder::new()
                 .name("trame-close".into())
                 .spawn(move || drop(pty));

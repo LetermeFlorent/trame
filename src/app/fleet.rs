@@ -22,6 +22,11 @@ impl App {
                 failure = Some(error);
             }
         }
+        if self.role.owns()
+            && let Some(running) = self.windows.first_mut()
+        {
+            running.adopt_live();
+        }
         if self.windows.is_empty() {
             self.failure = failure;
             event_loop.exit();

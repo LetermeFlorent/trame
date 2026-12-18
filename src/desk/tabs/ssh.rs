@@ -55,6 +55,15 @@ impl Desk {
             let login = SshLogin::of(host, entry.as_ref());
             self.sessions.expect_secret(id, secret, login);
         }
+        self.watch_host(id, host, entry);
+    }
+
+    pub(in crate::desk) fn watch_host(
+        &mut self,
+        id: SessionId,
+        host: &SshHost,
+        entry: Option<HostEntry>,
+    ) {
         let entry = entry.unwrap_or_else(|| HostEntry::of(host));
         let port = host.port.or(entry.port).unwrap_or(SSH_PORT);
         self.sessions.watch_remote(id, entry.address, port);

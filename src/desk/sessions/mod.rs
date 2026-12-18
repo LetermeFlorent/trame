@@ -84,6 +84,41 @@ impl Sessions {
         Ok(())
     }
 
+    pub fn attach(&mut self, id: SessionId, name: &str, start: &ShellStart) -> io::Result<()> {
+        let options = SessionOptions {
+            shell: &self.shell,
+            cwd: None,
+            rows: start.size.0,
+            cols: start.size.1,
+            history: self.history,
+            colors: start.colors,
+            transcript: start.transcript,
+        };
+        let session = Session::attach(id, name, &options, self.notify.clone())?;
+        self.remotes.remove(&id);
+        self.prepare(&session);
+        self.map.insert(id, session);
+        Ok(())
+    }
+
+    pub fn live(&self, id: SessionId) -> Option<String> {
+        self.get(id).and_then(Session::live).map(str::to_owned)
+    }
+
+    pub fn holds_live(&self, name: &str) -> bool {
+        self.map
+            .values()
+            .any(|session| session.live() == Some(name))
+    }
+
+    pub fn close_all(&mut self) {
+        self.map.clear();
+    }
+
+    pub fn detach_all(&mut self) {
+        self.map.values_mut().for_each(Session::detach);
+    }
+
     pub fn working(&self, id: SessionId) -> bool {
         self.get(id)
             .is_some_and(|session| session.terminal().screen().program_working())

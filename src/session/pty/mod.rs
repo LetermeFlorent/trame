@@ -10,9 +10,11 @@ use unix as platform;
 #[cfg(windows)]
 use windows as platform;
 
+use std::ffi::OsString;
 use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 #[cfg(windows)]
 pub use shell::find_in_path;
@@ -21,6 +23,7 @@ pub use shell::shell_with_prompt_hook;
 pub use shell::{ShellCommand, default_shell};
 
 pub const TERM_PROGRAM: &str = "trame";
+pub const KEEP_FLAG: &str = "--keep-session";
 pub(crate) const DUMP_VARIABLE: &str = "TRAME_DUMP";
 
 const MAX_DIMENSION: usize = i16::MAX as usize;
@@ -67,6 +70,82 @@ impl Pty {
     pub fn cwd(&self) -> Option<PathBuf> {
         self.0.cwd()
     }
+}
+
+#[cfg(unix)]
+impl Pty {
+    pub fn live(&self) -> Option<&str> {
+        self.0.live()
+    }
+
+    pub fn release(&self) {
+        self.0.release();
+    }
+
+    pub fn detach(&self) {
+        self.0.detach();
+    }
+
+    pub fn nudge(&self, wanted: Arc<Mutex<PtySize>>) {
+        self.0.nudge(wanted);
+    }
+}
+
+#[cfg(windows)]
+impl Pty {
+    pub fn live(&self) -> Option<&str> {
+        None
+    }
+
+    pub fn release(&self) {}
+
+    pub fn detach(&self) {}
+
+    pub fn nudge(&self, _: Arc<Mutex<PtySize>>) {}
+}
+
+pub struct Attached {
+    pub spawned: Spawned,
+    pub backlog: Vec<u8>,
+    pub size: PtySize,
+}
+
+#[cfg(target_os = "linux")]
+pub fn keep_sessions(program: PathBuf, folder: PathBuf) {
+    unix::keep::enable(program, folder);
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn keep_sessions(_: PathBuf, _: PathBuf) {}
+
+#[cfg(target_os = "linux")]
+pub fn attach(name: &str) -> io::Result<Attached> {
+    unix::keep::attach(name)
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn attach(_: &str) -> io::Result<Attached> {
+    Err(io::ErrorKind::Unsupported.into())
+}
+
+#[cfg(target_os = "linux")]
+pub fn kept_names() -> Vec<String> {
+    unix::keep::names()
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn kept_names() -> Vec<String> {
+    Vec::new()
+}
+
+#[cfg(target_os = "linux")]
+pub fn keep(args: impl Iterator<Item = OsString>) -> i32 {
+    unix::keep::run(args)
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn keep(_: impl Iterator<Item = OsString>) -> i32 {
+    1
 }
 
 pub struct Child(platform::Child);

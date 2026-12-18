@@ -42,6 +42,7 @@ impl Desk {
                 .key(id)
                 .filter(|_| keeps_text || (keeps_remote && workspace.tab_host(id).is_some()))
                 .map(str::to_owned),
+            live: sessions.live(id),
             ..TabSnapshot::default()
         };
         let mut snapshot = self.workspace.snapshot(self.preferences.clone(), &describe);

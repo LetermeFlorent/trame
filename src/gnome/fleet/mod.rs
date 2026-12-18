@@ -95,6 +95,13 @@ impl Fleet {
                 log_error!("a saved window could not open: {err}");
             }
         }
+        if let Some(w) = self.windows.first().filter(|_| self.role.owns()) {
+            let mut s = w.state.borrow_mut();
+            let effects = s.desk.adopt_live();
+            s.apply(effects);
+            drop(s);
+            (w.refresh)();
+        }
         if self.windows.is_empty() {
             app.quit();
         }

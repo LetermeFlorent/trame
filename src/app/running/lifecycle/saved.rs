@@ -18,6 +18,12 @@ impl Running {
         self.flush_documents();
         let effects = self.desk.save_on_exit(window::snapshot(&self.window));
         self.apply(effects);
+        self.desk.end_sessions();
+    }
+
+    pub fn adopt_live(&mut self) {
+        let effects = self.desk.adopt_live();
+        self.apply(effects);
     }
 
     pub fn save_for_restart(&mut self) {
