@@ -93,7 +93,7 @@ jobs:
           for _ in $(seq 30); do test -S "$XDG_RUNTIME_DIR/wl-ci" && break; sleep 1; done
           trame > trame.log 2>&1 &
           for _ in $(seq 30); do
-            pid=$(pgrep -x trame) && pgrep -P "$pid" > /dev/null && break
+            pid=$(pgrep -xo trame) && pgrep -P "$pid" > /dev/null && break
             sleep 1
           done
           sleep 3
