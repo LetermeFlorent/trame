@@ -16,6 +16,13 @@ const COPY: &[Element] = &[
     Path("M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"),
 ];
 const SQUARE_TERMINAL: &[Element] = &[Path("m7 11 2-2-2-2"), Path("M11 13h4"), FRAME];
+const FILE_TEXT: &[Element] = &[
+    Path("M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"),
+    Path("M14 2v4a2 2 0 0 0 2 2h4"),
+    Path("M10 9H8"),
+    Path("M16 13H8"),
+    Path("M16 17H8"),
+];
 const SETTINGS: &[Element] = &[
     Path(
         "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z",
@@ -56,6 +63,7 @@ pub(super) fn source(glyph: Glyph) -> Option<&'static [Element]> {
         Glyph::Square => SQUARE,
         Glyph::Copy => COPY,
         Glyph::SquareTerminal => SQUARE_TERMINAL,
+        Glyph::FileText => FILE_TEXT,
         Glyph::Settings => SETTINGS,
         Glyph::ArrowDown => ARROW_DOWN,
         Glyph::Pencil => PENCIL,
