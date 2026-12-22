@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use winit::event_loop::ActiveEventLoop;
 use winit::window::WindowId;
 
-use trame::host::{persist::free_slot, quit::Quit};
+use trame::host::{door::TabChange, persist::free_slot, quit::Quit};
 use trame::log_error;
 use trame::workspace::Snapshot;
 
@@ -46,6 +46,12 @@ impl App {
                 .map_or((), Running::bring_forward),
             Err(error) => log_error!("a new window could not open: {error}"),
         }
+    }
+
+    pub(super) fn change_tab(&mut self, change: &TabChange) {
+        self.windows
+            .iter_mut()
+            .any(|running| running.change_tab(change));
     }
 
     pub(super) fn on(

@@ -1,5 +1,6 @@
 use winit::window::WindowId;
 
+use trame::host::door::Call;
 use trame::preferences::Preferences;
 
 use crate::app::UserEvent;
@@ -32,7 +33,7 @@ impl Running {
     }
 
     pub(in crate::app::running) fn open_new_window(&self) {
-        let _ = self.proxy.send_event(UserEvent::Open(None));
+        let _ = self.proxy.send_event(UserEvent::Call(Call::Open(None)));
     }
 
     pub fn bring_forward(&self) {

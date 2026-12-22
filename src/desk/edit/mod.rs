@@ -2,6 +2,7 @@ mod look;
 
 use std::path::PathBuf;
 
+use crate::host::door::TabChange;
 use crate::preferences::SshHost;
 use crate::theme::{Emblem, Swatch};
 use crate::workspace::EditTarget;
@@ -31,6 +32,19 @@ impl Desk {
             Edit::Host(host) => return self.connect(target, host),
         }
         Effects::default()
+    }
+
+    pub fn change_tab(&mut self, change: &TabChange) -> bool {
+        let Some(id) = self.sessions.in_tab(&change.tab) else {
+            return false;
+        };
+        if let Some(name) = &change.name {
+            self.workspace.rename_tab(id, name);
+        }
+        if let Some(color) = change.color {
+            self.workspace.set_tab_color(id, color);
+        }
+        true
     }
 
     fn rename(&mut self, target: EditTarget, text: &str, original: &str) {

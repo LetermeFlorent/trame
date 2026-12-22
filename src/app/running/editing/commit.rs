@@ -1,4 +1,5 @@
 use trame::desk::Edit;
+use trame::host::door::TabChange;
 use trame::theme::{Emblem, Swatch};
 use trame::ui::frame::{EditTarget, FormAction, SettingControl};
 
@@ -60,6 +61,14 @@ impl Running {
     fn commit(&mut self, target: EditTarget, edit: Edit) {
         let effects = self.desk.commit(target, edit);
         self.apply(effects);
+    }
+
+    pub fn change_tab(&mut self, change: &TabChange) -> bool {
+        let found = self.desk.change_tab(change);
+        if found {
+            self.changed();
+        }
+        found
     }
 
     pub(in crate::app::running) fn connect_listed(&mut self, index: usize) {

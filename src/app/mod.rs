@@ -48,8 +48,8 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let proxy = event_loop.create_proxy();
     if let Some(folder) = role.folder() {
         let visitor = proxy.clone();
-        door::listen(folder, move |opened| {
-            let _ = visitor.send_event(UserEvent::Open(opened));
+        door::listen(folder, move |call| {
+            let _ = visitor.send_event(UserEvent::Call(call));
         });
     }
     let notifier = proxy.clone();

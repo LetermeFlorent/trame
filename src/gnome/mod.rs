@@ -28,7 +28,7 @@ use std::time::Duration;
 
 use adw::prelude::*;
 use gtk::{gdk, gio, glib};
-use trame::host::door;
+use trame::host::door::{self, Call};
 use trame::host::persist;
 use trame::host::update::{self, UpdateStatus};
 
@@ -110,15 +110,18 @@ fn wire_background(
 ) {
     let weak_ref = weak.clone();
     if let Some(folder) = fleet.borrow().role.folder().map(PathBuf::from) {
-        let open_tx = events::unbounded_listen(move |path| {
+        let call_tx = events::unbounded_listen(move |call| {
             if let Some(f) = weak_ref.upgrade() {
-                f.borrow_mut().open_another(path);
+                match call {
+                    Call::Open(path) => f.borrow_mut().open_another(path),
+                    Call::Tab(change) => f.borrow().change_tab(&change),
+                }
                 return true;
             }
             false
         });
-        door::listen(&folder, move |opened| {
-            let _ = open_tx.send_blocking(opened);
+        door::listen(&folder, move |call| {
+            let _ = call_tx.send_blocking(call);
         });
     }
     let update_app = app.clone();

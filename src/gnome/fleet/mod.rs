@@ -8,6 +8,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use trame::desk::{MovedInstance, TornTab};
+use trame::host::door::TabChange;
 use trame::host::key::WindowKey;
 use trame::host::pending::{Offer, PendingOffer, ShowsOffer};
 use trame::host::persist::{Role, Saved, Slot, free_slot};
@@ -114,6 +115,17 @@ impl Fleet {
         let slot = self.free_window_slot();
         if let Err(err) = self.spawn_window(slot, OpenSpec::Normal(None, folder)) {
             log_error!("a new window could not open: {err}");
+        }
+    }
+
+    pub fn change_tab(&self, change: &TabChange) {
+        for window in &self.windows {
+            let mut state = window.state.borrow_mut();
+            if state.desk.change_tab(change) {
+                state.relayout();
+                drop(state);
+                return (window.refresh)();
+            }
         }
     }
 

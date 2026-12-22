@@ -27,6 +27,12 @@ fn main() {
     if flag.as_ref().is_some_and(|flag| flag == pty::KEEP_FLAG) {
         std::process::exit(pty::keep(args));
     }
+    if flag
+        .as_ref()
+        .is_some_and(|flag| flag == trame::host::door::command::WORD)
+    {
+        std::process::exit(trame::host::door::command::run(args));
+    }
     if let (Ok(program), Some(folder)) = (std::env::current_exe(), persist::app_dir()) {
         pty::keep_sessions(program, folder.join(LIVE_DIR));
     }

@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use trame::host::door::Call;
 use trame::host::update::UpdateStatus;
 use trame::session::SessionEvent;
 use trame::workspace::InstanceId;
@@ -13,5 +14,5 @@ pub enum UserEvent<K> {
     Folder(K, FolderTarget, PathBuf),
     Icon(K, InstanceId, u64),
     Picture(K),
-    Open(Option<PathBuf>),
+    Call(Call),
 }

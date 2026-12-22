@@ -1,4 +1,5 @@
-use trame::desk::{Desk, Edit, Effect, Placement};
+use trame::desk::{Desk, Edit, Effect, Grids, Placement};
+use trame::host::door::TabChange;
 use trame::theme::{Emblem, Letters, Swatch};
 use trame::workspace::{EditTarget, InstanceId};
 
@@ -130,4 +131,42 @@ fn a_folder_edit_relaunches_the_tab() {
     let (mut desk, tab, _) = targets();
     let effects = desk.commit(tab, Edit::Folder(sandbox.root.clone()));
     assert!(!effects.is_empty());
+}
+
+#[test]
+fn a_program_changes_only_the_tab_it_runs_in() {
+    let (mut desk, first) = opened();
+    let _ = desk.open(Placement::Tab);
+    desk.start_queued(&Grids::default());
+    let second = desk.workspace.active_tab().expect("the second tab");
+    let known = |desk: &Desk, id| desk.sessions.get(id).expect("the shell").tab().to_owned();
+    let (one, two) = (known(&desk, first), known(&desk, second));
+    assert_ne!(one, two);
+
+    let mut change = TabChange {
+        tab: one,
+        name: Some("tests".to_owned()),
+        color: Some(Some(Swatch::Green)),
+    };
+    assert!(desk.change_tab(&change));
+    assert_eq!(desk.workspace.tab_name(first), Some("tests"));
+    assert_eq!(desk.workspace.tab_color(first), Some(Swatch::Green));
+    assert_eq!(desk.workspace.tab_name(second), None);
+    assert_eq!(desk.workspace.tab_color(second), None);
+
+    change.name = None;
+    change.color = Some(None);
+    assert!(desk.change_tab(&change));
+    assert_eq!(desk.workspace.tab_name(first), Some("tests"));
+    assert_eq!(desk.workspace.tab_color(first), None);
+
+    change.name = Some(String::new());
+    assert!(desk.change_tab(&change));
+    assert_eq!(desk.workspace.tab_name(first), None);
+
+    change.tab = "0-0-0".to_owned();
+    change.name = Some("lost".to_owned());
+    assert!(!desk.change_tab(&change));
+    assert_eq!(desk.workspace.tab_name(first), None);
+    assert_eq!(desk.workspace.tab_name(second), None);
 }

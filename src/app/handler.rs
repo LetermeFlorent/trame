@@ -3,6 +3,8 @@ use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, ControlFlow};
 use winit::window::WindowId;
 
+use trame::host::door::Call;
+
 use super::running::Running;
 use super::{App, AppEvent, UserEvent};
 
@@ -16,7 +18,8 @@ impl ApplicationHandler<AppEvent> for App {
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: AppEvent) {
         match event {
             UserEvent::Update(status) => self.updated(event_loop, status),
-            UserEvent::Open(folder) => self.open_another(event_loop, folder),
+            UserEvent::Call(Call::Open(folder)) => self.open_another(event_loop, folder),
+            UserEvent::Call(Call::Tab(change)) => self.change_tab(&change),
             UserEvent::Session(id, event) => {
                 self.on(event_loop, id, |running| {
                     running.session_event(event_loop.exiting(), event)
