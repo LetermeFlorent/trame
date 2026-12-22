@@ -9,6 +9,7 @@ mod sgr;
 pub(crate) mod status;
 
 pub(crate) use decode::decode_base64;
+pub use reports::{MAX_REPLAYED_SIDE, REPLAYED_SIZE};
 
 use crate::term::cursor::CursorShape;
 use crate::term::screen::Screen;

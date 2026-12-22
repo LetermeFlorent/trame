@@ -48,6 +48,7 @@ pub struct Parser {
     pub(super) ignoring: bool,
     pub(super) osc: OscBuffer,
     utf8: Utf8Decoder,
+    held: usize,
 }
 
 impl Parser {
@@ -75,7 +76,19 @@ impl Parser {
             } else {
                 rest = &rest[taken..];
             }
+            self.held = match self.is_whole() {
+                true => 0,
+                false => self.held + taken.max(1),
+            };
         }
+    }
+
+    pub fn held(&self) -> usize {
+        self.held
+    }
+
+    fn is_whole(&self) -> bool {
+        self.state == State::Ground && !self.utf8.is_pending()
     }
 
     fn advance_byte<P: Perform>(&mut self, performer: &mut P, byte: u8) {

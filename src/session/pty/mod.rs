@@ -10,12 +10,15 @@ use unix as platform;
 #[cfg(windows)]
 use windows as platform;
 
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{SystemTime, UNIX_EPOCH};
 
+use super::journal::Journal;
 #[cfg(windows)]
 pub use shell::find_in_path;
 #[cfg(unix)]
@@ -24,9 +27,15 @@ pub use shell::{ShellCommand, default_shell};
 
 pub const TERM_PROGRAM: &str = "trame";
 pub const KEEP_FLAG: &str = "--keep-session";
+pub const TAB_VARIABLE: &str = "TRAME_TAB";
+pub const PROGRAM_VARIABLE: &str = "TRAME_PROGRAM";
 pub(crate) const DUMP_VARIABLE: &str = "TRAME_DUMP";
 
 const MAX_DIMENSION: usize = i16::MAX as usize;
+const MAX_TAB: usize = 64;
+
+static PROGRAM: OnceLock<PathBuf> = OnceLock::new();
+static NEXT: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PtySize {
@@ -54,6 +63,8 @@ pub struct Spawned {
     pub reader: File,
     pub writer: File,
     pub child: Child,
+    pub tab: String,
+    pub(crate) journal: Option<Journal>,
 }
 
 pub struct Pty(platform::Pty);
@@ -110,13 +121,22 @@ pub struct Attached {
     pub size: PtySize,
 }
 
-#[cfg(target_os = "linux")]
 pub fn keep_sessions(program: PathBuf, folder: PathBuf) {
+    let _ = PROGRAM.set(program.clone());
+    #[cfg(target_os = "linux")]
     unix::keep::enable(program, folder);
+    #[cfg(not(target_os = "linux"))]
+    drop(folder);
 }
 
-#[cfg(not(target_os = "linux"))]
-pub fn keep_sessions(_: PathBuf, _: PathBuf) {}
+pub fn current_tab() -> Option<String> {
+    let told = std::env::var(TAB_VARIABLE)
+        .ok()
+        .filter(|name| valid_tab(name));
+    #[cfg(target_os = "linux")]
+    let told = told.or_else(unix::keep::around);
+    told
+}
 
 #[cfg(target_os = "linux")]
 pub fn attach(name: &str) -> io::Result<Attached> {
@@ -157,7 +177,7 @@ impl Child {
 }
 
 pub fn spawn(options: &PtyOptions) -> io::Result<Spawned> {
-    platform::spawn(options)
+    platform::spawn(options, fresh_tab())
 }
 
 pub(crate) fn shell_in_foreground(terminal: &File, shell: u32) -> bool {
@@ -168,10 +188,37 @@ pub(crate) fn waiting_bytes(terminal: &File) -> usize {
     platform::waiting_bytes(terminal)
 }
 
-fn terminal_env() -> [(&'static str, &'static str); 3] {
+fn terminal_env(tab: &str) -> Vec<(OsString, OsString)> {
+    let program = PROGRAM
+        .get()
+        .map(|program| (PROGRAM_VARIABLE, program.as_os_str()));
     [
-        ("COLORTERM", "truecolor"),
-        ("TERM_PROGRAM", TERM_PROGRAM),
-        ("TERM_PROGRAM_VERSION", env!("CARGO_PKG_VERSION")),
+        ("COLORTERM", OsStr::new("truecolor")),
+        ("TERM_PROGRAM", OsStr::new(TERM_PROGRAM)),
+        (
+            "TERM_PROGRAM_VERSION",
+            OsStr::new(env!("CARGO_PKG_VERSION")),
+        ),
+        (TAB_VARIABLE, OsStr::new(tab)),
     ]
+    .into_iter()
+    .chain(program)
+    .map(|(key, value)| (key.into(), value.into()))
+    .collect()
+}
+
+fn fresh_tab() -> String {
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_millis());
+    let count = NEXT.fetch_add(1, Ordering::Relaxed);
+    format!("{stamp:x}-{:x}-{count:x}", std::process::id())
+}
+
+pub(crate) fn valid_tab(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= MAX_TAB
+        && name
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f' | b'-'))
 }

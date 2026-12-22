@@ -46,6 +46,11 @@ impl ProgramStatus {
         recent && (reported || running)
     }
 
+    pub(crate) fn working_until(&self, now: Instant) -> Option<Instant> {
+        let heard = self.heard.filter(|_| self.working(now))?;
+        Some(heard + QUIET_AFTER)
+    }
+
     pub(crate) fn hear(&mut self, now: Instant) {
         self.heard = Some(now);
     }

@@ -1,4 +1,3 @@
-use std::collections::VecDeque;
 use std::ffi::OsString;
 use std::fs::{self, File};
 use std::io::{self, ErrorKind, Read};
@@ -13,9 +12,9 @@ use std::time::Duration;
 use super::super::attach_controlling_terminal;
 use super::super::open::open_pty;
 use super::wire;
+use crate::session::journal::Journal;
 use crate::session::pty::PtySize;
 
-const BACKLOG: usize = 4 << 20;
 const READ_BUFFER: usize = 64 * 1024;
 const SEND_WAIT: Duration = Duration::from_secs(10);
 const SEPARATOR: &str = "--";
@@ -68,6 +67,7 @@ pub fn run(args: impl Iterator<Item = OsString>) -> i32 {
 }
 
 pub fn serve(order: Order, first: UnixStream) -> io::Result<()> {
+    let journal = Journal::create()?;
     let _ = fs::remove_file(&order.socket);
     let listener = UnixListener::bind(&order.socket)?;
     let socket = Socket(order.socket);
@@ -94,7 +94,7 @@ pub fn serve(order: Order, first: UnixStream) -> io::Result<()> {
         master: File::from(master),
         pid,
         client: None,
-        backlog: VecDeque::new(),
+        journal,
         draining: true,
     };
     keeper.greet(first);
@@ -119,15 +119,18 @@ struct Keeper {
     master: File,
     pid: u32,
     client: Option<UnixStream>,
-    backlog: VecDeque<u8>,
+    journal: Journal,
     draining: bool,
 }
 
 impl Keeper {
     fn greet(&mut self, stream: UnixStream) {
-        let backlog: Vec<u8> = self.backlog.drain(..).collect();
+        let recent = self.journal.content();
+        let shared = self.journal.share().ok();
+        let mut fds = vec![self.master.as_raw_fd()];
+        fds.extend(shared.as_ref().map(AsRawFd::as_raw_fd));
         let _ = stream.set_write_timeout(Some(SEND_WAIT));
-        if wire::send_hello(&stream, self.pid, self.master.as_raw_fd(), &backlog).is_ok() {
+        if wire::send_hello(&stream, self.pid, &fds, &recent).is_ok() {
             let _ = stream.set_write_timeout(None);
             self.client = Some(stream);
         }
@@ -185,9 +188,7 @@ impl Keeper {
         match (&self.master).read(buffer) {
             Ok(0) => self.draining = false,
             Ok(count) => {
-                self.backlog.extend(&buffer[..count]);
-                let extra = self.backlog.len().saturating_sub(BACKLOG);
-                self.backlog.drain(..extra);
+                self.journal.record(&buffer[..count]);
             }
             Err(error) if error.kind() == ErrorKind::Interrupted => {}
             Err(_) => self.draining = false,

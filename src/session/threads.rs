@@ -10,6 +10,7 @@ mod tests;
 
 #[cfg(feature = "dump")]
 use super::dump::Dump;
+use super::journal::Journal;
 use super::sync::SyncHold;
 use super::{Notifier, SessionEvent, SessionId, lock};
 use crate::secret::wipe;
@@ -25,6 +26,7 @@ pub struct Reader {
     pub source: File,
     pub shell: u32,
     pub terminal: Arc<Mutex<Terminal>>,
+    pub journal: Option<Arc<Journal>>,
     pub input: Sender<Vec<u8>>,
     pub pending: Arc<AtomicBool>,
     pub notify: Notifier,
@@ -63,9 +65,14 @@ fn read_loop(reader: Reader) {
         let shell_in_front = pty::shell_in_foreground(source, reader.shell);
         #[cfg(feature = "dump")]
         let working;
+        let journal = reader.journal.as_ref();
+        let recorded = journal.and_then(|journal| journal.record(&buffer[..count]));
         let (responses, synchronized) = {
             let mut terminal = lock(&reader.terminal);
             terminal.feed(&buffer[..count]);
+            if let (Some(journal), Some(end)) = (journal, recorded) {
+                journal.set_fed(end);
+            }
             let screen = terminal.screen_mut();
             screen.shell_in_front(shell_in_front);
             #[cfg(feature = "dump")]

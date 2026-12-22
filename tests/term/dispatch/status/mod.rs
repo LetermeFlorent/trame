@@ -41,6 +41,21 @@ fn a_silent_program_stops_looking_busy_until_it_prints_again() {
 }
 
 #[test]
+fn a_busy_program_tells_when_it_will_stop_looking_busy() {
+    let terminal = feed(1, 10, WORKING);
+    let screen = terminal.screen();
+    let end = screen
+        .program_working_until(Instant::now())
+        .expect("a busy program has an end");
+    assert!(screen.program_working_at(end));
+    let after = end + Duration::from_millis(1);
+    assert!(!screen.program_working_at(after));
+    assert_eq!(screen.program_working_until(after), None);
+    let idle = feed(1, 10, &format!("{WORKING}\x1b]7501;state=idle\x07"));
+    assert_eq!(idle.screen().program_working_until(Instant::now()), None);
+}
+
+#[test]
 fn a_running_command_is_busy_until_its_prompt_unless_its_program_reports() {
     let start = "\x1b]133;C\x07";
     assert!(feed(1, 10, start).screen().program_working());

@@ -43,6 +43,7 @@ pub struct Screen {
     pub(crate) link: u16,
     pub(crate) links: Links,
     pub(crate) images: ImageStore,
+    pub(crate) replaying: bool,
 }
 
 impl Screen {
@@ -73,6 +74,7 @@ impl Screen {
             link: 0,
             links: Links::default(),
             images: ImageStore::default(),
+            replaying: false,
         }
     }
 
@@ -92,6 +94,12 @@ impl Screen {
         self.responses.extend_from_slice(bytes);
     }
 
+    pub(super) fn forget_requests(&mut self) {
+        self.responses.clear();
+        self.clipboard = None;
+        self.attention = None;
+    }
+
     pub(crate) fn full_reset(&mut self) {
         let (rows, cols) = (self.rows(), self.cols());
         let history = std::mem::replace(&mut self.primary, Grid::new(1, 1, 0));
@@ -106,6 +114,7 @@ impl Screen {
         fresh.links = std::mem::take(&mut self.links);
         fresh.clipboard_writes = self.clipboard_writes;
         fresh.responses = std::mem::take(&mut self.responses);
+        fresh.replaying = self.replaying;
         *self = fresh;
     }
 

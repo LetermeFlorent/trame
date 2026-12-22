@@ -8,6 +8,7 @@ use super::folder::remove_stale;
 use super::{MAX_TRANSCRIPT_BYTES, TranscriptCopy};
 use crate::files::write_atomic;
 use crate::log_error;
+use crate::session::journal::Journal;
 use crate::session::{SessionId, lock};
 use crate::term::Terminal;
 
@@ -15,6 +16,7 @@ pub(super) struct Job {
     pub(super) id: SessionId,
     pub(super) path: PathBuf,
     pub(super) terminal: Arc<Mutex<Terminal>>,
+    pub(super) journal: Option<Arc<Journal>>,
     pub(super) written: Option<u64>,
 }
 
@@ -67,12 +69,21 @@ fn run(
         if stop.load(Ordering::Relaxed) {
             return written;
         }
-        if job.written == Some(lock(&job.terminal).generation()) {
+        let terminal = lock(&job.terminal);
+        if job.written == Some(terminal.generation()) {
             continue;
         }
-        let copy = TranscriptCopy::take(&job.terminal);
+        let copy = TranscriptCopy::of(&terminal);
+        let unfinished = terminal.unfinished_bytes() as u64;
+        let fed = job.journal.as_ref().map(|journal| journal.fed());
+        drop(terminal);
         match write_atomic(&job.path, &copy.encode(MAX_TRANSCRIPT_BYTES)) {
-            Ok(()) => written.push((job.id, copy.generation())),
+            Ok(()) => {
+                if let (Some(journal), Some(fed)) = (&job.journal, fed) {
+                    journal.settle(fed.saturating_sub(unfinished), copy.prelude());
+                }
+                written.push((job.id, copy.generation()));
+            }
             Err(error) => log_error!("a tab text could not be saved: {error}"),
         }
     }

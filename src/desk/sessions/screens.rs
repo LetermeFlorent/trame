@@ -1,4 +1,6 @@
-use crate::preferences::Preferences;
+use std::time::Instant;
+
+use crate::preferences::{Preferences, Recall};
 use crate::session::{Session, SessionId};
 use crate::term::ReportedColors;
 
@@ -9,6 +11,8 @@ impl Sessions {
         let mut terminal = session.terminal();
         let screen = terminal.screen_mut();
         screen.set_clipboard_writes(self.program_clipboard);
+        drop(terminal);
+        session.keep_recent(self.keeps_recent);
     }
 
     pub fn resting(&self, id: SessionId) -> bool {
@@ -16,9 +20,24 @@ impl Sessions {
             .is_some_and(|session| session.terminal().screen().program_resting())
     }
 
+    pub fn quiet_deadline(&self, now: Instant) -> Option<Instant> {
+        self.map
+            .values()
+            .filter_map(|session| session.terminal().screen().program_working_until(now))
+            .min()
+    }
+
     pub fn follow_preferences(&mut self, preferences: &Preferences) {
         self.set_history(preferences.history_lines);
         self.set_program_clipboard(preferences.program_clipboard);
+        self.set_keeps_recent(preferences.recalls(Recall::Text));
+    }
+
+    pub fn set_keeps_recent(&mut self, kept: bool) {
+        self.keeps_recent = kept;
+        for session in self.map.values() {
+            session.keep_recent(kept);
+        }
     }
 
     pub fn set_colors(&self, colors: ReportedColors) {

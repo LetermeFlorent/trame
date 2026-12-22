@@ -13,6 +13,7 @@ use vt::Parser;
 
 pub use cell::{Cell, Color, Flags, MAX_LINKS, Marks};
 pub use cursor::CursorShape;
+pub use dispatch::{MAX_REPLAYED_SIDE, REPLAYED_SIZE};
 pub use grid::SelectionKind;
 pub use images::StoredImage;
 pub use modes::Modes;
@@ -41,6 +42,17 @@ impl Terminal {
         self.parser.advance(&mut self.screen, bytes);
         self.screen.status.hear(Instant::now());
         self.generation = self.generation.wrapping_add(1);
+    }
+
+    pub fn replay(&mut self, bytes: &[u8]) {
+        self.screen.replaying = true;
+        self.feed(bytes);
+        self.screen.replaying = false;
+        self.screen.forget_requests();
+    }
+
+    pub fn unfinished_bytes(&self) -> usize {
+        self.parser.held()
     }
 
     pub fn generation(&self) -> u64 {

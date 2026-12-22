@@ -15,10 +15,11 @@ const EXIT_LEN: usize = 8;
 pub struct Hello {
     pub pid: u32,
     pub master: OwnedFd,
+    pub journal: Option<OwnedFd>,
     pub backlog: Vec<u8>,
 }
 
-pub fn send_hello(stream: &UnixStream, pid: u32, master: RawFd, backlog: &[u8]) -> io::Result<()> {
+pub fn send_hello(stream: &UnixStream, pid: u32, fds: &[RawFd], backlog: &[u8]) -> io::Result<()> {
     let length =
         u32::try_from(backlog.len()).map_err(|_| io::Error::from(ErrorKind::InvalidInput))?;
     let mut header = [0; HEADER];
@@ -26,7 +27,7 @@ pub fn send_hello(stream: &UnixStream, pid: u32, master: RawFd, backlog: &[u8]) 
     header[1] = VERSION;
     header[4..8].copy_from_slice(&pid.to_le_bytes());
     header[8..12].copy_from_slice(&length.to_le_bytes());
-    let sent = send_with_fd(stream, &header, master)?;
+    let sent = send_with_fds(stream, &header, fds)?;
     let mut stream = stream;
     stream.write_all(&header[sent..])?;
     stream.write_all(backlog)
@@ -38,14 +39,15 @@ pub fn send_busy(mut stream: &UnixStream) {
 
 pub fn read_hello(stream: &UnixStream) -> io::Result<Hello> {
     let mut header = [0; HEADER];
-    let (count, master) = receive_with_fd(stream, &mut header)?;
+    let (count, fds) = receive_with_fds(stream, &mut header)?;
+    let mut fds = fds.into_iter();
     match header[0] {
         _ if count == 0 => return Err(ErrorKind::UnexpectedEof.into()),
         BUSY => return Err(ErrorKind::ResourceBusy.into()),
         HELLO if header[1] == VERSION => {}
         _ => return Err(ErrorKind::InvalidData.into()),
     }
-    let master = master.ok_or(ErrorKind::InvalidData)?;
+    let master = fds.next().ok_or(ErrorKind::InvalidData)?;
     let mut stream = stream;
     stream.read_exact(&mut header[count..])?;
     let pid = u32::from_le_bytes([header[4], header[5], header[6], header[7]]);
@@ -55,6 +57,7 @@ pub fn read_hello(stream: &UnixStream) -> io::Result<Hello> {
     Ok(Hello {
         pid,
         master,
+        journal: fds.next(),
         backlog,
     })
 }
@@ -80,12 +83,13 @@ pub fn read_exit(mut stream: &UnixStream) -> Option<i32> {
     (message[1] == 1).then(|| i32::from_le_bytes([message[4], message[5], message[6], message[7]]))
 }
 
-fn send_with_fd(stream: &UnixStream, bytes: &[u8], fd: RawFd) -> io::Result<usize> {
+fn send_with_fds(stream: &UnixStream, bytes: &[u8], fds: &[RawFd]) -> io::Result<usize> {
     let mut iov = libc::iovec {
         iov_base: bytes.as_ptr() as *mut libc::c_void,
         iov_len: bytes.len(),
     };
-    let space = unsafe { libc::CMSG_SPACE(mem::size_of::<RawFd>() as u32) } as usize;
+    let length = mem::size_of_val(fds) as u32;
+    let space = unsafe { libc::CMSG_SPACE(length) } as usize;
     let mut control = vec![0u8; space];
     let mut message: libc::msghdr = unsafe { mem::zeroed() };
     message.msg_iov = &raw mut iov;
@@ -96,8 +100,12 @@ fn send_with_fd(stream: &UnixStream, bytes: &[u8], fd: RawFd) -> io::Result<usiz
         let header = libc::CMSG_FIRSTHDR(&raw const message);
         (*header).cmsg_level = libc::SOL_SOCKET;
         (*header).cmsg_type = libc::SCM_RIGHTS;
-        (*header).cmsg_len = libc::CMSG_LEN(mem::size_of::<RawFd>() as u32) as _;
-        ptr::write_unaligned(libc::CMSG_DATA(header).cast::<RawFd>(), fd);
+        (*header).cmsg_len = libc::CMSG_LEN(length) as _;
+        ptr::copy_nonoverlapping(
+            fds.as_ptr().cast::<u8>(),
+            libc::CMSG_DATA(header),
+            mem::size_of_val(fds),
+        );
     }
     loop {
         let sent =
@@ -112,7 +120,7 @@ fn send_with_fd(stream: &UnixStream, bytes: &[u8], fd: RawFd) -> io::Result<usiz
     }
 }
 
-fn receive_with_fd(stream: &UnixStream, bytes: &mut [u8]) -> io::Result<(usize, Option<OwnedFd>)> {
+fn receive_with_fds(stream: &UnixStream, bytes: &mut [u8]) -> io::Result<(usize, Vec<OwnedFd>)> {
     let mut iov = libc::iovec {
         iov_base: bytes.as_mut_ptr().cast(),
         iov_len: bytes.len(),
@@ -135,11 +143,11 @@ fn receive_with_fd(stream: &UnixStream, bytes: &mut [u8]) -> io::Result<(usize, 
             return Err(error);
         }
     };
-    Ok((count, taken_fd(&message)))
+    Ok((count, taken_fds(&message)))
 }
 
-fn taken_fd(message: &libc::msghdr) -> Option<OwnedFd> {
-    let mut kept = None;
+fn taken_fds(message: &libc::msghdr) -> Vec<OwnedFd> {
+    let mut taken = Vec::new();
     let mut header = unsafe { libc::CMSG_FIRSTHDR(message) };
     while !header.is_null() {
         let (level, kind, length) = unsafe {
@@ -155,13 +163,10 @@ fn taken_fd(message: &libc::msghdr) -> Option<OwnedFd> {
             let count = length.saturating_sub(base) / mem::size_of::<RawFd>();
             for index in 0..count {
                 let fd = unsafe { ptr::read_unaligned(data.cast::<RawFd>().add(index)) };
-                let owned = unsafe { OwnedFd::from_raw_fd(fd) };
-                if kept.is_none() {
-                    kept = Some(owned);
-                }
+                taken.push(unsafe { OwnedFd::from_raw_fd(fd) });
             }
         }
         header = unsafe { libc::CMSG_NXTHDR(message, header) };
     }
-    kept
+    taken
 }

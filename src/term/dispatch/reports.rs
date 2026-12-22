@@ -11,6 +11,8 @@ const DEVICE_STATUS_REQUEST: u16 = 5;
 const CURSOR_POSITION_REQUEST: u16 = 6;
 const WINDOW_SIZE_REQUEST: u16 = 18;
 const WINDOW_SIZE_REPORT_KIND: u8 = 8;
+pub const REPLAYED_SIZE: u16 = 7501;
+pub const MAX_REPLAYED_SIDE: usize = 2000;
 const VERSION_REPORT: &str = concat!("\x1bP>|trame ", env!("CARGO_PKG_VERSION"), "\x1b\\");
 
 impl Screen {
@@ -30,6 +32,10 @@ impl Screen {
                 self.respond(format!("\x1b[{raw};{state}$y").as_bytes());
             }
             ([b'>'], b'q') => self.respond(VERSION_REPORT.as_bytes()),
+            ([b'?'], b't') if raw == REPLAYED_SIZE && self.replaying => {
+                let side = |index| usize::from(params.raw(index)).min(MAX_REPLAYED_SIDE);
+                self.resize(side(1), side(2));
+            }
             ([], b't') if raw == WINDOW_SIZE_REQUEST => {
                 let report = format!(
                     "\x1b[{WINDOW_SIZE_REPORT_KIND};{};{}t",

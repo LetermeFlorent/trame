@@ -9,9 +9,12 @@ use super::MAX_TRANSCRIPT_BYTES;
 use super::folder::{file_name, is_valid_key, report_unless_missing};
 use super::round::{Job, Round};
 use crate::session::SessionId;
+use crate::session::journal::Journal;
 use crate::term::Terminal;
 
 pub const TRANSCRIPT_SAVE_INTERVAL: Duration = Duration::from_secs(60);
+
+pub type Recorded = (Arc<Mutex<Terminal>>, Option<Arc<Journal>>);
 
 pub struct Transcripts {
     folder: Option<PathBuf>,
@@ -69,15 +72,15 @@ impl Transcripts {
         self.next_save
     }
 
+    pub fn hurry(&mut self) {
+        self.next_save = Instant::now();
+    }
+
     pub fn schedule(&mut self) {
         self.next_save = Instant::now() + TRANSCRIPT_SAVE_INTERVAL;
     }
 
-    pub fn save(
-        &mut self,
-        tabs: &[SessionId],
-        terminal_of: impl Fn(SessionId) -> Option<Arc<Mutex<Terminal>>>,
-    ) {
+    pub fn save(&mut self, tabs: &[SessionId], recorded: impl Fn(SessionId) -> Option<Recorded>) {
         if self
             .round
             .as_ref()
@@ -93,10 +96,12 @@ impl Transcripts {
         let jobs = tabs
             .iter()
             .filter_map(|id| {
+                let (terminal, journal) = recorded(*id)?;
                 Some(Job {
                     id: *id,
                     path: self.path_of(self.key(*id)?)?,
-                    terminal: terminal_of(*id)?,
+                    terminal,
+                    journal,
                     written: self.written.get(id).copied(),
                 })
             })

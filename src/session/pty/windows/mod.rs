@@ -76,7 +76,7 @@ impl Child {
     }
 }
 
-pub(super) fn spawn(options: &PtyOptions) -> io::Result<Spawned> {
+pub(super) fn spawn(options: &PtyOptions, tab: String) -> io::Result<Spawned> {
     let input = pipes::create_pipe()?;
     let output = pipes::create_pipe()?;
     let console = create_console(options.size, &input.read, &output.write)?;
@@ -84,7 +84,7 @@ pub(super) fn spawn(options: &PtyOptions) -> io::Result<Spawned> {
     drop(output.write);
     let shell = options.shell;
     let mut line = command_line::command_line(shell.program.as_os_str(), &shell.args);
-    let environment = command_line::environment_block(&child_env(options));
+    let environment = command_line::environment_block(&child_env(options, &tab));
     let cwd = options.cwd.map(|path| wide(path.as_os_str()));
     let process = process::create_process(console.0, &mut line, &environment, cwd.as_deref())?;
     let job = job::attach(&process.handle)?;
@@ -99,6 +99,8 @@ pub(super) fn spawn(options: &PtyOptions) -> io::Result<Spawned> {
         child: super::Child(Child {
             process: process.handle,
         }),
+        tab,
+        journal: None,
     })
 }
 
@@ -117,10 +119,9 @@ fn create_console(size: PtySize, input: &OwnedHandle, output: &OwnedHandle) -> i
     Ok(Console(console))
 }
 
-fn child_env(options: &PtyOptions) -> Vec<(OsString, OsString)> {
-    terminal_env()
+fn child_env(options: &PtyOptions, tab: &str) -> Vec<(OsString, OsString)> {
+    terminal_env(tab)
         .into_iter()
-        .map(|(key, value)| (OsString::from(key), OsString::from(value)))
         .chain(options.shell.env.iter().cloned())
         .collect()
 }

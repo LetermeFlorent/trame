@@ -1,3 +1,4 @@
+mod around;
 mod keeper;
 mod wire;
 
@@ -12,18 +13,20 @@ use std::os::unix::net::UnixStream;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::thread;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
+pub use around::around;
 use keeper::Order;
 pub use keeper::run;
 
 use super::{Child, Pty, TERM, Waited, window_size};
 use crate::log_error;
+use crate::session::journal::Journal;
 use crate::session::pty::{
-    Attached, DUMP_VARIABLE, KEEP_FLAG, PtyOptions, PtySize, Spawned, terminal_env,
+    Attached, DUMP_VARIABLE, KEEP_FLAG, PtyOptions, PtySize, Spawned, terminal_env, valid_tab,
 };
 
 const SUFFIX: &str = ".sock";
@@ -42,7 +45,6 @@ struct Keeping {
 }
 
 static KEEPING: OnceLock<Keeping> = OnceLock::new();
-static NEXT: AtomicU64 = AtomicU64::new(0);
 
 pub fn enable(program: PathBuf, folder: PathBuf) {
     if !program.is_file() {
@@ -70,7 +72,7 @@ pub fn names() -> Vec<String> {
         .filter_map(|entry| {
             let name = entry.file_name().into_string().ok()?;
             let stem = name.strip_suffix(SUFFIX)?;
-            valid(stem).then(|| stem.to_owned())
+            valid_tab(stem).then(|| stem.to_owned())
         })
         .collect();
     names.sort_unstable();
@@ -125,12 +127,11 @@ impl Watch {
     }
 }
 
-pub(super) fn spawn(options: &PtyOptions) -> Option<Spawned> {
+pub(super) fn spawn(options: &PtyOptions, name: &str) -> Option<Spawned> {
     let keeping = KEEPING.get()?;
-    let name = fresh_name();
-    let socket = keeping.socket(&name)?;
+    let socket = keeping.socket(name)?;
     let (ours, theirs) = UnixStream::pair().ok()?;
-    let mut keeper = keeper_command(&keeping.program, options, socket, theirs)
+    let mut keeper = keeper_command(&keeping.program, options, name, socket, theirs)
         .spawn()
         .inspect_err(|error| log_error!("the session keeper could not start: {error}"))
         .ok()?;
@@ -140,7 +141,7 @@ pub(super) fn spawn(options: &PtyOptions) -> Option<Spawned> {
         .and_then(|hello| ours.set_read_timeout(None).map(|()| hello))
         .and_then(|hello| ends(&hello.master, &ours).map(|ends| (hello, ends)));
     match joined {
-        Ok((hello, ends)) => Some(link(name, ours, hello, ends, Some(keeper)).0),
+        Ok((hello, ends)) => Some(link(name.to_owned(), ours, hello, ends, Some(keeper)).0),
         Err(error) => {
             log_error!("the session keeper did not answer: {error}");
             let _ = keeper.kill();
@@ -153,6 +154,7 @@ pub(super) fn spawn(options: &PtyOptions) -> Option<Spawned> {
 fn keeper_command(
     program: &Path,
     options: &PtyOptions,
+    name: &str,
     socket: PathBuf,
     first: UnixStream,
 ) -> Command {
@@ -170,7 +172,7 @@ fn keeper_command(
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .env("TERM", TERM)
-        .envs(terminal_env())
+        .envs(terminal_env(name))
         .envs(options.shell.env.iter().cloned())
         .env_remove(DUMP_VARIABLE);
     if let Some(cwd) = options.cwd {
@@ -184,7 +186,7 @@ pub fn attach(name: &str) -> io::Result<Attached> {
     let keeping = KEEPING.get().ok_or(ErrorKind::Unsupported)?;
     let socket = keeping
         .socket(name)
-        .filter(|_| valid(name))
+        .filter(|_| valid_tab(name))
         .ok_or(ErrorKind::InvalidInput)?;
     let deadline = keeping.since + BUSY_WAIT;
     loop {
@@ -275,7 +277,7 @@ fn link(
         exited: Arc::clone(&exited),
         link: Some(Link {
             control,
-            name,
+            name: name.clone(),
             left,
             done: AtomicBool::new(false),
         }),
@@ -287,6 +289,12 @@ fn link(
         child: crate::session::pty::Child(Child {
             waited: Waited::Kept(watch),
             exited,
+        }),
+        tab: name,
+        journal: hello.journal.and_then(|fd| {
+            Journal::adopt(fd)
+                .inspect_err(|error| log_error!("the recent terminal text is unknown: {error}"))
+                .ok()
         }),
     };
     (spawned, hello.backlog)
@@ -316,20 +324,4 @@ fn leave_session() -> io::Result<()> {
         return Err(io::Error::last_os_error());
     }
     Ok(())
-}
-
-fn fresh_name() -> String {
-    let stamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |elapsed| elapsed.as_millis());
-    let count = NEXT.fetch_add(1, Ordering::Relaxed);
-    format!("{stamp:x}-{:x}-{count:x}", std::process::id())
-}
-
-fn valid(name: &str) -> bool {
-    !name.is_empty()
-        && name.len() <= 64
-        && name
-            .bytes()
-            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f' | b'-'))
 }

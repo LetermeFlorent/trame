@@ -10,8 +10,13 @@ impl Desk {
         if previous.power_switches() != wanted {
             self.power.set_enabled(wanted);
         }
-        if previous.recalls(Recall::Text) && !current.recalls(Recall::Text) {
-            self.transcripts.clear();
+        let keeps_text = current.recalls(Recall::Text);
+        if previous.recalls(Recall::Text) != keeps_text {
+            self.sessions.set_keeps_recent(keeps_text);
+            match keeps_text {
+                true => self.transcripts.hurry(),
+                false => self.transcripts.clear(),
+            }
         }
         if previous.history_lines != current.history_lines {
             self.sessions.set_history(current.history_lines);

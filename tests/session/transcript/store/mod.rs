@@ -54,7 +54,7 @@ fn save_now(transcripts: &mut Transcripts, tabs: &[(SessionId, &Arc<Mutex<Termin
     transcripts.save(&ids, |id| {
         tabs.iter()
             .find(|(tab, _)| *tab == id)
-            .map(|(_, terminal)| Arc::clone(terminal))
+            .map(|(_, terminal)| (Arc::clone(terminal), None))
     });
     transcripts.flush();
 }

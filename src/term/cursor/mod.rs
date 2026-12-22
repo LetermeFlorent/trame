@@ -29,7 +29,7 @@ pub struct Cursor {
     pub pending_wrap: bool,
 }
 
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct SavedCursor {
     pub row: usize,
     pub col: usize,

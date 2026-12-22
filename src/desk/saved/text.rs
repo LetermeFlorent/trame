@@ -41,8 +41,7 @@ impl Desk {
             return;
         }
         let tabs = self.workspace.tabs();
-        self.transcripts.save(&tabs, |id| {
-            self.sessions.get(id).map(Session::shared_terminal)
-        });
+        self.transcripts
+            .save(&tabs, |id| self.sessions.get(id).map(Session::recorded));
     }
 }

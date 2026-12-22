@@ -113,6 +113,10 @@ impl Screen {
         self.status.working(now)
     }
 
+    pub fn program_working_until(&self, now: Instant) -> Option<Instant> {
+        self.status.working_until(now)
+    }
+
     pub fn program_resting(&self) -> bool {
         self.status.resting
     }

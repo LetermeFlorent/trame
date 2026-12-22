@@ -66,7 +66,7 @@ fn saving_does_not_wait_for_a_busy_tab() {
     let (sender, receiver) = mpsc::channel();
     let returned = thread::scope(|scope| {
         scope.spawn(|| {
-            transcripts.save(&[FIRST], |_| Some(Arc::clone(&first)));
+            transcripts.save(&[FIRST], |_| Some((Arc::clone(&first), None)));
             let _ = sender.send(());
         });
         let returned = receiver.recv_timeout(Duration::from_secs(5)).is_ok();

@@ -1,6 +1,8 @@
 #[cfg(any(test, feature = "dump"))]
 mod dump;
+pub(crate) mod journal;
 pub mod pty;
+mod replay;
 mod sync;
 mod threads;
 mod title;
@@ -15,9 +17,12 @@ use std::thread;
 
 use crate::log_error;
 use crate::term::{ReportedColors, Terminal};
+use journal::Journal;
 use pty::{Attached, Pty, PtyOptions, PtySize, ShellCommand};
 pub use title::starting_label;
-pub use transcript::{MAX_TRANSCRIPT_BYTES, TRANSCRIPT_SAVE_INTERVAL, TranscriptCopy, Transcripts};
+pub use transcript::{
+    MAX_TRANSCRIPT_BYTES, Recorded, TRANSCRIPT_SAVE_INTERVAL, TranscriptCopy, Transcripts,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct SessionId(pub u64);
@@ -65,7 +70,9 @@ pub struct Session {
     input: Sender<Vec<u8>>,
     pending: Arc<AtomicBool>,
     route: Route,
+    journal: Option<Arc<Journal>>,
     pty: Option<Pty>,
+    tab: String,
     size: (usize, usize),
     wanted: Arc<Mutex<PtySize>>,
     shell: String,
@@ -113,14 +120,9 @@ impl Session {
             size,
         } = started;
         let (rows, cols) = (usize::from(size.rows), usize::from(size.cols));
-        let mut terminal = Terminal::new(rows, cols, options.history);
-        terminal.screen_mut().set_reported_colors(options.colors);
-        terminal.feed(options.transcript);
-        if !backlog.is_empty() {
-            terminal.feed(&backlog);
-            terminal.screen_mut().take_responses();
-        }
+        let terminal = replay::restored(options, &backlog, (rows, cols));
         let terminal = Arc::new(Mutex::new(terminal));
+        let journal = spawned.journal.map(Arc::new);
         let (input, queue) = mpsc::channel();
         let pending = Arc::new(AtomicBool::new(false));
         let route: Route = Arc::new(Mutex::new((notify, id)));
@@ -131,6 +133,7 @@ impl Session {
             source: spawned.reader,
             shell: spawned.pty.process_id(),
             terminal: terminal.clone(),
+            journal: journal.clone(),
             input: input.clone(),
             pending: pending.clone(),
             notify: notify.clone(),
@@ -142,7 +145,9 @@ impl Session {
             input,
             pending,
             route,
+            journal,
             pty: Some(spawned.pty),
+            tab: spawned.tab,
             size: (rows, cols),
             wanted: Arc::new(Mutex::new(PtySize::new(rows, cols))),
             shell: title::shell_name(&options.shell.program),
@@ -151,6 +156,10 @@ impl Session {
 
     pub fn live(&self) -> Option<&str> {
         self.pty.as_ref().and_then(Pty::live)
+    }
+
+    pub fn tab(&self) -> &str {
+        &self.tab
     }
 
     pub fn detach(&mut self) {
@@ -179,6 +188,16 @@ impl Session {
         Arc::clone(&self.terminal)
     }
 
+    pub fn recorded(&self) -> Recorded {
+        (Arc::clone(&self.terminal), self.journal.clone())
+    }
+
+    pub fn keep_recent(&self, kept: bool) {
+        if let Some(journal) = &self.journal {
+            journal.set_recording(kept);
+        }
+    }
+
     pub fn write(&self, bytes: impl Into<Vec<u8>>) {
         let bytes = bytes.into();
         if !bytes.is_empty() {
@@ -200,7 +219,13 @@ impl Session {
             return;
         }
         self.size = size;
-        self.terminal().screen_mut().resize(size.0, size.1);
+        {
+            let mut terminal = self.terminal();
+            terminal.screen_mut().resize(size.0, size.1);
+            if let Some(journal) = &self.journal {
+                journal.record(&transcript::size_mark(size.0, size.1));
+            }
+        }
         if let Some(pty) = &self.pty {
             let mut wanted = lock(&self.wanted);
             *wanted = PtySize::new(size.0, size.1);

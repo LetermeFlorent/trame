@@ -75,6 +75,7 @@ fn a_shell_outlives_its_window_and_ends_with_its_tab() {
         mut reader,
         mut writer,
         child,
+        ..
     } = start();
     let name = pty.live().expect("a kept shell").to_owned();
     assert_eq!(kept_names(), vec![name.clone()]);

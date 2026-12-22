@@ -8,7 +8,8 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use super::keeper::{Order, serve};
-use super::{valid, wire};
+use super::{valid_tab, wire};
+use crate::session::journal::Journal;
 use crate::session::pty::PtySize;
 
 const WAIT: Duration = Duration::from_secs(20);
@@ -100,6 +101,37 @@ fn output_written_while_away_comes_back_on_the_next_hello() {
 }
 
 #[test]
+fn text_read_by_a_window_that_died_comes_back_on_the_next_hello() {
+    let folder = Folder::new("died");
+    let (first, keeper) = keep(folder.socket());
+    let hello = wire::read_hello(&first).expect("a hello");
+    let journal = Journal::adopt(hello.journal.expect("a journal")).expect("adopted");
+    let mut master = File::from(hello.master);
+    master.write_all(b"echo seen-$((2+3))\n").expect("typed");
+    journal.record(read_until(&mut master, "seen-5").as_bytes());
+    drop((first, journal));
+    thread::sleep(Duration::from_millis(200));
+    master.write_all(b"echo away-$((6*7))\n").expect("typed");
+    assert!(eventually(|| {
+        let Ok(second) = UnixStream::connect(folder.socket()) else {
+            return false;
+        };
+        let hello = wire::read_hello(&second).expect("a hello");
+        let text = String::from_utf8_lossy(&hello.backlog).into_owned();
+        assert!(text.contains("seen-5"));
+        let found = text.contains("away-42");
+        if found {
+            let journal = Journal::adopt(hello.journal.expect("a journal")).expect("adopted");
+            assert_eq!(journal.fed(), hello.backlog.len() as u64);
+            (&second).write_all(&[wire::CLOSE]).expect("closed");
+            assert_eq!(wire::read_exit(&second), None);
+        }
+        found
+    }));
+    keeper.join().expect("the keeper ends").expect("no error");
+}
+
+#[test]
 fn a_second_client_is_told_busy_while_one_is_held() {
     let folder = Folder::new("busy");
     let (first, keeper) = keep(folder.socket());
@@ -141,8 +173,8 @@ fn the_order_survives_its_own_arguments() {
 
 #[test]
 fn only_plain_names_lead_to_a_socket() {
-    assert!(valid("19a3f-4c2-0"));
-    assert!(!valid("../x"));
-    assert!(!valid("A1"));
-    assert!(!valid(""));
+    assert!(valid_tab("19a3f-4c2-0"));
+    assert!(!valid_tab("../x"));
+    assert!(!valid_tab("A1"));
+    assert!(!valid_tab(""));
 }

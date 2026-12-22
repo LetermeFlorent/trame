@@ -124,9 +124,9 @@ impl Child {
     }
 }
 
-pub(super) fn spawn(options: &PtyOptions) -> io::Result<Spawned> {
+pub(super) fn spawn(options: &PtyOptions, tab: String) -> io::Result<Spawned> {
     #[cfg(target_os = "linux")]
-    if let Some(spawned) = keep::spawn(options) {
+    if let Some(spawned) = keep::spawn(options, &tab) {
         return Ok(spawned);
     }
     let (master, slave) = open_pty(options.size)?;
@@ -137,7 +137,7 @@ pub(super) fn spawn(options: &PtyOptions) -> io::Result<Spawned> {
         .stdout(Stdio::from(slave.try_clone()?))
         .stderr(Stdio::from(slave))
         .env("TERM", TERM)
-        .envs(terminal_env())
+        .envs(terminal_env(&tab))
         .envs(options.shell.env.iter().cloned())
         .env_remove(DUMP_VARIABLE);
     if let Some(cwd) = options.cwd {
@@ -162,6 +162,8 @@ pub(super) fn spawn(options: &PtyOptions) -> io::Result<Spawned> {
             waited: Waited::Process(child),
             exited,
         }),
+        tab,
+        journal: None,
     })
 }
 

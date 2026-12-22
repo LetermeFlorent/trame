@@ -40,6 +40,7 @@ pub struct Sessions {
     notify: Notifier,
     history: usize,
     program_clipboard: bool,
+    keeps_recent: bool,
 }
 
 impl Sessions {
@@ -55,6 +56,7 @@ impl Sessions {
             notify,
             history: DEFAULT_HISTORY_LINES,
             program_clipboard: true,
+            keeps_recent: true,
         }
     }
 
@@ -109,6 +111,13 @@ impl Sessions {
         self.map
             .values()
             .any(|session| session.live() == Some(name))
+    }
+
+    pub fn in_tab(&self, tab: &str) -> Option<SessionId> {
+        self.map
+            .values()
+            .find(|session| session.tab() == tab)
+            .map(Session::id)
     }
 
     pub fn close_all(&mut self) {

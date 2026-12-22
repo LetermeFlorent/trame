@@ -2,6 +2,7 @@ use std::sync::Mutex;
 
 use super::MAX_TRANSCRIPT_BYTES;
 use super::encode::{encode, least_bytes};
+use super::prelude::prelude;
 use crate::session::lock;
 use crate::term::Terminal;
 use crate::term::grid::{Grid, Row};
@@ -10,6 +11,7 @@ pub struct TranscriptCopy {
     generation: u64,
     cols: usize,
     rows: Vec<Row>,
+    prelude: Vec<u8>,
 }
 
 impl TranscriptCopy {
@@ -19,10 +21,13 @@ impl TranscriptCopy {
 
     pub fn of(terminal: &Terminal) -> Self {
         let grid = &terminal.screen().primary;
+        let last = last_written_line(grid);
+        let rows = tail_rows(grid, last, MAX_TRANSCRIPT_BYTES);
         Self {
             generation: terminal.generation(),
             cols: grid.cols(),
-            rows: tail_rows(grid, MAX_TRANSCRIPT_BYTES),
+            prelude: prelude(terminal.screen(), rows.len(), last),
+            rows,
         }
     }
 
@@ -30,25 +35,29 @@ impl TranscriptCopy {
         self.generation
     }
 
+    pub fn prelude(&self) -> &[u8] {
+        &self.prelude
+    }
+
     pub fn encode(&self, budget: usize) -> Vec<u8> {
         encode(&self.rows, self.cols, budget)
     }
 }
 
-fn tail_rows(grid: &Grid, budget: usize) -> Vec<Row> {
-    let Some(last) = last_written_line(grid) else {
+fn tail_rows(grid: &Grid, last: Option<u64>, budget: usize) -> Vec<Row> {
+    let Some(last) = last else {
         return Vec::new();
     };
     let mut used = 0;
+    let mut next = None;
     let mut rows: Vec<Row> = (grid.first_line()..=last)
         .rev()
         .filter_map(|line| grid.line(line))
-        .enumerate()
-        .take_while(|(index, row)| {
-            used += least_bytes(row, grid.cols(), *index == 0);
+        .take_while(|row| {
+            used += least_bytes(row, grid.cols(), next.replace(*row));
             used <= budget
         })
-        .map(|(_, row)| row.clone())
+        .cloned()
         .collect();
     rows.reverse();
     rows
@@ -72,9 +81,10 @@ mod tests {
         }
         terminal.feed("\u{4E2D}\u{6587}".repeat(20).as_bytes());
         let grid = &terminal.screen().primary;
-        let every = tail_rows(grid, usize::MAX);
+        let last = last_written_line(grid);
+        let every = tail_rows(grid, last, usize::MAX);
         for budget in [0, 1, 40, 41, 100, 1000, 3000] {
-            let tail = tail_rows(grid, budget);
+            let tail = tail_rows(grid, last, budget);
             assert!(tail.len() < every.len());
             assert_eq!(encode(&tail, 30, budget), encode(&every, 30, budget));
         }

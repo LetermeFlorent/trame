@@ -96,6 +96,32 @@ impl Screen {
     }
 }
 
+const CARRIED_MODES: [u16; 12] = [
+    private::APP_CURSOR,
+    private::AUTOWRAP,
+    private::CURSOR_VISIBLE,
+    private::MOUSE_CLICK,
+    private::MOUSE_DRAG,
+    private::MOUSE_MOTION,
+    private::FOCUS_EVENTS,
+    private::MOUSE_SGR,
+    private::MOUSE_UTF8,
+    private::MOUSE_URXVT,
+    private::ALTERNATE_SCROLL,
+    private::BRACKETED_PASTE,
+];
+
+impl Screen {
+    pub(crate) fn changed_modes(&self) -> impl Iterator<Item = (u16, bool)> + '_ {
+        let usual = Modes::default();
+        CARRIED_MODES.into_iter().filter_map(move |mode| {
+            let flag = simple_private_mode(mode)?;
+            let enabled = self.modes.contains(flag);
+            (enabled != usual.contains(flag)).then_some((mode, enabled))
+        })
+    }
+}
+
 pub(crate) fn simple_private_mode(mode: u16) -> Option<Modes> {
     Some(match mode {
         private::APP_CURSOR => Modes::APP_CURSOR,
