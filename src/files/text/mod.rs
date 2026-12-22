@@ -42,12 +42,12 @@ impl TextFile {
         &self.path
     }
 
-    pub fn moved_on(&self) -> bool {
-        Stamp::of(&self.path).is_some_and(|now| Some(now) != self.seen)
+    pub fn may_have_changed(&self) -> bool {
+        Stamp::of(&self.path).is_some_and(|now| !now.proves_same(self.seen))
     }
 
     pub fn reload(&mut self) -> io::Result<Option<Loaded>> {
-        if !self.moved_on() {
+        if !self.may_have_changed() {
             return Ok(None);
         }
         let before = self.digest;
@@ -58,7 +58,7 @@ impl TextFile {
     pub fn save(&mut self, text: &str) -> io::Result<Option<PathBuf>> {
         let bytes = text.as_bytes();
         let mut kept = None;
-        if self.moved_on() {
+        if self.may_have_changed() {
             let (_, there) = read(&self.path, u64::MAX)?;
             let known = [self.digest, digest(bytes)].contains(&digest(&there));
             if !known {

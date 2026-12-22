@@ -1,15 +1,17 @@
 use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 const KEPT: &str = "other-version";
 const MOST_KEPT: usize = 1000;
+const CLOCK_STEP: Duration = Duration::from_secs(2);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Stamp {
     modified: Option<SystemTime>,
     length: u64,
+    settled: bool,
     #[cfg(unix)]
     inode: u64,
 }
@@ -18,6 +20,18 @@ impl Stamp {
     pub(super) fn of(path: &Path) -> Option<Self> {
         fs::metadata(path).ok().map(|found| Self::from(&found))
     }
+
+    pub(super) fn proves_same(self, seen: Option<Self>) -> bool {
+        self.settled && seen == Some(self)
+    }
+}
+
+fn is_settled(modified: SystemTime) -> bool {
+    let gap = match modified.elapsed() {
+        Ok(past) => past,
+        Err(ahead) => ahead.duration(),
+    };
+    gap > CLOCK_STEP
 }
 
 impl From<&Metadata> for Stamp {
@@ -25,6 +39,7 @@ impl From<&Metadata> for Stamp {
         Self {
             modified: found.modified().ok(),
             length: found.len(),
+            settled: found.modified().map_or(true, is_settled),
             #[cfg(unix)]
             inode: std::os::unix::fs::MetadataExt::ino(found),
         }

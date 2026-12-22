@@ -52,13 +52,13 @@ fn a_touched_or_identical_file_makes_no_copy() {
     let path = folder.join("notes");
     fs::write(&path, "same").unwrap();
     let (mut file, _) = TextFile::load(&path).unwrap();
-    overwrite(&path, "same", 5);
-    assert!(file.moved_on());
+    overwrite(&path, "same", 100);
+    assert!(file.may_have_changed());
     assert_eq!(file.reload().unwrap(), None);
-    assert!(!file.moved_on());
-    overwrite(&path, "same", 10);
+    assert!(!file.may_have_changed());
+    overwrite(&path, "same", 200);
     assert_eq!(file.save("mine").unwrap(), None);
-    overwrite(&path, "next", 15);
+    overwrite(&path, "next", 300);
     assert_eq!(file.save("next").unwrap(), None);
     assert_eq!(names(&folder), ["notes"]);
     fs::remove_dir_all(&folder).unwrap();
@@ -72,12 +72,33 @@ fn a_change_made_elsewhere_is_read_again() {
     let (mut file, loaded) = TextFile::load(&path).unwrap();
     assert!(loaded.editable && loaded.text.is_empty());
     assert_eq!(file.reload().unwrap(), None);
-    overwrite(&path, "new", 5);
+    overwrite(&path, "new", 100);
     assert_eq!(file.reload().unwrap().unwrap().text, "new");
     fs::remove_file(&path).unwrap();
-    assert!(!file.moved_on());
+    assert!(!file.may_have_changed());
     assert_eq!(file.save("back").unwrap(), None);
     assert_eq!(fs::read_to_string(&path).unwrap(), "back");
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+fn a_change_in_the_same_instant_is_never_missed() {
+    let folder = folder("instant");
+    let path = folder.join("notes.txt");
+    let instant = SystemTime::now();
+    let write = |text: &str| {
+        fs::write(&path, text).unwrap();
+        let file = fs::OpenOptions::new().write(true).open(&path).unwrap();
+        file.set_modified(instant).unwrap();
+    };
+    write("mine");
+    let (mut file, _) = TextFile::load(&path).unwrap();
+    write("ours");
+    assert_eq!(file.reload().unwrap().unwrap().text, "ours");
+    assert_eq!(file.reload().unwrap(), None);
+    write("them");
+    let kept = file.save("last").unwrap().expect("a copy");
+    assert_eq!(fs::read_to_string(&kept).unwrap(), "them");
     fs::remove_dir_all(&folder).unwrap();
 }
 

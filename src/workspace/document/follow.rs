@@ -3,7 +3,7 @@ use crate::log_error;
 
 impl Document {
     pub fn follow(&mut self) -> bool {
-        if self.changed.is_some() || self.picture.is_some() || !self.file.moved_on() {
+        if self.changed.is_some() || self.picture.is_some() || !self.file.may_have_changed() {
             return false;
         }
         match self.file.reload() {
