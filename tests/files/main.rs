@@ -7,6 +7,8 @@ mod open;
 #[cfg(unix)]
 #[path = "../support/private_state.rs"]
 mod private_state;
+#[cfg(unix)]
+mod quoting;
 mod resample;
 #[path = "../support/sandbox.rs"]
 mod sandbox;
