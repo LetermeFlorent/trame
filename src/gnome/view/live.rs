@@ -10,8 +10,8 @@ use trame::session::{Session, SessionId};
 use trame::term::{Modes, Terminal};
 use trame::ui::terminal::links::LinkCache;
 
+use super::TermView;
 use super::metrics::{self, Metrics};
-use super::{TermView, spawn};
 
 pub struct BoundSession {
     pub id: SessionId,
@@ -24,7 +24,6 @@ pub struct BoundSession {
 
 pub fn bind(view: &TermView, bound: BoundSession) {
     let imp = view.imp();
-    *imp.session.borrow_mut() = None;
     *imp.origin.borrow_mut() = bound.cwd.clone();
     *imp.bound.borrow_mut() = Some(bound);
     *imp.links.borrow_mut() = LinkCache::default();
@@ -38,14 +37,10 @@ pub fn with_terminal<R>(
 ) -> Option<R> {
     let imp = view.imp();
     let cwd = session_cwd(view);
-    if let Some(bound) = imp.bound.borrow().as_ref() {
-        let mut terminal = bound.terminal.lock().unwrap_or_else(|e| e.into_inner());
-        return Some(f(bound.id, &mut terminal, cwd.as_deref()));
-    }
-    let guard = imp.session.borrow();
-    let session = guard.as_ref()?;
-    let mut terminal = session.terminal();
-    Some(f(session.id(), &mut terminal, cwd.as_deref()))
+    let guard = imp.bound.borrow();
+    let bound = guard.as_ref()?;
+    let mut terminal = bound.terminal.lock().unwrap_or_else(|e| e.into_inner());
+    Some(f(bound.id, &mut terminal, cwd.as_deref()))
 }
 
 pub fn changed(view: &TermView) -> bool {
@@ -68,23 +63,15 @@ pub fn fit(view: &TermView, width: i32, height: i32) {
     if cols == 0 || rows == 0 {
         return;
     }
-    let imp = view.imp();
-    if let Some(bound) = imp.bound.borrow().as_ref() {
-        return (bound.resized)(rows, cols);
-    }
-    let mut session = imp.session.borrow_mut();
-    match session.as_mut() {
-        Some(session) => session.resize(rows, cols),
-        None => *session = spawn::start(view, rows, cols),
+    if let Some(bound) = view.imp().bound.borrow().as_ref() {
+        (bound.resized)(rows, cols);
     }
 }
 
 pub fn session_cwd(view: &TermView) -> Option<PathBuf> {
     let imp = view.imp();
-    if let Some(bound) = imp.bound.borrow().as_ref() {
-        return bound.cwd.clone().or_else(|| imp.origin.borrow().clone());
-    }
-    let known = imp.session.borrow().as_ref().and_then(Session::cwd);
+    let bound = imp.bound.borrow();
+    let known = bound.as_ref().and_then(|bound| bound.cwd.clone());
     known.or_else(|| imp.origin.borrow().clone())
 }
 
@@ -114,14 +101,8 @@ pub fn write(view: &TermView, bytes: Vec<u8>) {
     if bytes.is_empty() {
         return;
     }
-    let imp = view.imp();
-    if let Some(bound) = imp.bound.borrow().as_ref() {
+    if let Some(bound) = view.imp().bound.borrow().as_ref() {
         (bound.writer)(bytes);
-        view.queue_draw();
-        return;
-    }
-    if let Some(session) = imp.session.borrow().as_ref() {
-        type_into(session, bytes);
         view.queue_draw();
     }
 }

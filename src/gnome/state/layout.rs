@@ -21,7 +21,12 @@ impl WindowState {
         self.prepare_relayout();
         self.compute_frame();
         self.mark_sessions();
-        let grids = self.grids();
+        let mut grids = self.grids();
+        if self.desk.start_shown(&grids) {
+            self.compute_frame();
+            self.mark_sessions();
+            grids = self.grids();
+        }
         self.desk.resize_shells(&grids);
         self.sync_rest();
     }

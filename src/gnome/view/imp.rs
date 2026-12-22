@@ -6,7 +6,6 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use trame::display::TERMINAL_FONT_SIZE;
-use trame::session::Session;
 use trame::text::ImageSource;
 use trame::theme::{Appearance, Theme};
 use trame::ui::terminal::links::LinkCache;
@@ -39,7 +38,6 @@ pub(super) struct PointerState {
 }
 
 pub struct TermView {
-    pub(super) session: RefCell<Option<Session>>,
     pub(super) bound: RefCell<Option<BoundSession>>,
     pub(super) origin: RefCell<Option<PathBuf>>,
     pub(super) font_size: Cell<f32>,
@@ -64,13 +62,11 @@ pub struct TermView {
     pub(super) theme_changed: RefCell<Option<ThemeChangedFn>>,
     pub(super) primary_selection: RefCell<Option<PrimarySelectFn>>,
     pub(super) middle_click: RefCell<Option<Box<dyn Fn()>>>,
-    pub(super) exit: RefCell<Option<Box<dyn Fn()>>>,
 }
 
 impl Default for TermView {
     fn default() -> Self {
         Self {
-            session: RefCell::default(),
             bound: RefCell::default(),
             origin: RefCell::default(),
             font_size: Cell::new(TERMINAL_FONT_SIZE),
@@ -95,7 +91,6 @@ impl Default for TermView {
             theme_changed: RefCell::default(),
             primary_selection: RefCell::default(),
             middle_click: RefCell::default(),
-            exit: RefCell::default(),
         }
     }
 }

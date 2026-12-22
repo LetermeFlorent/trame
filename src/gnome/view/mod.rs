@@ -6,7 +6,6 @@ pub mod live;
 mod metrics;
 pub mod paint;
 mod ptyxis;
-mod spawn;
 mod theme;
 
 use std::path::PathBuf;
