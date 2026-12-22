@@ -3,12 +3,13 @@ mod shortcuts;
 use std::time::Instant;
 
 use gtk::gdk;
+use trame::desk::Placement;
 use trame::preferences::{Preferences, SshHost};
 use trame::session::SessionId;
 use trame::term::Terminal;
 use trame::theme::Appearance;
 use trame::ui::frame::SettingControl;
-use trame::workspace::WindowSnapshot;
+use trame::workspace::{TabSnapshot, WindowSnapshot, Workspace};
 
 use super::prefs::preference_for;
 use crate::gnome::actions::tests::{test_state, test_state_with};
@@ -141,4 +142,42 @@ fn appearance_change_swaps_the_theme_once() {
     assert_eq!(state.desk.theme.appearance, Appearance::Light);
     state.set_appearance(Appearance::Light);
     assert_eq!(state.desk.theme.appearance, Appearance::Light);
+}
+
+#[test]
+fn a_hidden_tab_starts_in_its_own_folder_when_first_shown() {
+    let folders = [std::env::temp_dir(), std::path::PathBuf::from("/")];
+    let mut workspace = Workspace::default();
+    workspace.add_tab(SessionId(1));
+    workspace.add_tab(SessionId(2));
+    let snapshot = workspace.snapshot(Preferences::default(), &|id| TabSnapshot {
+        cwd: folders.get(id.0 as usize - 1).cloned(),
+        ..TabSnapshot::default()
+    });
+    let mut state = test_state();
+    assert!(state.restore_session(Some(&snapshot)));
+    let tabs = state.desk.workspace.tabs();
+    assert_eq!(tabs.len(), folders.len());
+    for (tab, folder) in tabs.into_iter().zip(folders) {
+        state.desk.workspace.activate_tab(tab);
+        state.relayout();
+        assert!(!state.desk.sessions.is_waiting(tab));
+        assert!(state.desk.sessions.get(tab).is_some());
+        assert_eq!(state.desk.sessions.cwd(tab), Some(folder));
+    }
+}
+
+#[test]
+fn the_window_wakes_when_a_silent_program_stops_looking_busy() {
+    let mut state = test_state();
+    let effects = state.desk.open(Placement::Tab);
+    state.apply(effects);
+    let tab = state.desk.workspace.active_tab().unwrap();
+    let session = state.desk.sessions.get(tab).unwrap();
+    session.terminal().feed(b"\x1b]133;C\x07");
+    let now = Instant::now();
+    let end = session.terminal().screen().program_working_until(now);
+    let wake = state.about_to_wait(now);
+    assert!(end.is_some());
+    assert!(wake.is_some_and(|wake| Some(wake) <= end));
 }

@@ -16,7 +16,7 @@ const WEAVE_SIZE: i32 = 14;
 pub struct TabRow {
     pub widget: gtk::ListBoxRow,
     pub id: SessionId,
-    slot: Slot,
+    pub(super) slot: Slot,
     icon: gtk::Image,
     name: gtk::Label,
     look: Cell<Option<(Option<Swatch>, Appearance)>>,
@@ -61,8 +61,8 @@ impl TabRow {
         }
     }
 
-    pub fn update(&self, title: &str, working: bool, phase: f32) {
-        self.slot.update(working, phase);
+    pub fn update(&self, title: &str, working: bool) {
+        self.slot.set_working(working);
         if self.name.text().as_str() != title {
             self.name.set_text(title);
         }

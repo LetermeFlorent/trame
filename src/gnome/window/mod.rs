@@ -4,6 +4,7 @@ mod layers;
 mod pointer;
 mod setup;
 pub(super) mod timer;
+mod weaving;
 mod whole;
 
 use std::cell::{Cell, RefCell};
@@ -44,6 +45,7 @@ pub struct WindowCtx {
     pub notices: RefCell<GnomeNotices>,
     pub stack: gtk::Overlay,
     pub timer: RefCell<Option<gtk::glib::SourceId>>,
+    pub weaving: RefCell<Option<gtk::glib::SourceId>>,
     pub menu_tab: Cell<Option<SessionId>>,
 }
 

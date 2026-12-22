@@ -10,7 +10,7 @@ use trame::workspace::Pane;
 use super::{Leaf, offline};
 use crate::gnome::editor::Editor;
 use crate::gnome::panes::detach;
-use crate::gnome::sidebar::weave::{WEAVE_PERIOD, texture};
+use crate::gnome::sidebar::weave::woven;
 use crate::gnome::state::WindowState;
 use crate::gnome::view::TermView;
 pub use badge::{HostBadge, host_label};
@@ -64,17 +64,30 @@ impl Leaf {
 }
 
 impl Leaf {
+    pub fn is_weaving(&self) -> bool {
+        pages(&self.view).any(|page| page.icon().is_some())
+    }
+
+    pub fn weave(&self, step: u32) {
+        let texture = self.woven(step);
+        for page in pages(&self.view).filter(|page| page.icon().is_some()) {
+            page.set_icon(texture.as_ref());
+        }
+    }
+
+    fn woven(&self, step: u32) -> Option<gtk::gdk::MemoryTexture> {
+        woven(TAB_ICON * self.bar.scale_factor(), &self.bar.color(), step)
+    }
+
     fn sync_page(&self, page: &adw::TabPage, id: SessionId, state: &WindowState) {
         let title = state.tab_title(id);
         if page.title() != title {
             page.set_title(&title);
         }
         let sessions = &state.desk.sessions;
-        if sessions.working(id) {
-            let phase = state.motion.phase(WEAVE_PERIOD);
-            page.set_icon(texture(TAB_ICON, &self.bar.color(), phase).as_ref());
-        } else if page.icon().is_some() {
-            page.set_icon(None::<&gtk::gio::Icon>);
+        let working = sessions.working(id);
+        if working != page.icon().is_some() {
+            page.set_icon(self.woven(0).filter(|_| working).as_ref());
         }
         if page.needs_attention() != sessions.is_waiting(id) {
             page.set_needs_attention(sessions.is_waiting(id));

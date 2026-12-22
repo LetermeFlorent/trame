@@ -100,6 +100,7 @@ pub(super) fn assemble_ctx(parts: CtxParts<'_>) -> Rc<WindowCtx> {
         notices: RefCell::new(GnomeNotices::default()),
         stack,
         timer: RefCell::new(None),
+        weaving: RefCell::new(None),
         menu_tab: Cell::new(None),
     });
     *parts.session_slot.borrow_mut() = Rc::downgrade(&ctx);

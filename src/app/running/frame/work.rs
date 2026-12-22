@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use super::Running;
 
-const WORK_FRAME: Duration = Duration::from_millis(33);
+const WORK_FRAME: Duration = Duration::from_millis(66);
 
 impl Running {
     pub(in crate::app::running) fn work_wake(&mut self, now: Instant) -> Option<Instant> {

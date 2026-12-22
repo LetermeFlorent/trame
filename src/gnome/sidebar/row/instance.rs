@@ -23,7 +23,7 @@ pub struct InstanceRow {
     pub widget: gtk::ListBoxRow,
     pub id: InstanceId,
     avatar: adw::Avatar,
-    slot: Slot,
+    pub(super) slot: Slot,
     pub(in crate::gnome::sidebar) name: gtk::Label,
     pub(in crate::gnome::sidebar) ends: gtk::Overlay,
     count: gtk::Label,
@@ -80,7 +80,7 @@ impl InstanceRow {
         }
     }
 
-    pub fn update(&self, inst: &Instance, desk: &Desk, phase: f32) {
+    pub fn update(&self, inst: &Instance, desk: &Desk) {
         self.rename(&inst.shown_name(desk.strings.instance_name));
         let count = inst.tab_count().to_string();
         if self.count.text() != count {
@@ -90,7 +90,7 @@ impl InstanceRow {
             self.chevron.queue_draw();
         }
         let working = inst.tabs().into_iter().any(|id| desk.sessions.working(id));
-        self.slot.update(working, phase);
+        self.slot.set_working(working);
     }
 
     fn rename(&self, name: &str) {

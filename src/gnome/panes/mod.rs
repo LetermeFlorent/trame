@@ -59,6 +59,16 @@ impl PaneViews {
         &self.root
     }
 
+    pub fn is_weaving(&self) -> bool {
+        self.leaves.values().any(Leaf::is_weaving)
+    }
+
+    pub fn weave(&self, step: u32) {
+        for leaf in self.leaves.values() {
+            leaf.weave(step);
+        }
+    }
+
     pub fn sync_modals(&self, state: &WindowState, picture: &PictureOverlay) {
         let blocked = picture.is_open() || state.modal_open();
         for view in self.views.values() {

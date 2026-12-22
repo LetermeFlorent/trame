@@ -8,7 +8,6 @@ use trame::workspace::{PaneLayout, Snapshot, WindowSnapshot};
 
 use super::WindowState;
 
-const WORK_FRAME: Duration = Duration::from_millis(33);
 const GLIDE_FRAME: Duration = Duration::from_millis(16);
 const SAVE_DELAY: Duration = Duration::from_millis(10);
 
@@ -97,27 +96,19 @@ impl WindowState {
         self.apply(save.effects);
         let text = self.desk.transcript_deadline(now);
         let secret = self.desk.sessions.secret_deadline(now);
+        let quiet = self.desk.sessions.quiet_deadline(now);
         let remote = self.desk.redial(now);
         self.apply(remote.effects);
-        let work = self.work_deadline(now);
         self.motion.tick(now);
         let glide = self.motion.is_busy().then_some(now + GLIDE_FRAME);
         save.value
             .into_iter()
             .chain(text)
             .chain(secret)
+            .chain(quiet)
             .chain(remote.value)
-            .chain(work)
             .chain(glide)
             .chain(self.desk.power.deadline())
             .min()
-    }
-
-    fn work_deadline(&mut self, now: Instant) -> Option<Instant> {
-        if !self.frame.shows_work() || self.hidden {
-            return None;
-        }
-        let next = self.motion.now() + WORK_FRAME;
-        Some(if next <= now { now + WORK_FRAME } else { next })
     }
 }

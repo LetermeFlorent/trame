@@ -4,7 +4,6 @@ use trame::workspace::Workspace;
 use super::Sidebar;
 use super::emblem::Paint;
 use super::row::Row;
-use super::weave::WEAVE_PERIOD;
 use crate::gnome::state::WindowState;
 
 pub(super) fn items(ws: &Workspace) -> Vec<SidebarItem> {
@@ -23,23 +22,33 @@ impl Sidebar {
         let desk = &s.desk;
         let ws = &desk.workspace;
         let items = items(ws);
-        let phase = s.motion.phase(WEAVE_PERIOD);
         let mut rows = self.rows.borrow_mut();
         if rows.iter().map(Row::item).ne(items.iter().copied()) {
             self.rebuild(&mut rows, items);
         }
         for row in rows.iter() {
-            self.sync_row(row, s, phase);
+            self.sync_row(row, s);
         }
         self.select(ws, &rows);
     }
 
-    fn sync_row(&self, row: &Row, s: &WindowState, phase: f32) {
+    pub fn is_weaving(&self) -> bool {
+        self.rows.borrow().iter().any(|row| row.slot().is_working())
+    }
+
+    pub fn weave(&self, step: u32) {
+        let rows = self.rows.borrow();
+        for slot in rows.iter().map(Row::slot).filter(|slot| slot.is_working()) {
+            slot.weave(step);
+        }
+    }
+
+    fn sync_row(&self, row: &Row, s: &WindowState) {
         let desk = &s.desk;
         match row {
             Row::Instance(row) => {
                 if let Some(inst) = desk.workspace.instance(row.id) {
-                    row.update(inst, desk, phase);
+                    row.update(inst, desk);
                     row.paint(inst, desk, &self.swatches);
                 }
             }
@@ -49,7 +58,7 @@ impl Sidebar {
                     self.swatches.class_for(&desk.theme, c, Paint::Icon)
                 });
                 let working = desk.sessions.working(row.id);
-                row.update(&s.tab_title(row.id), working, phase);
+                row.update(&s.tab_title(row.id), working);
             }
         }
     }

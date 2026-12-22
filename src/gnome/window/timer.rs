@@ -5,9 +5,9 @@ use adw::prelude::*;
 use gtk::glib;
 use trame::session::SessionEvent;
 
-use super::WindowCtx;
 use super::actions::configure_pane;
 use super::input::raise_if_asked;
+use super::{WindowCtx, weaving};
 use crate::gnome::dialogs::confirm;
 use crate::gnome::pixels;
 use crate::gnome::prefs::density;
@@ -26,6 +26,7 @@ fn update(ctx: &Rc<WindowCtx>, redraw: bool) {
     raise_if_asked(ctx);
     sync_panes_and_chrome(ctx, redraw);
     confirm::sync(ctx);
+    weaving::follow(ctx);
     schedule_wake(ctx);
 }
 

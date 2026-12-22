@@ -5,6 +5,7 @@ mod tab;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use crate::gnome::sidebar::weave::Slot;
 use adw::prelude::*;
 use gtk::glib;
 use trame::ui::frame::SidebarItem;
@@ -44,6 +45,13 @@ impl Row {
         match self {
             Self::Instance(row) => &row.widget,
             Self::Tab(row) => &row.widget,
+        }
+    }
+
+    pub fn slot(&self) -> &Slot {
+        match self {
+            Self::Instance(row) => &row.slot,
+            Self::Tab(row) => &row.slot,
         }
     }
 

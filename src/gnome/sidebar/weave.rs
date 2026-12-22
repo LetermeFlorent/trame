@@ -1,10 +1,11 @@
-use std::cell::Cell;
-use std::rc::Rc;
+mod sheet;
+mod slot;
 
-use adw::prelude::*;
 use gtk::{cairo, gdk, glib};
 
-pub const WEAVE_PERIOD: f32 = 2.4;
+pub use sheet::{STEP, step_at, woven};
+pub use slot::Slot;
+
 const VIEW: f64 = 240.0;
 const THREAD: f64 = 28.0;
 const START: f64 = 22.0;
@@ -43,47 +44,6 @@ const STRANDS: [Strand; 8] = [
     strand(false, 146.0, 183.0, 218.0, false),
 ];
 
-pub struct Slot {
-    stack: gtk::Stack,
-    area: gtk::DrawingArea,
-    phase: Rc<Cell<f32>>,
-}
-
-impl Slot {
-    pub fn new(icon: &impl IsA<gtk::Widget>, size: i32) -> Self {
-        let phase = Rc::new(Cell::new(0.0));
-        let area = gtk::DrawingArea::builder()
-            .content_width(size)
-            .content_height(size)
-            .halign(gtk::Align::Center)
-            .valign(gtk::Align::Center)
-            .build();
-        let shown = phase.clone();
-        area.set_draw_func(move |area, cr, width, height| {
-            let side = f64::from(width.min(height));
-            let _ = draw_weaving(cr, side, ink(&area.color()), f64::from(shown.get()));
-        });
-        let stack = gtk::Stack::new();
-        stack.add_named(icon, Some("icon"));
-        stack.add_named(&area, Some("weave"));
-        Self { stack, area, phase }
-    }
-
-    pub fn widget(&self) -> &gtk::Stack {
-        &self.stack
-    }
-
-    pub fn update(&self, working: bool, phase: f32) {
-        let name = if working { "weave" } else { "icon" };
-        if self.stack.visible_child_name().as_deref() != Some(name) {
-            self.stack.set_visible_child_name(name);
-        }
-        if working && self.phase.replace(phase) != phase {
-            self.area.queue_draw();
-        }
-    }
-}
-
 type Ink = (f64, f64, f64, f64);
 
 fn ink(color: &gdk::RGBA) -> Ink {
@@ -96,7 +56,7 @@ fn ink(color: &gdk::RGBA) -> Ink {
     )
 }
 
-pub fn texture(side: i32, color: &gdk::RGBA, phase: f32) -> Option<gdk::MemoryTexture> {
+fn texture(side: i32, color: &gdk::RGBA, phase: f32) -> Option<gdk::MemoryTexture> {
     let surface = cairo::ImageSurface::create(cairo::Format::ARgb32, side, side).ok()?;
     let cr = cairo::Context::new(&surface).ok()?;
     draw_weaving(&cr, f64::from(side), ink(color), f64::from(phase)).ok()?;
@@ -177,6 +137,8 @@ fn rounded(cr: &cairo::Context, rect: (f64, f64, f64, f64), radius: f64) {
 
 #[cfg(test)]
 mod tests {
+    use gtk::prelude::*;
+
     use super::*;
 
     #[test]
