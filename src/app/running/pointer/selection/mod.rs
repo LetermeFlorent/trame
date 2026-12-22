@@ -6,6 +6,7 @@ mod links;
 mod pictures;
 mod report;
 
+pub(in crate::app::running) use clipboard::Copied;
 pub(super) use links::LinkHover;
 pub(in crate::app::running) use pictures::{HoverPreview, PictureView};
 
@@ -98,7 +99,7 @@ impl Running {
         let Some(pane) = self.frame.pane(pane_id) else {
             return false;
         };
-        let Some(id) = pane.active else {
+        let Some(id) = pane.active.filter(|id| !self.documents.contains_key(id)) else {
             return false;
         };
         let cell = self.cell_in_pane(pane, point);

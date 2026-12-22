@@ -1,8 +1,11 @@
 mod document;
+mod keys;
 mod typing;
 
 use std::collections::{HashMap, HashSet};
+use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant, SystemTime};
 
 use trame::desk::FolderTarget;
 use trame::files::home_dir;
@@ -13,6 +16,10 @@ use trame::workspace::{FileRow, create_entry, new_entry_path, visible_rows};
 
 use crate::app::running::Running;
 
+const LOOK_EVERY: Duration = Duration::from_secs(1);
+
+type Stamps = Vec<(PathBuf, Option<SystemTime>)>;
+
 #[derive(Default)]
 pub(super) struct FileBrowser {
     root: Option<PathBuf>,
@@ -20,10 +27,35 @@ pub(super) struct FileBrowser {
     pages: HashMap<PathBuf, usize>,
     rows: Vec<FileRow>,
     first: usize,
+    stamps: Stamps,
+    next_look: Option<Instant>,
 }
 
 impl FileBrowser {
+    fn stamps(&self) -> Stamps {
+        let mut stamps: Stamps = self
+            .root
+            .iter()
+            .chain(&self.expanded)
+            .map(|folder| {
+                let changed = fs::metadata(folder).and_then(|found| found.modified());
+                (folder.clone(), changed.ok())
+            })
+            .collect();
+        stamps.sort();
+        stamps
+    }
+
+    fn follow_disk(&mut self) -> bool {
+        let stale = self.stamps() != self.stamps;
+        if stale {
+            self.reload();
+        }
+        stale
+    }
+
     fn reload(&mut self) {
+        self.stamps = self.stamps();
         self.rows = match self.root.as_deref().filter(|root| root.is_dir()) {
             Some(root) => visible_rows(root, &self.expanded, &self.pages),
             None => Vec::new(),
@@ -69,6 +101,21 @@ impl Running {
             first: self.tree.first,
         };
         self.frame.place_files(&mut self.text, &listing);
+    }
+
+    pub(super) fn files_wake(&mut self, now: Instant) -> Option<Instant> {
+        let watched = self.desk.workspace.file_tree.open && self.view.window_focused;
+        if !watched || self.tree.root.is_none() {
+            self.tree.next_look = None;
+            return None;
+        }
+        if self.tree.next_look.is_none_or(|due| due <= now) {
+            self.tree.next_look = Some(now + LOOK_EVERY);
+            if self.tree.follow_disk() {
+                self.changed();
+            }
+        }
+        self.tree.next_look
     }
 
     pub(super) fn toggle_files(&mut self) {

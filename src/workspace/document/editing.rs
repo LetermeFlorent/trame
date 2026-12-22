@@ -1,64 +1,90 @@
 use std::time::Instant;
 
-use super::Document;
-use super::cursor::{next_boundary, previous_boundary};
+use super::history::{Change, end_of};
+use super::{Document, Move, Spot};
 
 impl Document {
     pub fn insert(&mut self, text: &str) -> bool {
-        if !self.takes_input() || text.is_empty() {
-            return false;
-        }
         let text = text.replace("\r\n", "\n").replace('\r', "\n");
-        let rest = self.lines[self.line].split_off(self.column);
-        let mut parts = text.split('\n');
-        if let Some(head) = parts.next() {
-            self.lines[self.line].push_str(head);
-        }
-        for part in parts {
-            self.line += 1;
-            self.lines.insert(self.line, part.to_owned());
-        }
-        self.column = self.lines[self.line].len();
-        self.lines[self.line].push_str(&rest);
-        self.touch()
+        let (from, to) = self.selection().unwrap_or((self.cursor, self.cursor));
+        !text.is_empty() && self.edit(from, to, &text, true)
     }
 
-    pub fn erase_back(&mut self) -> bool {
-        if !self.takes_input() || (self.line == 0 && self.column == 0) {
-            return false;
-        }
-        match self.column {
-            0 => {
-                let joined = self.lines.remove(self.line);
-                self.line -= 1;
-                self.column = self.lines[self.line].len();
-                self.lines[self.line].push_str(&joined);
-            }
-            _ => {
-                let start = previous_boundary(&self.lines[self.line], self.column);
-                self.lines[self.line].replace_range(start..self.column, "");
-                self.column = start;
-            }
-        }
-        self.touch()
+    pub fn cut(&mut self) -> bool {
+        self.selection()
+            .is_some_and(|(from, to)| self.edit(from, to, "", false))
     }
 
-    pub fn erase_forward(&mut self) -> bool {
+    pub fn erase(&mut self, step: Move) -> bool {
+        let here = self.cursor;
+        let (from, to) = self.selection().unwrap_or(match step {
+            Move::Left => (self.before(here), here),
+            Move::WordLeft => (self.word_before(here), here),
+            Move::Right => (here, self.after(here)),
+            Move::WordRight => (here, self.word_after(here)),
+            _ => (here, here),
+        });
+        from != to && self.edit(from, to, "", false)
+    }
+
+    pub fn undo(&mut self) -> bool {
         if !self.takes_input() {
             return false;
         }
-        let current = &self.lines[self.line];
-        if self.column < current.len() {
-            let end = next_boundary(current, self.column);
-            self.lines[self.line].replace_range(self.column..end, "");
-            return self.touch();
-        }
-        if self.line + 1 >= self.lines.len() {
+        let Some(change) = self.history.undo() else {
+            return false;
+        };
+        let to = end_of(change.at, &change.added);
+        self.swap(change.at, to, &change.removed);
+        self.touch()
+    }
+
+    pub fn redo(&mut self) -> bool {
+        if !self.takes_input() {
             return false;
         }
-        let joined = self.lines.remove(self.line + 1);
-        self.lines[self.line].push_str(&joined);
+        let Some(change) = self.history.redo() else {
+            return false;
+        };
+        let to = end_of(change.at, &change.removed);
+        self.swap(change.at, to, &change.added);
         self.touch()
+    }
+
+    fn edit(&mut self, from: Spot, to: Spot, text: &str, typed: bool) -> bool {
+        if !self.takes_input() {
+            return false;
+        }
+        self.replace(from, to, text, typed);
+        self.touch()
+    }
+
+    pub(super) fn replace(&mut self, from: Spot, to: Spot, text: &str, typed: bool) {
+        let removed = self.between(from, to);
+        self.swap(from, to, text);
+        self.history.record(Change {
+            at: from,
+            removed,
+            added: text.to_owned(),
+            typed,
+        });
+    }
+
+    fn swap(&mut self, from: Spot, to: Spot, text: &str) {
+        let tail = self.lines[to.0][to.1..].to_owned();
+        self.lines[from.0].truncate(from.1);
+        let mut parts = text.split('\n');
+        self.lines[from.0].push_str(parts.next().unwrap_or_default());
+        self.lines
+            .splice(from.0 + 1..to.0 + 1, parts.map(str::to_owned));
+        self.cursor = end_of(from, text);
+        self.lines[self.cursor.0].push_str(&tail);
+        self.anchor = None;
+        self.goal = None;
+        match self.cursor.0 == to.0 {
+            true if from.0 == to.0 => self.folds.forget(from.0),
+            _ => self.folds.clear(),
+        }
     }
 
     fn touch(&mut self) -> bool {

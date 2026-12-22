@@ -13,11 +13,12 @@ mod transfer;
 mod tree;
 
 pub use document::{
-    Document, LineKind, Move, Picture, PreviewLine, SAVE_PAUSE, is_markdown, preview, shown_text,
+    Document, LineKind, Move, Picture, PreviewLine, Ruler, SAVE_PAUSE, Shown, Spot, is_markdown,
+    preview, shown_text,
 };
 pub use filetree::{
-    FileEntry, FileRow, FileTree, PAGE, create_entry, list_capped, list_folder, new_entry_path,
-    visible_rows,
+    FileEntry, FileRow, FileTree, PAGE, Splice, create_entry, list_capped, list_folder,
+    new_entry_path, splices, visible_rows,
 };
 pub use instance::{Instance, InstanceId};
 pub use marks::{TabMark, clean_name};

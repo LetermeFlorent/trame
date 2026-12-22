@@ -4,7 +4,8 @@ use std::path::PathBuf;
 use std::collections::{HashMap, HashSet};
 
 use super::{
-    FileEntry, FileTree, PAGE, create_entry, list_capped, list_folder, new_entry_path, visible_rows,
+    FileEntry, FileTree, PAGE, Splice, create_entry, list_capped, list_folder, new_entry_path,
+    splices, visible_rows,
 };
 use crate::preferences::Preferences;
 use crate::workspace::{TabSnapshot, Workspace};
@@ -177,4 +178,60 @@ fn creating_an_entry_never_overwrites() {
     let kept = fs::read_to_string(&file).unwrap();
     fs::remove_dir_all(&root).unwrap();
     assert_eq!(kept, "kept");
+}
+
+fn random_entries(random: &mut impl FnMut(usize) -> usize, most: usize) -> Vec<FileEntry> {
+    let mut entries: Vec<FileEntry> = (0..random(most + 1))
+        .map(|_| {
+            let letter = b"aBcDe"[random(5)] as char;
+            let name = format!("{letter}{}", random(12));
+            FileEntry {
+                path: PathBuf::from("/x").join(&name),
+                name,
+                folder: random(3) == 0,
+            }
+        })
+        .collect();
+    entries.sort_by_cached_key(|e| (!e.folder, e.name.to_lowercase(), e.name.clone()));
+    entries.dedup();
+    entries
+}
+
+fn spliced(old: &[FileEntry], found: &[Splice]) -> Vec<FileEntry> {
+    let mut list = old.to_vec();
+    for splice in found {
+        let end = splice.at + splice.removed;
+        list.splice(splice.at..end, splice.added.iter().cloned());
+    }
+    list
+}
+
+#[test]
+fn a_changed_folder_keeps_every_entry_that_stayed() {
+    for seed in 1..=2000_u64 {
+        let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let mut random = |limit: usize| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as usize % limit
+        };
+        let old = random_entries(&mut random, 30);
+        let new = random_entries(&mut random, 30);
+        let found = splices(&old, new.clone());
+        assert_eq!(spliced(&old, &found), new, "seed {seed}");
+        let stayed = old.iter().filter(|entry| new.contains(entry)).count();
+        let removed: usize = found.iter().map(|splice| splice.removed).sum();
+        let added: usize = found.iter().map(|splice| splice.added.len()).sum();
+        let least = (old.len() - stayed, new.len() - stayed);
+        assert_eq!((removed, added), least, "seed {seed}");
+    }
+}
+
+#[test]
+fn the_same_folder_changes_nothing() {
+    let mut random = |limit: usize| limit / 2;
+    let entries = random_entries(&mut random, 40);
+    assert_eq!(splices(&entries, entries.clone()), []);
+    assert_eq!(splices(&[], Vec::new()), []);
 }

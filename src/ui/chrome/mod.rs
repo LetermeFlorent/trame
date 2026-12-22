@@ -8,7 +8,7 @@ mod sidebar;
 mod tabbar;
 mod titlebar;
 
-pub use document::{document_line, document_rows, document_style, draw_document};
+pub use document::{document_spot, draw_document, with_ruler};
 pub use icons::Icon;
 pub use overlay::{
     HoverPreviewFrame, LoaderProgress, LoaderView, PictureButton, PictureFrame, draw_editor,

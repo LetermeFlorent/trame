@@ -1,25 +1,25 @@
-mod file;
 mod markup;
 mod preview;
 mod saver;
 #[cfg(test)]
 mod tests;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::Path;
+use std::ptr;
 use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::{gio, glib};
 use trame::desk::Desk;
+use trame::files::{Loaded, TextFile};
 use trame::locale::Strings;
 use trame::log_error;
 use trame::session::SessionId;
 
-use file::Loaded;
-pub use markup::{is_image, is_markdown, pango_markup};
-use saver::Saver;
+pub use markup::{is_image, is_markdown};
+use saver::{Saver, fill};
 
 const MARGIN: i32 = 12;
 
@@ -28,48 +28,66 @@ type SaverSlot = Rc<RefCell<Option<Rc<Saver>>>>;
 pub struct Editor {
     pub widget: gtk::Overlay,
     text: gtk::TextView,
-    _saver: SaverSlot,
+    banner: adw::Banner,
+    toggle: Option<gtk::ToggleButton>,
+    strings: Cell<&'static Strings>,
+    saver: SaverSlot,
 }
 
 impl Editor {
-    pub fn open(path: &Path, strings: &Strings) -> Self {
-        let buffer = gtk::TextBuffer::new(None);
-        let text = text_view(&buffer);
-        let banner = adw::Banner::new(strings.file_partial);
-        let source = scrolled(&text);
-        let body = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        body.append(&banner);
-        body.append(&source);
+    pub fn open(path: &Path, strings: &'static Strings) -> Self {
         let widget = gtk::Overlay::new();
-        if is_image(path) {
-            let picture = gtk::Picture::for_filename(path);
-            picture.set_content_fit(gtk::ContentFit::ScaleDown);
-            picture.set_can_shrink(true);
-            widget.set_child(Some(&picture));
-            return Self {
-                widget,
-                text,
-                _saver: SaverSlot::default(),
-            };
+        let text = text_view(&gtk::TextBuffer::new(None));
+        let banner = adw::Banner::new(strings.file_partial);
+        let mut editor = Self {
+            widget,
+            text,
+            banner,
+            toggle: None,
+            strings: Cell::new(strings),
+            saver: SaverSlot::default(),
+        };
+        match is_image(path) {
+            true => editor.show_picture(path),
+            false => editor.show_text(path, strings),
         }
-        match is_markdown(path) {
-            true => preview::markdown_views(&widget, &body, &text, strings),
-            false => widget.set_child(Some(&body)),
+        editor
+    }
+
+    fn show_picture(&self, path: &Path) {
+        let picture = gtk::Picture::for_filename(path);
+        picture.set_content_fit(gtk::ContentFit::ScaleDown);
+        picture.set_can_shrink(true);
+        self.widget.set_child(Some(&picture));
+    }
+
+    fn show_text(&mut self, path: &Path, strings: &Strings) {
+        let body = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        body.append(&self.banner);
+        body.append(&scrolled(&self.text));
+        self.toggle = is_markdown(path)
+            .then(|| preview::markdown_views(&self.widget, &body, &self.text, strings));
+        if self.toggle.is_none() {
+            self.widget.set_child(Some(&body));
         }
-        let saver = SaverSlot::default();
-        load_later(path, &text, &banner, &saver);
-        let weak = Rc::downgrade(&saver);
-        widget.connect_unmap(move |_| {
+        load_later(path, &self.text, &self.banner, &self.saver);
+        let weak = Rc::downgrade(&self.saver);
+        self.widget.connect_unmap(move |_| {
             if let Some(slot) = weak.upgrade()
                 && let Some(saver) = slot.borrow().as_ref()
             {
                 saver.flush();
             }
         });
-        Self {
-            widget,
-            text,
-            _saver: saver,
+    }
+
+    fn label(&self, strings: &'static Strings) {
+        if ptr::eq(self.strings.replace(strings), strings) {
+            return;
+        }
+        self.banner.set_title(strings.file_partial);
+        if let Some(toggle) = &self.toggle {
+            toggle.set_tooltip_text(Some(strings.edit_preview));
         }
     }
 
@@ -79,7 +97,7 @@ impl Editor {
 
     #[cfg(test)]
     fn loaded(&self) -> bool {
-        self._saver.borrow().is_some()
+        self.saver.borrow().is_some()
     }
 }
 
@@ -92,21 +110,22 @@ fn load_later(path: &Path, text: &gtk::TextView, banner: &adw::Banner, saver: &S
     );
     glib::spawn_future_local(async move {
         let read = path.clone();
-        let loaded = match gio::spawn_blocking(move || file::load(&read)).await {
+        let read = gio::spawn_blocking(move || TextFile::load(&read)).await;
+        let (file, loaded) = match read {
             Ok(Ok(loaded)) => loaded,
-            Ok(Err(error)) => {
-                log_error!("a file could not open: {error}");
-                Loaded::default()
+            failed => {
+                if let Ok(Err(error)) = failed {
+                    log_error!("a file could not open: {error}");
+                }
+                (TextFile::unread(&path), Loaded::default())
             }
-            Err(_) => Loaded::default(),
         };
         let buffer = text.buffer();
-        buffer.set_text(&loaded.text);
+        buffer.begin_irreversible_action();
+        fill(&text, &banner, &loaded);
+        buffer.end_irreversible_action();
         buffer.place_cursor(&buffer.start_iter());
-        text.set_editable(loaded.editable);
-        text.set_cursor_visible(loaded.editable);
-        banner.set_revealed(!loaded.editable && !loaded.text.is_empty());
-        saver.replace(Some(Saver::watch(path, &buffer)));
+        saver.replace(Some(Saver::watch(file, &text, &banner)));
     });
 }
 
@@ -143,7 +162,8 @@ pub fn keep_editors(editors: &mut HashMap<SessionId, Editor>, desk: &Desk) {
         if let Some(path) = ws.tab_editor(id) {
             editors
                 .entry(id)
-                .or_insert_with(|| Editor::open(path, desk.strings));
+                .or_insert_with(|| Editor::open(path, desk.strings))
+                .label(desk.strings);
         }
     }
 }

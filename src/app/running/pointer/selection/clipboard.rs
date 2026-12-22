@@ -1,3 +1,5 @@
+use std::cell::RefCell;
+
 use trame::log_error;
 use trame::session::SessionId;
 
@@ -5,10 +7,13 @@ use super::Running;
 
 impl Running {
     pub(in crate::app::running) fn copy_selection(&self) {
+        if let Some(id) = self.active_document() {
+            return self.copy_document(id);
+        }
         let session = self.desk.sessions.active(&self.desk.workspace);
         let text = session.and_then(|session| session.terminal().screen().selected_text());
         if let Some(text) = text {
-            write_clipboard(&text);
+            self.copied.write(&text);
         }
     }
 
@@ -32,7 +37,7 @@ impl Running {
         let text = session.and_then(|session| session.terminal().screen_mut().take_clipboard());
         let focused = self.view.window_focused && self.desk.workspace.active_tab() == Some(id);
         if let Some(text) = text.filter(|_| focused) {
-            write_clipboard(&text);
+            self.copied.write(&text);
         }
     }
 
@@ -56,10 +61,24 @@ impl Running {
     }
 }
 
-fn write_clipboard(text: &str) {
-    let written = arboard::Clipboard::new().and_then(|mut clipboard| clipboard.set_text(text));
-    if let Err(error) = written {
-        log_error!("the clipboard could not be written: {error}");
+#[derive(Default)]
+pub(in crate::app::running) struct Copied(RefCell<Option<arboard::Clipboard>>);
+
+impl Copied {
+    pub(in crate::app::running) fn write(&self, text: &str) {
+        let mut kept = self.0.borrow_mut();
+        let opened = match kept.take() {
+            Some(clipboard) => Ok(clipboard),
+            None => arboard::Clipboard::new(),
+        };
+        let written = opened.and_then(|mut clipboard| {
+            clipboard.set_text(text)?;
+            Ok(clipboard)
+        });
+        match written {
+            Ok(clipboard) => *kept = Some(clipboard),
+            Err(error) => log_error!("the clipboard could not be written: {error}"),
+        }
     }
 }
 

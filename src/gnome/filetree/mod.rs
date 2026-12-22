@@ -1,4 +1,5 @@
 mod listing;
+mod live;
 mod menu;
 mod wire;
 
@@ -35,6 +36,7 @@ pub struct FilePanel {
     stack: gtk::Stack,
     pub list: gtk::ListView,
     root: RefCell<Option<PathBuf>>,
+    listed: live::Listed,
     opener: Opener,
 }
 
@@ -55,6 +57,7 @@ impl FilePanel {
             stack,
             list,
             root: RefCell::new(None),
+            listed: live::Listed::default(),
             opener,
         }
     }
@@ -98,14 +101,14 @@ impl FilePanel {
     }
 
     pub fn reload(&self) {
-        let root = self.root();
-        self.show(root.as_deref().filter(|path| path.is_dir()));
+        live::refresh_all(&self.listed);
     }
 
     fn show(&self, shown: Option<&Path>) {
         match shown {
             Some(path) => {
-                self.list.set_model(Some(&listing::model(path)));
+                self.list
+                    .set_model(Some(&listing::model(path, &self.listed)));
                 self.stack.set_visible_child_name(LISTED);
             }
             None => {
@@ -165,7 +168,7 @@ fn tree_section(list: &gtk::ListView) -> (gtk::Box, gtk::Stack, gtk::Button) {
     let open = gtk::Button::builder()
         .halign(gtk::Align::Center)
         .valign(gtk::Align::Center)
-        .css_classes(["pill", "suggested-action"])
+        .css_classes(["suggested-action"])
         .build();
     let scroll = gtk::ScrolledWindow::builder()
         .hscrollbar_policy(gtk::PolicyType::Never)

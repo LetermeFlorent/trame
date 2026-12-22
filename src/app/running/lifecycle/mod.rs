@@ -21,7 +21,7 @@ use trame::render::Scene;
 use trame::ui::FrameView;
 use trame::workspace::Snapshot;
 
-use super::{Memo, Pointer, Running, Selecting};
+use super::{Copied, Memo, Pointer, Running, Selecting};
 use crate::app::notice::Notifier;
 use crate::app::visibility::Visibility;
 use crate::app::{AppEvent, explorer, relay, window};
@@ -83,8 +83,10 @@ impl Running {
         let text = self.desk.transcript_deadline(now);
         let loader = self.loader_wake(now);
         let work = self.work_wake(now);
+        let files = self.files_wake(now);
         let secret = self.desk.sessions.secret_deadline(now);
         let documents = self.save_documents(now);
+        let followed = self.follow_documents(now);
         let remote = self.desk.redial(now);
         self.apply(remote.effects);
         save.into_iter()
@@ -92,8 +94,10 @@ impl Running {
             .chain(retry)
             .chain(loader)
             .chain(work)
+            .chain(files)
             .chain(secret)
             .chain(documents)
+            .chain(followed)
             .chain(remote.value)
             .chain(self.desk.power.deadline())
             .min()
@@ -126,11 +130,13 @@ impl Running {
             settings: None,
             picture: None,
             selecting: Selecting::default(),
+            copied: Copied::default(),
             modifiers: ModifiersState::empty(),
             visibility: Visibility::default(),
             loader: None,
             ime: None,
             documents: HashMap::new(),
+            look_at: None,
             tree: Default::default(),
         }
     }

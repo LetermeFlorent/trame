@@ -12,7 +12,7 @@ pub(super) const CLICK_KINDS: [SelectionKind; 3] = [
 ];
 
 impl Selecting {
-    pub(super) fn count_click(&mut self, cell: Cell) -> usize {
+    pub(in crate::app::running) fn count_click(&mut self, cell: Cell) -> usize {
         let now = Instant::now();
         let count = match self.clicks {
             Some((at, last, count)) if last == cell && now - at < MULTI_CLICK => {

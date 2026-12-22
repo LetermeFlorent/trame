@@ -1,3 +1,4 @@
+mod merge;
 #[cfg(test)]
 mod tests;
 
@@ -7,6 +8,8 @@ use std::io;
 use std::path::{Component, Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+
+pub use merge::{Splice, splices};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct FileTree {
@@ -50,6 +53,10 @@ pub const MAX_LISTED: usize = 5000;
 impl FileEntry {
     pub fn opened(&self) -> Option<&Path> {
         (!self.folder && !self.path.as_os_str().is_empty()).then_some(self.path.as_path())
+    }
+
+    fn order(&self) -> (bool, String, &str) {
+        (!self.folder, self.name.to_lowercase(), &self.name)
     }
 
     fn more(count: usize) -> Self {

@@ -11,6 +11,7 @@ mod tabs;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::time::Instant;
 
 use winit::dpi::PhysicalSize;
 use winit::event::WindowEvent;
@@ -37,7 +38,7 @@ use frame::Loader;
 use keys::Memo;
 pub use lifecycle::WindowSetup;
 use pointer::selection::PictureView;
-use pointer::{Drag, Pointer, Selecting};
+use pointer::{Copied, Drag, Pointer, Selecting};
 use settings::{SettingField, SettingsState};
 pub use tabs::Lifted;
 
@@ -65,12 +66,14 @@ pub struct Running {
     settings: Option<SettingsState>,
     picture: Option<PictureView>,
     selecting: Selecting,
+    copied: Copied,
     modifiers: ModifiersState,
     visibility: Visibility,
     loader: Option<Loader>,
     notifier: Notifier,
     ime: Option<Rect>,
     documents: HashMap<SessionId, Document>,
+    look_at: Option<Instant>,
     tree: files::FileBrowser,
 }
 

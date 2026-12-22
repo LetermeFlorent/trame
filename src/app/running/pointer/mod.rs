@@ -12,6 +12,7 @@ use winit::event_loop::ActiveEventLoop;
 use winit::window::{Cursor, CursorIcon};
 
 use trame::geometry::Point;
+use trame::session::SessionId;
 use trame::ui::Hit;
 
 use super::Running;
@@ -20,7 +21,7 @@ use cursor::hover_cursor_for;
 pub(super) use drag::{Drag, Ghost};
 pub(super) use scroll::Scroll;
 use selection::LinkHover;
-pub(super) use selection::{HoverPreview, Selecting};
+pub(super) use selection::{Copied, HoverPreview, Selecting};
 const MULTI_CLICK: Duration = Duration::from_millis(500);
 
 #[derive(Default)]
@@ -32,6 +33,7 @@ pub(super) struct Pointer {
     pub ghost: Ghost,
     pub preview: Option<HoverPreview>,
     pub wheel: f32,
+    pub document: Option<SessionId>,
 }
 
 impl Running {
@@ -42,11 +44,15 @@ impl Running {
             return;
         }
         self.refresh_hover();
+        if self.drag_document(point) {
+            return;
+        }
         self.terminal_motion(point);
     }
 
     pub(in crate::app::running) fn drop_press(&mut self) {
         self.pointer.pressed = None;
+        self.pointer.document = None;
         self.view.pressed = None;
     }
 

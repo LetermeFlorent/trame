@@ -1,30 +1,29 @@
-use std::cell::RefCell;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use adw::prelude::*;
 use gtk::{gio, glib};
-use trame::log_error;
-use trame::workspace::{FileEntry, list_capped};
+use trame::workspace::FileEntry;
 
 use super::Opener;
+use super::live::{self, Listed, Rest};
 
 const FOLDER_ICON: &str = "folder-symbolic";
 const FILE_ICON: &str = "text-x-generic-symbolic";
 const ROW_SPACING: i32 = 6;
-const PAGE: usize = 300;
 
-struct Rest {
-    entries: RefCell<Vec<FileEntry>>,
-    store: glib::WeakRef<gio::ListStore>,
-}
-
-pub(super) fn model(root: &Path) -> gtk::SingleSelection {
-    let tree = gtk::TreeListModel::new(filled(root.to_path_buf()), false, false, |item| {
-        let entry = entry_of(item)?;
-        entry
-            .folder
-            .then(|| filled(entry.path).upcast::<gio::ListModel>())
-    });
+pub(super) fn model(root: &Path, listed: &Listed) -> gtk::SingleSelection {
+    let folders = listed.clone();
+    let tree = gtk::TreeListModel::new(
+        live::filled(root.to_path_buf(), listed),
+        false,
+        false,
+        move |item| {
+            let entry = entry_of(item)?;
+            entry
+                .folder
+                .then(|| live::filled(entry.path, &folders).upcast::<gio::ListModel>())
+        },
+    );
     gtk::SingleSelection::builder()
         .model(&tree)
         .autoselect(false)
@@ -125,46 +124,13 @@ pub(super) fn entry_of(item: &glib::Object) -> Option<FileEntry> {
         .map(|entry| entry.clone())
 }
 
-fn filled(folder: PathBuf) -> gio::ListStore {
-    let store = gio::ListStore::new::<glib::BoxedAnyObject>();
-    let target = store.clone();
-    glib::spawn_future_local(async move {
-        match gio::spawn_blocking(move || list_capped(&folder, usize::MAX)).await {
-            Ok(Ok(entries)) => push_page(&target, entries),
-            Ok(Err(e)) => log_error!("a folder could not be listed: {e}"),
-            Err(_) => log_error!("a folder listing stopped"),
-        }
-    });
-    store
-}
-
-fn push_page(store: &gio::ListStore, mut entries: Vec<FileEntry>) {
-    let rest = entries.split_off(entries.len().min(PAGE));
-    let mut items: Vec<_> = entries.into_iter().map(glib::BoxedAnyObject::new).collect();
-    if !rest.is_empty() {
-        items.push(glib::BoxedAnyObject::new(Rest {
-            entries: RefCell::new(rest),
-            store: store.downgrade(),
-        }));
-    }
-    store.extend_from_slice(&items);
-}
-
 fn load_more(row: &gtk::TreeListRow) {
     let Some(item) = row.item().and_downcast::<glib::BoxedAnyObject>() else {
         return;
     };
-    let (rest, store) = match item.try_borrow::<Rest>() {
-        Ok(rest) => (rest.entries.take(), rest.store.upgrade()),
-        Err(_) => return,
-    };
-    let Some(store) = store.filter(|_| !rest.is_empty()) else {
-        return;
-    };
     glib::idle_add_local_once(move || {
-        if let Some(at) = store.find(&item) {
-            store.remove(at);
+        if let Ok(rest) = item.try_borrow::<Rest>() {
+            rest.show_page();
         }
-        push_page(&store, rest);
     });
 }

@@ -27,32 +27,52 @@ pub fn is_image(path: &std::path::Path) -> bool {
         .is_some_and(|ext| KINDS.iter().any(|kind| ext.eq_ignore_ascii_case(kind)))
 }
 
-pub fn preview_part(text: &str, max: usize) -> &str {
-    if text.len() <= max {
-        return text;
-    }
-    let end = (0..=max)
-        .rev()
-        .find(|at| text.is_char_boundary(*at))
-        .unwrap_or(0);
-    let cut = &text[..end];
-    cut.rfind('\n').map_or(cut, |line| &cut[..line])
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Look {
+    Bold,
+    Italic,
+    Strike,
+    Code,
+    Raised,
+    Lowered,
+    Heading(u8),
+    Link(String),
 }
 
-pub fn pango_markup(markdown: &str) -> String {
+#[derive(Debug, PartialEq, Eq)]
+pub struct Span {
+    pub start: usize,
+    pub end: usize,
+    pub look: Look,
+}
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Piece {
+    pub text: String,
+    pub spans: Vec<Span>,
+}
+
+pub fn styled(markdown: &str, size: usize) -> Vec<Piece> {
     let mut markup = Markup::default();
     for event in Parser::new_ext(markdown, OPTIONS) {
+        if markup.text.len() >= size && !matches!(event, Event::End(_)) {
+            markup.cut();
+        }
         markup.push(event);
     }
-    markup
-        .text
-        .truncate(markup.text.trim_end_matches('\n').len());
-    markup.text
+    markup.trim_lines();
+    markup.cut();
+    markup.pieces
 }
 
 #[derive(Default)]
 struct Markup {
+    pieces: Vec<Piece>,
     text: String,
+    length: usize,
+    ended_lines: usize,
+    looks: Vec<(usize, Look)>,
+    spans: Vec<Span>,
     lists: Vec<Option<u64>>,
     cells: usize,
     fresh: bool,
@@ -67,9 +87,13 @@ impl Markup {
             | Event::Html(text)
             | Event::InlineHtml(text)
             | Event::InlineMath(text)
-            | Event::DisplayMath(text) => self.write(&escape(&text)),
-            Event::Code(text) => self.write(&format!("<tt>{}</tt>", escape(&text))),
-            Event::FootnoteReference(name) => self.write(&format!("[{}]", escape(&name))),
+            | Event::DisplayMath(text) => self.write(&text),
+            Event::Code(text) => {
+                self.begin(Look::Code);
+                self.write(&text);
+                self.finish();
+            }
+            Event::FootnoteReference(name) => self.write(&format!("[{name}]")),
             Event::SoftBreak => self.write(" "),
             Event::HardBreak => self.write("\n"),
             Event::Rule => {
@@ -80,10 +104,44 @@ impl Markup {
         }
     }
 
+    fn cut(&mut self) {
+        let ended = self.trailing_lines();
+        let open = std::mem::take(&mut self.looks);
+        for (start, look) in open.iter().rev() {
+            self.keep_span(*start, look.clone());
+        }
+        self.looks = open.into_iter().map(|(_, look)| (0, look)).collect();
+        self.ended_lines = ended;
+        self.length = 0;
+        if !self.text.is_empty() {
+            self.pieces.push(Piece {
+                text: std::mem::take(&mut self.text),
+                spans: std::mem::take(&mut self.spans),
+            });
+        }
+    }
+
+    fn begin(&mut self, look: Look) {
+        self.looks.push((self.length, look));
+    }
+
+    fn finish(&mut self) {
+        if let Some((start, look)) = self.looks.pop() {
+            self.keep_span(start, look);
+        }
+    }
+
+    fn keep_span(&mut self, start: usize, look: Look) {
+        let end = self.length;
+        if start < end {
+            self.spans.push(Span { start, end, look });
+        }
+    }
+
     fn item(&mut self) {
         self.line();
         let depth = self.lists.len().saturating_sub(1);
-        self.text.push_str(&INDENT.repeat(depth));
+        self.add(&INDENT.repeat(depth));
         let marker = match self.lists.last_mut() {
             Some(Some(number)) => {
                 *number += 1;
@@ -91,13 +149,20 @@ impl Markup {
             }
             _ => BULLET.to_owned(),
         };
-        self.text.push_str(&marker);
+        self.add(&marker);
         self.fresh = true;
     }
 
     fn write(&mut self, text: &str) {
         self.fresh = false;
-        self.text.push_str(text);
+        self.add(text);
+    }
+
+    fn add(&mut self, text: &str) {
+        for ch in text.chars().filter(|ch| !matches!(ch, '\0' | '\r')) {
+            self.text.push(ch);
+            self.length += 1;
+        }
     }
 
     fn gap(&mut self) {
@@ -113,27 +178,28 @@ impl Markup {
     }
 
     fn breaks(&mut self, wanted: usize) {
-        if self.text.is_empty() {
+        if self.text.is_empty() && self.pieces.is_empty() {
             return;
         }
-        let have = self.text.chars().rev().take_while(|c| *c == '\n').count();
-        for _ in have..wanted {
-            self.text.push('\n');
+        for _ in self.trailing_lines()..wanted {
+            self.add("\n");
         }
     }
-}
 
-fn escape(text: &str) -> String {
-    let mut escaped = String::with_capacity(text.len());
-    for c in text.chars() {
-        match c {
-            '&' => escaped.push_str("&amp;"),
-            '<' => escaped.push_str("&lt;"),
-            '>' => escaped.push_str("&gt;"),
-            '"' => escaped.push_str("&quot;"),
-            '\'' => escaped.push_str("&apos;"),
-            _ => escaped.push(c),
-        }
+    fn trailing_lines(&self) -> usize {
+        let kept = self.text.trim_end_matches('\n').len();
+        let lines = self.text.len() - kept;
+        lines + if kept == 0 { self.ended_lines } else { 0 }
     }
-    escaped
+
+    fn trim_lines(&mut self) {
+        let kept = self.text.trim_end_matches('\n').len();
+        self.length -= self.text.len() - kept;
+        self.text.truncate(kept);
+        let end = self.length;
+        self.spans.retain_mut(|span| {
+            span.end = span.end.min(end);
+            span.start < span.end
+        });
+    }
 }

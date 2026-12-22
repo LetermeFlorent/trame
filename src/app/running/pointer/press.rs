@@ -39,7 +39,7 @@ impl Running {
             Hit::Terminal(pane) => {
                 self.desk.focus_pane(pane);
                 if let Some(point) = self.pointer.position {
-                    self.place_document_cursor(point);
+                    self.press_document(point);
                 }
             }
             Hit::TabBar(pane) => self.desk.focus_pane(pane),
@@ -66,6 +66,7 @@ impl Running {
 
     pub(super) fn release(&mut self, exiting: bool, hit: Option<Hit>) {
         self.view.pressed = None;
+        self.pointer.document = None;
         let pressed = self.pointer.pressed.take();
         if self.drag_released() {
             self.changed();

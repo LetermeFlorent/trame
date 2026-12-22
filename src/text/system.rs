@@ -26,6 +26,7 @@ pub struct TextSystem {
     pub(super) shaper: ShapeContext,
     layouts: LayoutCache,
     previous_layouts: LayoutCache,
+    advances: HashMap<(char, u32, u16), f32>,
 }
 
 impl TextSystem {
@@ -56,6 +57,7 @@ impl TextSystem {
             shaper: ShapeContext::new(),
             layouts: LayoutCache::new(),
             previous_layouts: LayoutCache::new(),
+            advances: HashMap::new(),
         })
     }
 
@@ -94,6 +96,16 @@ impl TextSystem {
         layout
     }
 
+    pub fn advance(&mut self, c: char, style: TextStyle) -> f32 {
+        let key = (c, style.size.to_bits(), style.weight);
+        if let Some(found) = self.advances.get(&key) {
+            return *found;
+        }
+        let width = self.layout(c.encode_utf8(&mut [0; 4]), style).width;
+        self.advances.insert(key, width);
+        width
+    }
+
     pub fn draw_layout(&mut self, scene: &mut Scene, layout: &TextLayout, pen: Point, color: Rgba) {
         for glyph in &layout.glyphs {
             let position = pen.x + glyph.x;
@@ -111,12 +123,15 @@ impl TextSystem {
         self.library.set_fallback_waker(Box::new(wake));
     }
 
-    pub fn receive_fonts(&mut self) {
-        if self.library.receive_fallbacks() {
+    pub fn receive_fonts(&mut self) -> bool {
+        let received = self.library.receive_fallbacks();
+        if received {
             self.cells.clear();
             self.layouts.clear();
             self.previous_layouts.clear();
+            self.advances.clear();
         }
+        received
     }
 
     pub fn end_frame(&mut self) -> bool {

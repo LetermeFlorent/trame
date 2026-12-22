@@ -1,7 +1,7 @@
 mod preview;
 
 use super::{ChromeInput, Icon, Painter};
-use crate::geometry::Rect;
+use crate::geometry::{Point, Rect};
 use crate::render::Scene;
 use crate::text::{ImageKey, REGULAR, TextStyle, TextSystem};
 use crate::theme::Rgba;
@@ -9,11 +9,12 @@ use crate::ui::frame::PaneFrame;
 use crate::ui::hit::Hit;
 use crate::ui::metrics::UiMetrics;
 use crate::ui::terminal::preview_fit;
-use crate::workspace::{Document, Picture, shown_text};
+use crate::workspace::{Document, Picture, Ruler, Shown, Spot, shown_text};
 
 const FONT: f32 = 13.5;
 const LINE: f32 = 1.55;
 const CURSOR: f32 = 1.5;
+const ENDED: f32 = 0.25;
 
 pub fn document_style(metrics: &UiMetrics) -> TextStyle {
     TextStyle {
@@ -30,6 +31,55 @@ pub fn document_rows(pane: &PaneFrame, metrics: &UiMetrics) -> usize {
     (pane.terminal.height / document_line(metrics))
         .floor()
         .max(1.0) as usize
+}
+
+pub fn with_ruler<T>(
+    text: &mut TextSystem,
+    metrics: &UiMetrics,
+    pane: &PaneFrame,
+    act: impl FnOnce(&mut Ruler) -> T,
+) -> T {
+    let style = document_style(metrics);
+    act(&mut Ruler {
+        room: pane.terminal.width - metrics.px(CURSOR),
+        rows: document_rows(pane, metrics),
+        advance: &mut |c| match c {
+            '\r' => 0.0,
+            '\t' => shown_text("\t").len() as f32 * text.advance(' ', style),
+            _ => text.advance(c, style),
+        },
+    })
+}
+
+pub fn document_spot(
+    text: &mut TextSystem,
+    metrics: &UiMetrics,
+    pane: &PaneFrame,
+    document: &Document,
+    point: Point,
+) -> Option<Spot> {
+    let style = document_style(metrics);
+    let offset = ((point.y - pane.terminal.y) / document_line(metrics)).max(0.0) as usize;
+    let shown = document.shown();
+    let row = shown.get(offset).or(shown.last())?;
+    let line = &document.lines()[row.line][row.start..row.end];
+    let wanted = point.x - pane.terminal.x;
+    let mut width = |end: usize| text.layout(&shown_text(&line[..end]), style).width;
+    let mut stops: Vec<usize> = line.char_indices().map(|(at, _)| at).collect();
+    if row.last {
+        stops.push(line.len());
+    }
+    let past = stops.partition_point(|stop| width(*stop) < wanted);
+    let nearest = match past {
+        0 => 0,
+        _ if past == stops.len() => past - 1,
+        _ if wanted - width(stops[past - 1]) < width(stops[past]) - wanted => past - 1,
+        _ => past,
+    };
+    Some((
+        row.line,
+        row.start + stops.get(nearest).copied().unwrap_or(0),
+    ))
 }
 
 pub fn draw_document(
@@ -70,32 +120,46 @@ fn draw_source(painter: &mut Painter, pane: &PaneFrame, document: &Document, foc
     let style = document_style(&painter.metrics);
     let height = document_line(&painter.metrics);
     let area = pane.terminal;
-    let (cursor_line, cursor_column) = document.cursor();
     let color = match document.is_editable() {
         true => theme.foreground,
         false => theme.text_muted,
     };
-    let shown = document_rows(pane, &painter.metrics) + 1;
-    for (offset, line) in document
-        .lines()
-        .iter()
-        .skip(document.first())
-        .take(shown)
-        .enumerate()
-    {
+    let caret = (focused && pane.focused && document.takes_input()).then(|| document.cursor());
+    for (offset, shown) in document.shown().iter().enumerate() {
         let row = Rect::new(area.x, area.y + offset as f32 * height, area.width, height);
-        let layout = painter.text.layout(&shown_text(line), style);
+        let line = &document.lines()[shown.line];
+        let mut x_of = |column: usize| {
+            let before = shown_text(&line[shown.start..column]);
+            row.x + painter.text.layout(&before, style).width
+        };
+        if let Some((from, to)) = document.selection().and_then(|edges| part(shown, edges)) {
+            let (left, mut right) = (x_of(from), x_of(to.unwrap_or(shown.end)));
+            if to.is_none() && shown.last {
+                right += height * ENDED;
+            }
+            let picked = Rect::new(left, row.y, right - left, height);
+            painter.scene.fill(picked, theme.selection, 0.0);
+        }
+        let layout = painter
+            .text
+            .layout(&shown_text(&line[shown.start..shown.end]), style);
         painter.label(&layout, row.x, row, color);
-        let here = document.first() + offset == cursor_line;
-        if here && focused && pane.focused && document.takes_input() {
-            let before = painter
-                .text
-                .layout(&shown_text(&line[..cursor_column]), style);
+        if let Some(caret) = caret.filter(|caret| shown.holds(*caret)) {
+            let before = shown_text(&line[shown.start..caret.1]);
+            let before = painter.text.layout(&before, style).width;
             let width = painter.metrics.px(CURSOR).max(1.0);
-            let caret = Rect::new((row.x + before.width).round(), row.y, width, height);
+            let caret = Rect::new((row.x + before).round(), row.y, width, height);
             painter.scene.fill(caret, theme.accent, 0.0);
         }
     }
+}
+
+fn part(shown: &Shown, (from, to): (Spot, Spot)) -> Option<(usize, Option<usize>)> {
+    let (first, last) = ((shown.line, shown.start), (shown.line, shown.end));
+    if to <= first || from > last || (from == last && !shown.last) {
+        return None;
+    }
+    Some((from.max(first).1, (to <= last).then_some(to.1)))
 }
 
 fn draw_picture(painter: &mut Painter, pane: &PaneFrame, picture: &Picture) {

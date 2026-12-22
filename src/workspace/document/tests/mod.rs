@@ -1,7 +1,12 @@
+mod editing;
+mod folding;
+mod following;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::{Document, LineKind, MAX_BYTES, Move, PreviewLine, is_markdown, preview};
+use super::{Document, LineKind, Move, PreviewLine, Ruler, is_markdown, preview};
+use crate::files::MAX_TEXT;
 
 fn scratch(name: &str, bytes: &[u8]) -> PathBuf {
     let folder = std::env::temp_dir().join(format!("trame-document-{}", std::process::id()));
@@ -9,6 +14,45 @@ fn scratch(name: &str, bytes: &[u8]) -> PathBuf {
     let path = folder.join(name);
     fs::write(&path, bytes).unwrap();
     path
+}
+
+fn cell(c: char) -> f32 {
+    match c {
+        '\t' => 4.0,
+        '\r' => 0.0,
+        _ => 1.0,
+    }
+}
+
+fn ruled<T>(room: usize, rows: usize, act: impl FnOnce(&mut Ruler) -> T) -> T {
+    act(&mut Ruler {
+        room: room as f32,
+        rows,
+        advance: &mut cell,
+    })
+}
+
+fn go(document: &mut Document, step: Move) {
+    ruled(1000, 4, |ruler| document.go(step, ruler));
+}
+
+struct Random(u64);
+
+impl Random {
+    fn below(&mut self, limit: usize) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 >> 11) as usize % limit
+    }
+
+    fn text(&mut self, longest: usize) -> String {
+        const PARTS: [&str; 10] = ["a", "b", "é", " ", " ", "\t", "\n", "語", "🙂", "-"];
+        let length = self.below(longest + 1);
+        (0..length)
+            .map(|_| PARTS[self.below(PARTS.len())])
+            .collect()
+    }
 }
 
 fn line(kind: LineKind, indent: usize, text: &str) -> PreviewLine {
@@ -51,15 +95,15 @@ fn preview_splits_headings_lists_and_code() {
 fn typing_edits_lines_and_saves_once() {
     let path = scratch("typing.txt", b"ab\ncd");
     let mut document = Document::open(&path);
-    document.go(Move::Right);
+    go(&mut document, Move::Right);
     assert!(document.insert("X\nY"));
     assert_eq!(document.lines(), ["aX", "Yb", "cd"]);
     assert_eq!(document.cursor(), (1, 1));
-    assert!(document.erase_back());
-    assert!(document.erase_back());
+    assert!(document.erase(Move::Left));
+    assert!(document.erase(Move::Left));
     assert_eq!(document.lines(), ["aXb", "cd"]);
-    document.go(Move::End);
-    assert!(document.erase_forward());
+    go(&mut document, Move::End);
+    assert!(document.erase(Move::Right));
     assert_eq!(document.lines(), ["aXbcd"]);
     assert!(document.save_at().is_some());
     document.save().unwrap();
@@ -72,11 +116,11 @@ fn typing_edits_lines_and_saves_once() {
 fn moving_keeps_the_column_on_char_boundaries() {
     let path = scratch("moves.txt", "éa\nb".as_bytes());
     let mut document = Document::open(&path);
-    document.go(Move::Right);
+    go(&mut document, Move::Right);
     assert_eq!(document.cursor(), (0, 2));
-    document.go(Move::Down);
+    go(&mut document, Move::Down);
     assert_eq!(document.cursor(), (1, 1));
-    document.place(0, 1);
+    document.place((0, 1), false);
     assert_eq!(document.cursor(), (0, 0));
     drop(document);
     fs::remove_file(&path).unwrap();
@@ -90,7 +134,7 @@ fn large_or_binary_files_stay_read_only() {
     assert!(!document.insert("x"));
     drop(document);
     assert_eq!(fs::read(&binary).unwrap(), [0xff, 0xfe, b'a']);
-    let big = scratch("big.txt", &vec![b'a'; MAX_BYTES as usize + 1]);
+    let big = scratch("big.txt", &vec![b'a'; MAX_TEXT as usize + 1]);
     assert!(!Document::open(&big).is_editable());
     fs::remove_file(&binary).unwrap();
     fs::remove_file(&big).unwrap();
