@@ -44,6 +44,9 @@ impl Desk {
         if let Some(color) = change.color {
             self.workspace.set_tab_color(id, color);
         }
+        if let Some(fill) = change.fill {
+            self.workspace.set_tab_fill(id, fill);
+        }
         true
     }
 

@@ -4,6 +4,7 @@ use crate::theme::Swatch;
 const TAB: &str = "tab\n";
 const NAME: &str = "name";
 const COLOR: &str = "color";
+const FILL: &str = "fill";
 const NO_COLOR: [&str; 3] = ["", "none", "auto"];
 pub const LONGEST_NAME: usize = 60;
 
@@ -12,6 +13,7 @@ pub struct TabChange {
     pub tab: String,
     pub name: Option<String>,
     pub color: Option<Option<Swatch>>,
+    pub fill: Option<bool>,
 }
 
 impl TabChange {
@@ -24,6 +26,9 @@ impl TabChange {
             let color = color.map(String::from).unwrap_or_default();
             message.push_str(&format!("{COLOR} {color}\n"));
         }
+        if let Some(fill) = self.fill {
+            message.push_str(&format!("{FILL} {}\n", if fill { "on" } else { "off" }));
+        }
         message
     }
 
@@ -33,11 +38,13 @@ impl TabChange {
             tab: valid_tab(tab).then(|| tab.to_owned())?,
             name: None,
             color: None,
+            fill: None,
         };
         for line in lines.lines() {
             match line.split_once(' ')? {
                 (NAME, name) => change.name = Some(shown_name(name)),
                 (COLOR, color) => change.color = Some(shown_color(color)?),
+                (FILL, fill) => change.fill = Some(shown_fill(fill)?),
                 _ => return None,
             }
         }
@@ -45,7 +52,7 @@ impl TabChange {
     }
 
     pub fn asks(&self) -> bool {
-        self.name.is_some() || self.color.is_some()
+        self.name.is_some() || self.color.is_some() || self.fill.is_some()
     }
 }
 
@@ -66,6 +73,14 @@ pub fn shown_color(color: &str) -> Option<Option<Swatch>> {
         return Some(None);
     }
     Swatch::parse(&color).map(Some)
+}
+
+pub fn shown_fill(fill: &str) -> Option<bool> {
+    match fill.trim().to_lowercase().as_str() {
+        "on" => Some(true),
+        "off" => Some(false),
+        _ => None,
+    }
 }
 
 fn steers_text(ch: char) -> bool {
