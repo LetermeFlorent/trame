@@ -2,8 +2,10 @@ mod bg;
 mod boxes;
 mod cursor;
 mod hover;
+mod origin;
 mod pictures;
 mod preedit;
+mod rows;
 pub mod strips;
 mod text;
 
@@ -18,14 +20,14 @@ use trame::theme::Theme;
 use trame::ui::terminal::drawn_rows;
 use trame::ui::terminal::links::LinkSpan;
 
-use super::TermView;
 use super::metrics::{self, Metrics};
 use super::theme::{dressed, fill};
-use crate::gnome::pixels;
+use super::{TermView, live};
+use rows::Look;
+pub(super) use rows::RowCache;
 use strips::{RowCells, to_graphene};
-use text::layouts;
-pub(super) use text::layouts::Layouts;
 
+#[derive(Clone, Copy)]
 pub struct Paint<'a> {
     pub view: &'a TermView,
     pub snapshot: &'a gtk::Snapshot,
@@ -36,7 +38,7 @@ pub struct Paint<'a> {
     pub bounds: Rect,
     pub bold_is_bright: bool,
     pub cursor: CursorShape,
-    pub box_light: OnceCell<f32>,
+    pub box_light: &'a OnceCell<f32>,
 }
 
 impl Paint<'_> {
@@ -54,16 +56,17 @@ pub fn draw(view: &TermView, snapshot: &gtk::Snapshot) {
     let imp = view.imp();
     let theme = dressed(view);
     let bounds = Rect::new(0.0, 0.0, view.width() as f32, view.height() as f32);
-    let padded = view.compute_bounds(view).unwrap_or(to_graphene(bounds));
-    fill(snapshot, theme.terminal, padded);
+    backdrop(view, snapshot, &theme, bounds);
     let (bold_is_bright, cursor) = look_flags(view);
     let metrics = metrics::device(view);
     let zoom = metrics.zoom;
     let pixels = Rect::new(0.0, 0.0, bounds.width * zoom, bounds.height * zoom);
     let scroll = imp.scroll.get();
     let scroll_y = (scroll * metrics.height).round();
-    enter_pixels(view, snapshot, zoom);
-    layouts::framed(view, &metrics, |id, terminal, cwd| {
+    origin::enter_pixels(view, snapshot, zoom);
+    let box_light = OnceCell::new();
+    let look = Look::new(view, &theme, &metrics, bold_is_bright);
+    live::with_terminal(view, |id, terminal, cwd| {
         let range = drawn_rows(terminal.screen(), scroll);
         let mut link_cache = imp.links.borrow_mut();
         let links: &[LinkSpan] = if imp.detect_links.get() {
@@ -81,35 +84,23 @@ pub fn draw(view: &TermView, snapshot: &gtk::Snapshot) {
             bounds: pixels,
             bold_is_bright,
             cursor,
-            box_light: OnceCell::new(),
+            box_light: &box_light,
         };
+        imp.rows.borrow_mut().begin(look);
         screen(&paint, terminal.screen(), range, scroll_y);
     });
     snapshot.restore();
     hover::draw_card(view, snapshot, &theme, bounds);
 }
 
+fn backdrop(view: &TermView, snapshot: &gtk::Snapshot, theme: &Theme, bounds: Rect) {
+    let padded = view.compute_bounds(view).unwrap_or(to_graphene(bounds));
+    fill(snapshot, theme.terminal, padded);
+}
+
 fn look_flags(view: &TermView) -> (bool, CursorShape) {
     let look = view.imp().look.borrow();
     (look.bold_is_bright, look.cursor)
-}
-
-fn enter_pixels(view: &TermView, snapshot: &gtk::Snapshot, zoom: f32) {
-    snapshot.save();
-    snapshot.translate(&snap_offset(view, zoom));
-    snapshot.scale(1.0 / zoom, 1.0 / zoom);
-}
-
-fn snap_offset(view: &TermView, zoom: f32) -> graphene::Point {
-    let Some(root) = view.root() else {
-        return graphene::Point::zero();
-    };
-    let at = view
-        .compute_point(&root, &graphene::Point::zero())
-        .unwrap_or_else(graphene::Point::zero);
-    let scale = pixels::device_scale(view);
-    let fraction = |value: f32| ((value * scale).round() / scale - value) / zoom;
-    graphene::Point::new(fraction(at.x()), fraction(at.y()))
 }
 
 fn screen(paint: &Paint, screen: &Screen, range: std::ops::Range<isize>, scroll_y: f32) {
@@ -127,8 +118,9 @@ fn screen(paint: &Paint, screen: &Screen, range: std::ops::Range<isize>, scroll_
     let focused = paint.view.has_focus();
     let place = cursor::place(screen, paint.cursor);
     let block = place.filter(|place| place.fills_cell(focused));
-    for item in &rows {
-        bg::backgrounds(paint, screen, item);
+    let drawn = rows::drawn(paint, screen, &rows, block);
+    for (row, item) in drawn.iter().zip(&rows) {
+        rows::put(paint, row.under.as_ref(), item.y);
     }
     if let Some(place) = block {
         let area = paint.cell_y(
@@ -138,8 +130,8 @@ fn screen(paint: &Paint, screen: &Screen, range: std::ops::Range<isize>, scroll_
         );
         fill(paint.snapshot, paint.theme.accent, area);
     }
-    for item in &rows {
-        text::draw_row(paint, screen, item, block);
+    for (row, item) in drawn.iter().zip(&rows) {
+        rows::put(paint, row.over.as_ref(), item.y);
     }
     pictures::draw_images(paint, screen, &rows);
     if let Some(place) = place.filter(|_| block.is_none()) {

@@ -17,7 +17,7 @@ const STRIKE_SHARE: f32 = 4.0;
 const DOUBLE_LINES: f32 = 3.0;
 const SIZE_TOLERANCE: f32 = 0.05;
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct Metrics {
     pub width: f32,
     pub height: f32,

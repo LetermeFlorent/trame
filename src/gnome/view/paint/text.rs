@@ -1,20 +1,21 @@
 mod curl;
-pub(super) mod layouts;
+mod glyphs;
 pub(super) mod style;
 
+use gtk::graphene;
 use gtk::prelude::*;
-use gtk::{graphene, pango};
 use trame::geometry::Rect;
 use trame::term::grid::Row;
 use trame::term::{Cell, Flags, Screen};
 use trame::theme::Rgba;
-use trame::ui::terminal::CursorPlace;
+use trame::ui::terminal::boxes::{draw, is_drawn};
 use trame::ui::terminal::links::LinkSpan;
+use trame::ui::terminal::{CursorPlace, Ink};
 
 use super::Paint;
-use super::boxes;
-use super::strips::{RowCells, fit_scale};
-use crate::gnome::view::theme::rgba;
+use super::boxes::{SnapshotPen, light_width};
+use super::strips::RowCells;
+use glyphs::draw_text;
 use style::{Style, decorate, style};
 
 const NUL_CHAR: char = '\0';
@@ -29,7 +30,7 @@ struct Run {
 
 pub fn draw_row(paint: &Paint, screen: &Screen, item: &RowCells, block: Option<CursorPlace>) {
     let line = screen.grid().view_row(item.row);
-    let links = row_links(paint.links, item.row);
+    let links = row_links(paint, item.row);
     let mut run: Option<Run> = None;
     for (col, cell) in item.cells.iter().enumerate() {
         if cell.flags.contains(Flags::WIDE_SPACER) {
@@ -46,7 +47,7 @@ pub fn draw_row(paint: &Paint, screen: &Screen, item: &RowCells, block: Option<C
         let selected = screen.grid().is_selected_in_view(item.row, col);
         let next_style = style(paint, cell, under, linked, selected);
         let columns = usize::from(cell.columns());
-        if boxes::is_drawn(cell.ch) && !cell.flags.contains(Flags::HIDDEN) {
+        if is_drawn(cell.ch) && !cell.flags.contains(Flags::HIDDEN) {
             flush(paint, item.y, run.take());
             let area = paint.cell_y(item.y, col, columns);
             if draw_box(paint, area, cell.ch, next_style.color) {
@@ -70,9 +71,14 @@ pub fn draw_row(paint: &Paint, screen: &Screen, item: &RowCells, block: Option<C
 fn draw_box(paint: &Paint, area: graphene::Rect, ch: char, color: Rgba) -> bool {
     let width = paint
         .box_light
-        .get_or_init(|| boxes::light_width(&paint.view.pango_context(), &paint.metrics.font));
+        .get_or_init(|| light_width(&paint.view.pango_context(), &paint.metrics.font));
     let rect = Rect::new(area.x(), area.y(), area.width(), area.height());
-    boxes::draw_cell(paint.snapshot, ch, rect, color, *width)
+    let ink = Ink {
+        rect: rect.snapped(),
+        color,
+        light: *width,
+    };
+    draw(&mut SnapshotPen(paint.snapshot), ch, ink)
 }
 
 fn place(paint: &Paint, y: f32, run: &mut Option<Run>, next: Run) {
@@ -100,7 +106,8 @@ fn cell_text(cell: &Cell, line: Option<&Row>, col: usize, columns: usize) -> Str
     text
 }
 
-fn row_links(links: &[LinkSpan], row: isize) -> &[LinkSpan] {
+pub(super) fn row_links<'a>(paint: &Paint<'a>, row: isize) -> &'a [LinkSpan] {
+    let links = paint.links;
     let start = links.partition_point(|span| span.row < row);
     let end = links.partition_point(|span| span.row <= row);
     &links[start..end]
@@ -113,33 +120,4 @@ fn flush(paint: &Paint, y: f32, run: Option<Run>) {
         draw_text(paint, &run, area);
     }
     decorate(paint, area, run.style);
-}
-
-fn draw_text(paint: &Paint, run: &Run, area: graphene::Rect) {
-    let layout = layouts::of_run(paint, &run.text, run.style);
-    let m = paint.metrics;
-    let fitted = if run.text.is_ascii() {
-        None
-    } else {
-        let (ink, logical) = layout.pixel_extents();
-        let scale = fit_scale(
-            (logical.width() as f32, ink.height() as f32),
-            (area.width(), m.height),
-        );
-        (scale < 1.0).then_some((scale, ink, logical))
-    };
-    let snapshot = paint.snapshot;
-    snapshot.save();
-    if let Some((scale, ink, logical)) = fitted {
-        let x = area.x() + (area.width() - logical.width() as f32 * scale) / 2.0;
-        let y = area.y() + (m.height - ink.height() as f32 * scale) / 2.0 - ink.y() as f32 * scale;
-        snapshot.translate(&graphene::Point::new(x, y));
-        snapshot.scale(scale, scale);
-    } else {
-        let baseline = layout.baseline() as f32 / pango::SCALE as f32;
-        let y = area.y() + m.inset.1 + m.ascent - baseline;
-        snapshot.translate(&graphene::Point::new(area.x() + m.inset.0, y));
-    }
-    snapshot.append_layout(&layout, &rgba(run.style.color));
-    snapshot.restore();
 }

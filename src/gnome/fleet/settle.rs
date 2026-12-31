@@ -33,21 +33,16 @@ impl Fleet {
     }
 
     fn share_preferences(&mut self, key: WindowKey) {
-        let Some(prefs) = self
-            .windows
-            .iter()
-            .find(|w| w.key == key)
-            .map(|w| w.state.borrow().desk.preferences.clone())
-        else {
+        let Some(source) = self.windows.iter().find(|w| w.key == key) else {
             return;
         };
-        if self
-            .windows
-            .iter()
-            .all(|w| w.state.borrow().desk.preferences == prefs)
-        {
-            return;
-        }
+        let changed = {
+            let known = &source.state.borrow().desk.preferences;
+            let same = |w: &WindowHandle| w.state.borrow().desk.preferences == *known;
+            let others = self.windows.iter().filter(|w| w.key != key);
+            (!others.into_iter().all(same)).then(|| known.clone())
+        };
+        let Some(prefs) = changed else { return };
         for w in &self.windows {
             let mut s = w.state.borrow_mut();
             let effects = s.desk.follow_preferences(&prefs);
@@ -78,6 +73,7 @@ impl Fleet {
         let handle = self.windows.remove(idx);
         handle.state.borrow_mut().desk.transcripts.flush();
         handle.state.borrow_mut().desk.end_sessions();
+        handle.state.borrow_mut().desk.saver.stop();
         let slot_idx = handle.state.borrow().desk.saver.slot().index();
         if let Err(err) = self.role.slot(slot_idx).forget() {
             log_error!("a closed window's files could not be removed: {err}");

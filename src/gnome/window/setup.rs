@@ -1,5 +1,9 @@
+mod opening;
+mod whole;
+
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
+use std::time::Instant;
 
 use adw::prelude::*;
 use trame::desk::Placement;
@@ -18,6 +22,7 @@ use crate::gnome::panes::PaneViews;
 use crate::gnome::picture::PictureOverlay;
 use crate::gnome::shell::{self, Shell};
 use crate::gnome::state::WindowState;
+pub(super) use opening::build_gtk_window;
 
 pub(super) struct CtxParts<'a> {
     pub app: &'a adw::Application,
@@ -99,7 +104,8 @@ pub(super) fn assemble_ctx(parts: CtxParts<'_>) -> Rc<WindowCtx> {
         shell,
         notices: RefCell::new(GnomeNotices::default()),
         stack,
-        timer: RefCell::new(None),
+        wake: RefCell::new(None),
+        updated: Cell::new(Instant::now()),
         weaving: RefCell::new(None),
         menu_tab: Cell::new(None),
     });

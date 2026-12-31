@@ -3,8 +3,9 @@ use std::time::Instant;
 
 use gtk::glib;
 
-use super::WindowCtx;
+use super::pace::follow_early;
 use crate::gnome::sidebar::weave::{STEP, step_at};
+use crate::gnome::window::WindowCtx;
 
 pub fn follow(ctx: &Rc<WindowCtx>) {
     let wanted = !ctx.state.borrow().hidden
@@ -26,6 +27,7 @@ fn start(ctx: &Rc<WindowCtx>) -> glib::SourceId {
         let Some(ctx) = weak.upgrade() else {
             return glib::ControlFlow::Break;
         };
+        follow_early(&ctx);
         let step = step_at(since.elapsed());
         ctx.shell.sidebar.weave(step);
         ctx.panes.borrow().weave(step);

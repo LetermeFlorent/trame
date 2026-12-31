@@ -1,19 +1,23 @@
+mod pace;
+mod weaving;
+
 use std::rc::Rc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use adw::prelude::*;
-use gtk::glib;
 use trame::session::SessionEvent;
 
+use super::WindowCtx;
 use super::actions::configure_pane;
 use super::input::raise_if_asked;
-use super::{WindowCtx, weaving};
 use crate::gnome::dialogs::confirm;
 use crate::gnome::pixels;
 use crate::gnome::prefs::density;
+use crate::gnome::sidebar::stats;
 use crate::gnome::state::WindowState;
+pub use pace::Wake;
+use pace::{follow_output, schedule_wake};
 
-const MIN_WAKE_WAIT: Duration = Duration::from_millis(4);
 const FRAME_TOLERANCE: f32 = 0.5;
 const SCALE_TOLERANCE: f32 = 0.01;
 
@@ -21,12 +25,19 @@ pub fn refresh(ctx: &Rc<WindowCtx>) {
     update(ctx, true);
 }
 
+pub(super) fn follow(ctx: &Rc<WindowCtx>) {
+    update(ctx, false);
+    settle_now(ctx);
+}
+
 fn update(ctx: &Rc<WindowCtx>, redraw: bool) {
+    ctx.updated.set(Instant::now());
     sync_geometry(ctx);
     raise_if_asked(ctx);
     sync_panes_and_chrome(ctx, redraw);
     confirm::sync(ctx);
     weaving::follow(ctx);
+    stats::follow(ctx);
     schedule_wake(ctx);
 }
 
@@ -52,6 +63,10 @@ pub fn settle_now(ctx: &Rc<WindowCtx>) {
 }
 
 pub fn on_session_event(ctx: &Rc<WindowCtx>, event: SessionEvent) {
+    let output = match &event {
+        SessionEvent::Output(id) => Some(*id),
+        _ => None,
+    };
     let exiting = ctx.exiting();
     let output_id = ctx.state.borrow_mut().session_event(exiting, event);
     if let Some(id) = output_id {
@@ -61,8 +76,10 @@ pub fn on_session_event(ctx: &Rc<WindowCtx>, event: SessionEvent) {
             .borrow_mut()
             .forward(&s, id, Some(&ctx.app), Some(&display));
     }
-    update(ctx, false);
-    settle_now(ctx);
+    match output {
+        Some(id) => follow_output(ctx, id),
+        None => follow(ctx),
+    }
 }
 
 fn sync_geometry(ctx: &WindowCtx) {
@@ -105,23 +122,4 @@ fn sync_panes_and_chrome(ctx: &Rc<WindowCtx>, redraw: bool) {
     density::apply(s.desk.preferences.density);
     ctx.shell.notices.set_progress(&s.update, s.desk.strings);
     ctx.shell.sync(&ctx.window, &s);
-}
-
-fn schedule_wake(ctx: &Rc<WindowCtx>) {
-    if let Some(old) = ctx.timer.borrow_mut().take() {
-        old.remove();
-    }
-    let now = Instant::now();
-    let next = ctx.state.borrow_mut().about_to_wait(now);
-    let Some(at) = next else { return };
-    let wait = at.saturating_duration_since(now).max(MIN_WAKE_WAIT);
-    let weak = Rc::downgrade(ctx);
-    let id = glib::timeout_add_local_once(wait, move || {
-        if let Some(c) = weak.upgrade() {
-            *c.timer.borrow_mut() = None;
-            update(&c, false);
-            settle_now(&c);
-        }
-    });
-    *ctx.timer.borrow_mut() = Some(id);
 }
