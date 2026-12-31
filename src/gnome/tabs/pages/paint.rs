@@ -7,6 +7,8 @@ use trame::workspace::Pane;
 use crate::gnome::sidebar::{Paint, restyle};
 use crate::gnome::tabs::Leaf;
 
+const TAB_TYPE: &str = "AdwTab";
+
 impl Leaf {
     pub(super) fn paint_tabs(&self, shown: &[(adw::TabPage, SessionId)], pane: &Pane, desk: &Desk) {
         let Some(ctx) = self.ctx.upgrade() else {
@@ -61,7 +63,7 @@ fn tab_widgets(root: &gtk::Widget) -> Vec<gtk::Widget> {
     let mut found = Vec::new();
     let mut next = root.first_child();
     while let Some(child) = next {
-        if child.css_name() == "tab" && child.find_property("page").is_some() {
+        if child.type_().name() == TAB_TYPE {
             found.push(child.clone());
         } else {
             found.extend(tab_widgets(&child));

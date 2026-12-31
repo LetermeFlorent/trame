@@ -1,4 +1,3 @@
-mod editors;
 mod emblems;
 mod folders;
 mod hosts;

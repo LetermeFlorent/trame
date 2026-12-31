@@ -33,6 +33,7 @@ fn a_saved_session_comes_back() {
     let tabs = second.workspace.tabs();
     assert_eq!(tabs.len(), 2);
     assert!(tabs.iter().all(|id| second.sessions.is_waiting(*id)));
+    assert!(!tabs.iter().any(|id| second.sessions.needs_answer(*id)));
     let mut grids = Grids::default();
     for id in &tabs {
         grids.add_pane(&[*id], Some(*id), (24, 80));

@@ -6,6 +6,8 @@ mod panes;
 #[cfg(unix)]
 #[path = "../support/private_state.rs"]
 mod private_state;
+#[path = "../support/random.rs"]
+mod random;
 mod snapshot;
 mod tree;
 

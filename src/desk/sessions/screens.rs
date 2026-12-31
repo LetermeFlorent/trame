@@ -15,6 +15,21 @@ impl Sessions {
         session.keep_recent(self.keeps_recent);
     }
 
+    pub fn working(&self, id: SessionId) -> bool {
+        self.get(id)
+            .is_some_and(|session| session.terminal().screen().program_working())
+    }
+
+    pub fn needs_answer(&self, id: SessionId) -> bool {
+        self.get(id)
+            .is_some_and(|session| session.terminal().screen().program_asking())
+    }
+
+    pub fn question(&self, id: SessionId) -> Option<String> {
+        let terminal = self.get(id)?.terminal();
+        terminal.screen().question().map(str::to_owned)
+    }
+
     pub fn resting(&self, id: SessionId) -> bool {
         self.get(id)
             .is_some_and(|session| session.terminal().screen().program_resting())

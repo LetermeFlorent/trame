@@ -9,6 +9,7 @@ mod paste;
 #[cfg(unix)]
 #[path = "../support/private_state.rs"]
 mod private_state;
+mod programs;
 mod quit;
 mod restarts;
 #[path = "../support/sandbox.rs"]

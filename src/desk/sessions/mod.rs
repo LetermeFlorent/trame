@@ -1,33 +1,22 @@
 mod deferred;
+mod leaving;
 mod remotes;
 mod screens;
 mod secrets;
+mod starting;
 
 use std::collections::HashMap;
-use std::io;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use crate::preferences::{DEFAULT_HISTORY_LINES, SecretAnswer};
 use crate::session::pty::{ShellCommand, default_shell};
-use crate::session::{Notifier, Session, SessionId, SessionOptions, starting_label};
-use crate::term::ReportedColors;
+use crate::session::{Notifier, Session, SessionId, starting_label};
 use crate::workspace::Workspace;
 
 pub use deferred::Waiting;
+pub use leaving::Leaving;
 pub use remotes::RETRY;
-
-pub struct Leaving {
-    session: Option<Session>,
-    origin: Option<PathBuf>,
-    waiting: Option<Waiting>,
-}
-
-pub struct ShellStart<'a> {
-    pub cwd: Option<&'a Path>,
-    pub size: (usize, usize),
-    pub colors: ReportedColors,
-    pub transcript: &'a [u8],
-}
+pub use starting::ShellStart;
 
 pub struct Sessions {
     map: HashMap<SessionId, Session>,
@@ -65,44 +54,6 @@ impl Sessions {
         SessionId(self.next)
     }
 
-    pub fn spawn(&mut self, id: SessionId, start: &ShellStart) -> io::Result<()> {
-        let cwd = start.cwd.filter(|path| path.is_dir());
-        let options = SessionOptions {
-            shell: &self.shell,
-            cwd,
-            rows: start.size.0,
-            cols: start.size.1,
-            history: self.history,
-            colors: start.colors,
-            transcript: start.transcript,
-        };
-        let session = Session::spawn(id, &options, self.notify.clone())?;
-        self.remotes.remove(&id);
-        self.prepare(&session);
-        self.map.insert(id, session);
-        if let Some(path) = cwd {
-            self.origins.insert(id, path.to_path_buf());
-        }
-        Ok(())
-    }
-
-    pub fn attach(&mut self, id: SessionId, name: &str, start: &ShellStart) -> io::Result<()> {
-        let options = SessionOptions {
-            shell: &self.shell,
-            cwd: None,
-            rows: start.size.0,
-            cols: start.size.1,
-            history: self.history,
-            colors: start.colors,
-            transcript: start.transcript,
-        };
-        let session = Session::attach(id, name, &options, self.notify.clone())?;
-        self.remotes.remove(&id);
-        self.prepare(&session);
-        self.map.insert(id, session);
-        Ok(())
-    }
-
     pub fn live(&self, id: SessionId) -> Option<String> {
         self.get(id).and_then(Session::live).map(str::to_owned)
     }
@@ -128,11 +79,6 @@ impl Sessions {
         self.map.values_mut().for_each(Session::detach);
     }
 
-    pub fn working(&self, id: SessionId) -> bool {
-        self.get(id)
-            .is_some_and(|session| session.terminal().screen().program_working())
-    }
-
     pub fn get(&self, id: SessionId) -> Option<&Session> {
         self.map.get(&id)
     }
@@ -153,32 +99,6 @@ impl Sessions {
         self.answers.remove(&id);
         self.remotes.remove(&id);
         self.map.remove(&id);
-    }
-
-    pub fn hand_off(&mut self, id: SessionId) -> Leaving {
-        self.answers.remove(&id);
-        self.remotes.remove(&id);
-        Leaving {
-            session: self.map.remove(&id),
-            origin: self.origins.remove(&id),
-            waiting: self.waiting.remove(&id),
-        }
-    }
-
-    pub fn take_in(&mut self, leaving: Leaving) -> SessionId {
-        let id = self.reserve();
-        if let Some(mut session) = leaving.session {
-            session.hand_over(id, self.notify.clone());
-            self.prepare(&session);
-            self.map.insert(id, session);
-        }
-        if let Some(origin) = leaving.origin {
-            self.origins.insert(id, origin);
-        }
-        if let Some(waiting) = leaving.waiting {
-            self.waiting.insert(id, waiting);
-        }
-        id
     }
 
     pub fn cwd(&self, id: SessionId) -> Option<PathBuf> {

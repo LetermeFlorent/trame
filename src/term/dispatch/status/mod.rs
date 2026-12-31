@@ -1,11 +1,10 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
+mod asking;
 mod parse;
 
 use parse::{Report, parse};
-
-use crate::term::screen::Screen;
 
 const MAX_RECORDS: usize = 256;
 const QUIET_AFTER: Duration = Duration::from_secs(15);
@@ -31,6 +30,7 @@ pub(crate) struct ProgramStatus {
     heard: Option<Instant>,
     pub(crate) resting: bool,
     shell_front: bool,
+    question: Option<String>,
 }
 
 impl ProgramStatus {
@@ -44,6 +44,11 @@ impl ProgramStatus {
             .is_some_and(|at| now.saturating_duration_since(at) <= QUIET_AFTER);
         let running = self.command && self.records.is_empty() && !self.resting;
         recent && (reported || running)
+    }
+
+    pub(crate) fn asking(&self) -> bool {
+        let blocked = |(state, _): &(State, u64)| *state == State::Blocked;
+        self.question.is_some() || self.records.values().any(blocked)
     }
 
     pub(crate) fn working_until(&self, now: Instant) -> Option<Instant> {
@@ -70,6 +75,7 @@ impl ProgramStatus {
         Self {
             resting: self.resting,
             shell_front: self.shell_front,
+            question: self.question.clone(),
             ..Self::default()
         }
     }
@@ -117,6 +123,7 @@ impl ProgramStatus {
     pub(crate) fn drop_running(&mut self) {
         self.command = false;
         self.resting = false;
+        self.question = None;
         self.records
             .retain(|_, (state, _)| !matches!(state, State::Working | State::Blocked));
     }
@@ -135,10 +142,4 @@ impl ProgramStatus {
 
 pub(super) fn is_status_mark(c: char) -> bool {
     c.is_whitespace() || (!c.is_ascii() && !c.is_alphanumeric())
-}
-
-impl Screen {
-    pub fn shell_in_front(&mut self, front: bool) {
-        self.status.follow_shell(front);
-    }
 }

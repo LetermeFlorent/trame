@@ -47,6 +47,12 @@ impl Desk {
         if let Some(fill) = change.fill {
             self.workspace.set_tab_fill(id, fill);
         }
+        if let Some(icon) = change.icon {
+            self.workspace.set_tab_emblem(id, icon);
+        }
+        if let (Some(ask), Some(session)) = (&change.ask, self.sessions.get(id)) {
+            session.terminal().screen_mut().ask(ask.clone());
+        }
         true
     }
 

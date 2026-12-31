@@ -15,6 +15,7 @@ fn marked() -> Workspace {
     workspace.rename_tab(SessionId(2), "server");
     workspace.set_tab_color(SessionId(2), Some(Swatch::Purple));
     workspace.set_tab_color(SessionId(3), Some(Swatch::Green));
+    workspace.set_tab_emblem(SessionId(3), Some(Emblem::Server));
     let first = workspace.instances[0].id;
     workspace.set_instance_color(first, Some(Swatch::Orange));
     workspace
@@ -39,6 +40,8 @@ fn restoring_brings_back_every_name_and_colour() {
     assert_eq!(workspace.tab_name(restored_id(2)), Some("server"));
     assert_eq!(workspace.tab_color(restored_id(2)), Some(Swatch::Purple));
     assert_eq!(workspace.tab_color(restored_id(3)), Some(Swatch::Green));
+    assert_eq!(workspace.tab_emblem(restored_id(3)), Some(Emblem::Server));
+    assert_eq!(workspace.tab_emblem(restored_id(2)), None);
 }
 
 #[test]

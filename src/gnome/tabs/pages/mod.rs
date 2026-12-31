@@ -1,4 +1,5 @@
 mod badge;
+mod icon;
 mod paint;
 
 use std::collections::HashMap;
@@ -8,21 +9,15 @@ use trame::session::SessionId;
 use trame::workspace::Pane;
 
 use super::{Leaf, offline};
-use crate::gnome::editor::Editor;
 use crate::gnome::panes::detach;
-use crate::gnome::sidebar::weave::woven;
 use crate::gnome::state::WindowState;
 use crate::gnome::view::TermView;
 pub use badge::{HostBadge, host_label};
+pub(super) use icon::marked_title;
 pub use paint::TabLook;
 
-pub type Bodies<'a> = (
-    &'a HashMap<SessionId, TermView>,
-    &'a HashMap<SessionId, Editor>,
-);
-
 impl Leaf {
-    pub fn sync(&self, pane: &Pane, (views, editors): Bodies, state: &WindowState) {
+    pub fn sync(&self, pane: &Pane, views: &HashMap<SessionId, TermView>, state: &WindowState) {
         let view = &self.view;
         self.bar.set_expand_tabs(pane.even);
         self.host.set(host_label(&state.desk.workspace, pane));
@@ -37,14 +32,12 @@ impl Leaf {
             })
         });
         for page in stale.collect::<Vec<_>>() {
+            self.working.borrow_mut().retain(|known| *known != page);
             view.close_page(&page);
         }
         let mut shown = Vec::new();
         for (index, &id) in pane.tabs.iter().enumerate() {
-            let body = |id| match editors.get(&id) {
-                Some(editor) => Some(add(view, &editor.widget, id)),
-                None => views.get(&id).map(|term| add(view, term, id)),
-            };
+            let body = |id| views.get(&id).map(|term| add(view, term, id));
             let Some(page) = find(view, id).or_else(|| body(id)) else {
                 continue;
             };
@@ -64,33 +57,16 @@ impl Leaf {
 }
 
 impl Leaf {
-    pub fn is_weaving(&self) -> bool {
-        pages(&self.view).any(|page| page.icon().is_some())
-    }
-
-    pub fn weave(&self, step: u32) {
-        let texture = self.woven(step);
-        for page in pages(&self.view).filter(|page| page.icon().is_some()) {
-            page.set_icon(texture.as_ref());
-        }
-    }
-
-    fn woven(&self, step: u32) -> Option<gtk::gdk::MemoryTexture> {
-        woven(TAB_ICON * self.bar.scale_factor(), &self.bar.color(), step)
-    }
-
     fn sync_page(&self, page: &adw::TabPage, id: SessionId, state: &WindowState) {
-        let title = state.tab_title(id);
+        let emblem = state.desk.workspace.tab_emblem(id);
+        let title = marked_title(emblem, state.tab_title(id));
         if page.title() != title {
             page.set_title(&title);
         }
         let sessions = &state.desk.sessions;
-        let working = sessions.working(id);
-        if working != page.icon().is_some() {
-            page.set_icon(self.woven(0).filter(|_| working).as_ref());
-        }
-        if page.needs_attention() != sessions.is_waiting(id) {
-            page.set_needs_attention(sessions.is_waiting(id));
+        self.sync_icon(page, emblem, sessions.working(id));
+        if page.needs_attention() != sessions.needs_answer(id) {
+            page.set_needs_attention(sessions.needs_answer(id));
         }
         if let Ok(stack) = page.child().downcast::<gtk::Stack>() {
             offline::show(&stack, &self.ctx, id, sessions.offline(id));
@@ -98,7 +74,6 @@ impl Leaf {
     }
 }
 
-const TAB_ICON: i32 = 16;
 pub fn page_session(page: &adw::TabPage) -> Option<SessionId> {
     page.child().widget_name().parse().ok().map(SessionId)
 }

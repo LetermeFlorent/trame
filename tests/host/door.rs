@@ -1,8 +1,10 @@
+mod random;
+
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::Duration;
 
-use trame::host::door::command::asked;
+use trame::host::door::command::{asked, unknown_word};
 use trame::host::door::{Call, OPEN, TabChange, heard, knock, listen, tell};
 use trame::theme::Swatch;
 
@@ -54,7 +56,7 @@ fn change(tab: &str, name: Option<&str>, color: Option<Option<Swatch>>) -> TabCh
         tab: tab.to_owned(),
         name: name.map(str::to_owned),
         color,
-        fill: None,
+        ..TabChange::default()
     }
 }
 
@@ -71,6 +73,10 @@ fn a_broken_tab_message_changes_nothing() {
         "tab\n1a\nclose now\n",
         "tab\n1a\nfill maybe\n",
         "tab\n1a\nfill\n",
+        "tab\n1a\nicon\n",
+        "tab\n1a\nicon rocket\n",
+        "tab\n1a\nicon image:42\n",
+        "tab\n1a\nask\n",
         "tab 1a\nname x\n",
     ] {
         assert_eq!(heard(message.as_bytes()), None, "{message:?}");
@@ -89,50 +95,6 @@ fn a_hostile_name_is_cleaned_on_arrival() {
     assert_eq!(named("   "), Some(String::new()));
     let long = named(&"é".repeat(20_000)).expect("a name");
     assert_eq!(long.chars().count(), 60);
-}
-
-#[test]
-fn any_change_arrives_as_it_was_sent() {
-    let seed = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(1, |elapsed| elapsed.as_nanos() as u64 | 1);
-    println!("seed {seed}");
-    let mut state = seed;
-    let mut next = |limit: u64| {
-        state ^= state << 13;
-        state ^= state >> 7;
-        state ^= state << 17;
-        state % limit
-    };
-    let letters: Vec<char> = "aZ9 =-_\"'\n\r\t\u{0}\u{1b}é漢🦀\u{202e}#:/\\"
-        .chars()
-        .collect();
-    for _ in 0..600 {
-        let name: String = (0..next(90))
-            .map(|_| letters[next(letters.len() as u64) as usize])
-            .collect();
-        let color = match next(3) {
-            0 => None,
-            1 => Some(Swatch::ALL[next(8) as usize]),
-            _ => Some(Swatch::custom(next(1 << 24) as u32)),
-        };
-        let fill = [None, Some(true), Some(false)][next(3) as usize];
-        let mut words = vec![
-            "--name".to_owned(),
-            name.clone(),
-            format!("--color={}", color.map_or("none".to_owned(), String::from)),
-        ];
-        if let Some(fill) = fill {
-            words.extend(["--fill".to_owned(), if fill { "ON" } else { "off" }.to_owned()]);
-        }
-        let sent = asked(&words, Some("1a-2b-0".to_owned())).expect("a valid order");
-        let shown = sent.name.clone().expect("a name");
-        assert!(shown.chars().count() <= 60, "{name:?}");
-        assert!(!shown.chars().any(char::is_control), "{name:?}");
-        assert_eq!(sent.color, Some(color));
-        assert_eq!(sent.fill, fill);
-        assert_eq!(heard(sent.message().as_bytes()), Some(Call::Tab(sent)));
-    }
 }
 
 #[test]
@@ -155,8 +117,35 @@ fn a_wrong_order_says_why() {
     refused(&["--fill", ""], " is not on or off");
     let filled = ask(&["--fill=on"], Some("1a")).expect("fill alone is a change");
     assert_eq!(filled.fill, Some(true));
+    refused(&["--icon"], "--icon needs a value");
+    refused(&["--icon", "rocket"], "rocket is not");
+    refused(&["--icon", "image:42"], "image:42 is not");
+    refused(&["--ask"], "--ask needs a value");
+    let asking = ask(&["--ask", "Which color?"], Some("1a")).expect("a question");
+    assert_eq!(asking.ask, Some(Some("Which color?".to_owned())));
+    for end in ["", "none", "OFF"] {
+        let ended = ask(&["--ask", end], Some("1a")).expect("the end of a question");
+        assert_eq!(ended.ask, Some(None), "{end}");
+    }
     let outside = ask(&["--name", "x"], None).expect_err("refused");
     assert!(outside.contains("does not run in a Trame tab"));
     let given = ask(&["--name", "", "--color", "RED"], Some("1a"));
     assert_eq!(given, Ok(change("1a", Some(""), Some(Some(Swatch::Red)))));
+}
+
+#[test]
+fn only_a_folder_or_an_update_flag_opens_a_window() {
+    let word = |words: &[&str]| unknown_word(words.iter().map(Into::into));
+    assert_eq!(word(&[]), None);
+    assert_eq!(word(&["--install", "--updated", "/"]), None);
+    for bad in [
+        "--help",
+        "--version",
+        "-h",
+        "version",
+        "",
+        "/no/such/folder",
+    ] {
+        assert_eq!(word(&["/", bad]), Some(bad.into()), "{bad}");
+    }
 }

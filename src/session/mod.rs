@@ -1,6 +1,8 @@
 #[cfg(any(test, feature = "dump"))]
 mod dump;
+mod event;
 pub(crate) mod journal;
+mod launch;
 pub mod pty;
 mod replay;
 mod sync;
@@ -8,61 +10,24 @@ mod threads;
 mod title;
 mod transcript;
 
-use std::io;
-use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Sender};
+use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 
 use crate::log_error;
-use crate::term::{ReportedColors, Terminal};
+use crate::term::Terminal;
+use event::Route;
+pub use event::{Notifier, SessionEvent, SessionId};
 use journal::Journal;
-use pty::{Attached, Pty, PtyOptions, PtySize, ShellCommand};
+pub use launch::SessionOptions;
+use pty::{Pty, PtySize};
 pub use title::starting_label;
 pub use transcript::{
     MAX_TRANSCRIPT_BYTES, Recorded, TRANSCRIPT_SAVE_INTERVAL, TranscriptCopy, Transcripts,
 };
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct SessionId(pub u64);
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SessionEvent {
-    Output(SessionId),
-    Exited(SessionId),
-}
-
-pub type Notifier = Arc<dyn Fn(SessionEvent) + Send + Sync>;
-
-type Route = Arc<Mutex<(Notifier, SessionId)>>;
-
-impl SessionEvent {
-    fn for_session(self, id: SessionId) -> Self {
-        match self {
-            Self::Output(_) => Self::Output(id),
-            Self::Exited(_) => Self::Exited(id),
-        }
-    }
-}
-
-fn routed(route: &Route) -> Notifier {
-    let route = Arc::clone(route);
-    Arc::new(move |event| {
-        let (notify, id) = lock(&route).clone();
-        notify(event.for_session(id));
-    })
-}
-
-pub struct SessionOptions<'a> {
-    pub shell: &'a ShellCommand,
-    pub cwd: Option<&'a Path>,
-    pub rows: usize,
-    pub cols: usize,
-    pub history: usize,
-    pub colors: ReportedColors,
-    pub transcript: &'a [u8],
-}
+const ENTER: [&[u8]; 2] = [b"\r", b"\r\n"];
 
 pub struct Session {
     id: SessionId,
@@ -79,81 +44,6 @@ pub struct Session {
 }
 
 impl Session {
-    pub fn spawn(id: SessionId, options: &SessionOptions, notify: Notifier) -> io::Result<Self> {
-        let rows = options.rows.max(1);
-        let cols = options.cols.max(1);
-        let spawned = pty::spawn(&PtyOptions {
-            shell: options.shell,
-            cwd: options.cwd,
-            size: PtySize::new(rows, cols),
-        })?;
-        let started = Attached {
-            spawned,
-            backlog: Vec::new(),
-            size: PtySize::new(rows, cols),
-        };
-        Self::start(id, options, started, notify)
-    }
-
-    pub fn attach(
-        id: SessionId,
-        name: &str,
-        options: &SessionOptions,
-        notify: Notifier,
-    ) -> io::Result<Self> {
-        let session = Self::start(id, options, pty::attach(name)?, notify)?;
-        if let Some(pty) = &session.pty {
-            pty.nudge(Arc::clone(&session.wanted));
-        }
-        Ok(session)
-    }
-
-    fn start(
-        id: SessionId,
-        options: &SessionOptions,
-        started: Attached,
-        notify: Notifier,
-    ) -> io::Result<Self> {
-        let Attached {
-            spawned,
-            backlog,
-            size,
-        } = started;
-        let (rows, cols) = (usize::from(size.rows), usize::from(size.cols));
-        let terminal = replay::restored(options, &backlog, (rows, cols));
-        let terminal = Arc::new(Mutex::new(terminal));
-        let journal = spawned.journal.map(Arc::new);
-        let (input, queue) = mpsc::channel();
-        let pending = Arc::new(AtomicBool::new(false));
-        let route: Route = Arc::new(Mutex::new((notify, id)));
-        let notify = routed(&route);
-        threads::spawn_writer(spawned.writer, queue)?;
-        threads::spawn_reader(threads::Reader {
-            id,
-            source: spawned.reader,
-            shell: spawned.pty.process_id(),
-            terminal: terminal.clone(),
-            journal: journal.clone(),
-            input: input.clone(),
-            pending: pending.clone(),
-            notify: notify.clone(),
-        })?;
-        threads::spawn_waiter(id, spawned.child, notify)?;
-        Ok(Self {
-            id,
-            terminal,
-            input,
-            pending,
-            route,
-            journal,
-            pty: Some(spawned.pty),
-            tab: spawned.tab,
-            size: (rows, cols),
-            wanted: Arc::new(Mutex::new(PtySize::new(rows, cols))),
-            shell: title::shell_name(&options.shell.program),
-        })
-    }
-
     pub fn live(&self) -> Option<&str> {
         self.pty.as_ref().and_then(Pty::live)
     }
@@ -200,9 +90,13 @@ impl Session {
 
     pub fn write(&self, bytes: impl Into<Vec<u8>>) {
         let bytes = bytes.into();
-        if !bytes.is_empty() {
-            let _ = self.input.send(bytes);
+        if bytes.is_empty() {
+            return;
         }
+        if ENTER.contains(&bytes.as_slice()) {
+            self.terminal().screen_mut().ask(None);
+        }
+        let _ = self.input.send(bytes);
     }
 
     pub fn take_output(&self) {

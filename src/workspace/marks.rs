@@ -1,6 +1,6 @@
-use std::path::PathBuf;
+mod instances;
 
-use super::{Instance, InstanceId, Workspace};
+use super::Workspace;
 use crate::preferences::SshHost;
 use crate::session::SessionId;
 use crate::theme::{Emblem, Swatch};
@@ -11,7 +11,7 @@ pub struct TabMark {
     pub color: Option<Swatch>,
     pub host: Option<SshHost>,
     pub fill: bool,
-    pub editor: Option<PathBuf>,
+    pub emblem: Option<Emblem>,
 }
 
 impl TabMark {
@@ -38,12 +38,16 @@ impl Workspace {
         self.marks.get(&tab).is_some_and(|mark| mark.fill)
     }
 
-    pub fn set_tab_fill(&mut self, tab: SessionId, fill: bool) {
-        self.edit_mark(tab, |mark| mark.fill = fill);
+    pub fn tab_emblem(&self, tab: SessionId) -> Option<Emblem> {
+        self.marks.get(&tab)?.emblem
     }
 
-    pub fn set_instance_fill(&mut self, id: InstanceId, fill: bool) {
-        self.edit_instance(id, |instance| instance.fill = fill);
+    pub fn set_tab_emblem(&mut self, tab: SessionId, emblem: Option<Emblem>) {
+        self.edit_mark(tab, |mark| mark.emblem = emblem);
+    }
+
+    pub fn set_tab_fill(&mut self, tab: SessionId, fill: bool) {
+        self.edit_mark(tab, |mark| mark.fill = fill);
     }
 
     pub fn toggle_even_tabs(&mut self, tab: SessionId) {
@@ -56,10 +60,6 @@ impl Workspace {
         {
             pane.even = !pane.even;
         }
-    }
-
-    pub fn toggle_folded(&mut self, id: InstanceId) {
-        self.edit_instance(id, |instance| instance.folded = !instance.folded);
     }
 
     pub fn tint_of(&self, tab: SessionId) -> Option<Swatch> {
@@ -87,15 +87,6 @@ impl Workspace {
         self.edit_mark(tab, |mark| mark.color = color);
     }
 
-    pub fn rename_instance(&mut self, id: InstanceId, name: &str) {
-        let name = clean_name(name).unwrap_or_default();
-        self.edit_instance(id, |instance| instance.name = name);
-    }
-
-    pub fn set_instance_color(&mut self, id: InstanceId, color: Option<Swatch>) {
-        self.edit_instance(id, |instance| instance.color = color);
-    }
-
     pub fn replace_color(&mut self, old: Swatch, new: Swatch) {
         let colors = self.marks.values_mut().map(|mark| &mut mark.color);
         let instances = self
@@ -107,14 +98,6 @@ impl Workspace {
         }
     }
 
-    pub fn set_instance_emblem(&mut self, id: InstanceId, emblem: Emblem) {
-        self.edit_instance(id, |instance| instance.emblem = emblem);
-    }
-
-    pub fn set_instance_folder(&mut self, id: InstanceId, folder: Option<PathBuf>) {
-        self.edit_instance(id, |instance| instance.folder = folder);
-    }
-
     pub(super) fn restore_mark(&mut self, tab: SessionId, mark: TabMark) {
         if !mark.is_blank() {
             self.marks.insert(tab, mark);
@@ -124,16 +107,6 @@ impl Workspace {
     pub(super) fn forget_marks(&mut self, tabs: &[SessionId]) {
         for tab in tabs {
             self.marks.remove(tab);
-        }
-    }
-
-    pub fn instance(&self, id: InstanceId) -> Option<&Instance> {
-        self.instances.iter().find(|instance| instance.id == id)
-    }
-
-    fn edit_instance(&mut self, id: InstanceId, change: impl FnOnce(&mut Instance)) {
-        if let Some(instance) = self.instances.iter_mut().find(|instance| instance.id == id) {
-            change(instance);
         }
     }
 

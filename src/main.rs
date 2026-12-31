@@ -7,6 +7,9 @@ mod gnome;
 #[cfg(all(test, unix))]
 #[path = "../tests/support/private_state.rs"]
 mod private_state;
+#[cfg(all(test, gnome_ui))]
+#[path = "../tests/support/random.rs"]
+mod random;
 
 use std::error::Error;
 
@@ -32,6 +35,13 @@ fn main() {
         .is_some_and(|flag| flag == trame::host::door::command::WORD)
     {
         std::process::exit(trame::host::door::command::run(args));
+    }
+    if let Some(word) = trame::host::door::command::unknown_word(std::env::args_os().skip(1)) {
+        eprintln!(
+            "trame: {} is not known, no window opened. Use: trame [folder] or trame tab",
+            word.to_string_lossy()
+        );
+        std::process::exit(2);
     }
     if let (Ok(program), Some(folder)) = (std::env::current_exe(), persist::app_dir()) {
         pty::keep_sessions(program, folder.join(LIVE_DIR));
