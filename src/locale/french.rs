@@ -1,5 +1,6 @@
 use super::Strings;
 use super::keys::FRENCH_KEYS;
+use super::stats::FRENCH_STATS;
 
 pub const FRENCH: Strings = Strings {
     checking_updates: "Recherche de mises à jour",
@@ -36,11 +37,6 @@ pub const FRENCH: Strings = Strings {
     default_folder: "Dossier par défaut",
     choose: "Choisir",
     pick_folder: "Choisir un dossier",
-    open_folder: "Ouvrir un dossier",
-    file_tree: "Fichiers",
-    new_file: "Nouveau fichier",
-    new_folder: "Nouveau dossier",
-    edit_preview: "Modifier ou aperçu",
     file_partial: "Lecture seule : fichier trop gros ou pas en texte simple, seul le début est affiché",
     ssh_connection: "Connexion SSH",
     new_tab: "Nouvel onglet",
@@ -112,4 +108,5 @@ pub const FRENCH: Strings = Strings {
     about: "À propos de trame",
     could_not_start: "trame n'a pas pu démarrer",
     keys: &FRENCH_KEYS,
+    stats: &FRENCH_STATS,
 };

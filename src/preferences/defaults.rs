@@ -1,5 +1,6 @@
 use crate::display::Density;
 use crate::display::PanelSide;
+use crate::host::system::Shown;
 use crate::input::Overrides;
 use crate::locale::LanguageChoice;
 use crate::workspace::Numbering;
@@ -38,6 +39,7 @@ impl Default for Preferences {
             update_on_start: true,
             explorer_menu: false,
             keep_remote_tasks: false,
+            stats: Shown::default(),
             shortcuts: Overrides::default(),
             numbering: Numbering::default(),
         }

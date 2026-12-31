@@ -2,6 +2,7 @@ mod detect;
 mod english;
 mod french;
 mod keys;
+mod stats;
 mod strings;
 #[cfg(test)]
 mod tests;
@@ -10,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 pub use detect::{language_of_id, language_of_tag, system_language};
 pub use keys::KeyStrings;
+pub use stats::StatStrings;
 pub use strings::{ACTION_SLOT, ALIAS_SLOT, COUNT_SLOT, NUMBER_SLOT, Strings, VERSION_SLOT};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

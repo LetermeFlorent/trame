@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::display::TERMINAL_FONT_SIZE;
 use crate::display::{Density, PanelSide};
+use crate::host::system::Shown;
 use crate::input::Overrides;
 use crate::locale::LanguageChoice;
 use crate::theme::Swatch;
@@ -83,6 +84,8 @@ pub struct Preferences {
     pub explorer_menu: bool,
     #[serde(default)]
     pub keep_remote_tasks: bool,
+    #[serde(default)]
+    pub stats: Shown,
     #[serde(default, skip_serializing_if = "Overrides::is_empty")]
     pub shortcuts: Overrides,
     #[serde(flatten)]

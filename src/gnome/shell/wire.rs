@@ -7,6 +7,7 @@ use trame::ui::SidebarMode;
 use trame::ui::frame::{EditTarget, MenuEntry, SidebarItem};
 
 use crate::gnome::dialogs;
+use crate::gnome::sidebar::stats::wire_stats;
 use crate::gnome::sidebar::{RowAction, wire_drag, wire_menu};
 use crate::gnome::tabs::{close_tab, watch_outside};
 use crate::gnome::window::WindowCtx;
@@ -17,10 +18,10 @@ pub fn wire(ctx: &Rc<WindowCtx>) {
     wire_actions(ctx);
     wire_add(ctx);
     wire_toggle(ctx);
-    crate::gnome::filetree::wire(ctx);
     super::edge::wire_edge(ctx);
     wire_menu(ctx);
     wire_drag(ctx);
+    wire_stats(ctx);
     watch_outside(ctx);
     wire_banner(ctx);
 }

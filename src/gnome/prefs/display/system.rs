@@ -8,6 +8,7 @@ use trame::ui::frame::SettingControl;
 
 use crate::app::explorer::{menu_installed, set_menu};
 use crate::gnome::prefs::rows::{Flag, RowSync, switch, toggle};
+use crate::gnome::prefs::stats::chips;
 use crate::gnome::prefs::{group, page};
 
 pub fn system(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::PreferencesPage {
@@ -31,14 +32,18 @@ pub fn system(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::Preferences
             |p| [p.update_on_start, true],
         ),
     ];
-    let list = flags.map(|(label, control, read)| switch(rows, label, control, read).upcast());
+    let mut list = flags
+        .map(|(label, control, read)| switch(rows, label, control, read).upcast())
+        .to_vec();
     let menu = toggle(
         rows,
         strings.explorer_menu,
         |_| [menu_installed(), true],
         |p| explorer_flip(p, strings.open_in_trame),
     );
-    let groups = [group(None, &list), group(None, &[menu.upcast()])];
+    list.push(menu.upcast());
+    let shown = group(Some(strings.stats.shown), &[chips(rows, strings)]);
+    let groups = [shown, group(None, &list)];
     page(
         "system",
         (strings.system_section, "computer-symbolic"),

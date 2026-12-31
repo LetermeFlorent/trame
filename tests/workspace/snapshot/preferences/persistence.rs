@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use trame::display::{Density, PanelSide};
+use trame::host::system::{Shown, Stat};
 use trame::locale::LanguageChoice;
 use trame::preferences::{Preferences, SshHost};
 use trame::theme::Swatch;
@@ -35,6 +36,7 @@ fn every_preference_changed() -> Preferences {
         update_on_start: false,
         explorer_menu: false,
         keep_remote_tasks: true,
+        stats: Shown::of([Stat::Network, Stat::Cores]),
         numbering: Numbering {
             shown: false,
             on_close: false,

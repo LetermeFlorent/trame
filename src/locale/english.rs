@@ -1,5 +1,6 @@
 use super::Strings;
 use super::keys::ENGLISH_KEYS;
+use super::stats::ENGLISH_STATS;
 
 pub const ENGLISH: Strings = Strings {
     checking_updates: "Checking for updates",
@@ -36,11 +37,6 @@ pub const ENGLISH: Strings = Strings {
     default_folder: "Default folder",
     choose: "Choose",
     pick_folder: "Choose a folder",
-    open_folder: "Open a folder",
-    file_tree: "Files",
-    new_file: "New file",
-    new_folder: "New folder",
-    edit_preview: "Edit or preview",
     file_partial: "Read-only: file too large or not plain text, only the start is shown",
     ssh_connection: "SSH connection",
     new_tab: "New tab",
@@ -112,4 +108,5 @@ pub const ENGLISH: Strings = Strings {
     about: "About trame",
     could_not_start: "trame could not start",
     keys: &ENGLISH_KEYS,
+    stats: &ENGLISH_STATS,
 };

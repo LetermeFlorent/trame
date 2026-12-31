@@ -1,4 +1,4 @@
-use super::KeyStrings;
+use super::{KeyStrings, StatStrings};
 
 pub const VERSION_SLOT: &str = "{version}";
 pub const ALIAS_SLOT: &str = "{alias}";
@@ -42,11 +42,6 @@ pub struct Strings {
     pub default_folder: &'static str,
     pub choose: &'static str,
     pub pick_folder: &'static str,
-    pub open_folder: &'static str,
-    pub file_tree: &'static str,
-    pub new_file: &'static str,
-    pub new_folder: &'static str,
-    pub edit_preview: &'static str,
     pub file_partial: &'static str,
     pub ssh_connection: &'static str,
     pub new_tab: &'static str,
@@ -118,4 +113,5 @@ pub struct Strings {
     pub about: &'static str,
     pub could_not_start: &'static str,
     pub keys: &'static KeyStrings,
+    pub stats: &'static StatStrings,
 }
