@@ -10,6 +10,7 @@ impl Sidebar {
         if self.rail.replace(rail) == rail {
             return;
         }
+        self.notice.shrink(rail);
         self.header.set_show_title(!rail);
         self.header.set_show_start_title_buttons(!rail);
         self.header.set_show_end_title_buttons(!rail);

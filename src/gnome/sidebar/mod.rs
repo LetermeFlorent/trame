@@ -2,6 +2,7 @@ mod drag;
 mod drop;
 mod emblem;
 mod menu;
+mod notice;
 mod rail;
 mod row;
 pub mod stats;
@@ -22,6 +23,7 @@ pub use emblem::Paint;
 use emblem::Swatches;
 pub use emblem::{icon_name, restyle};
 pub use menu::wire_menu;
+pub use notice::{News, Notice};
 pub use rail::RAIL_WIDTH;
 pub use row::RowAction;
 use row::{Handler, Row};
@@ -39,6 +41,7 @@ pub struct Sidebar {
     handler: Handler,
     swatches: Swatches,
     pub stats: Stats,
+    pub notice: Notice,
 }
 
 impl Sidebar {
@@ -61,6 +64,8 @@ impl Sidebar {
         let body = gtk::Box::new(gtk::Orientation::Vertical, 0);
         body.append(&scroll);
         body.append(&stats.widget);
+        let notice = Notice::line();
+        body.append(&notice.button);
         view.set_content(Some(&body));
         Self {
             view,
@@ -72,6 +77,7 @@ impl Sidebar {
             handler: Handler::default(),
             swatches: Swatches::default(),
             stats,
+            notice,
         }
     }
 

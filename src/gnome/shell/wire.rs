@@ -23,7 +23,7 @@ pub fn wire(ctx: &Rc<WindowCtx>) {
     wire_drag(ctx);
     wire_stats(ctx);
     watch_outside(ctx);
-    wire_banner(ctx);
+    wire_notices(ctx);
 }
 
 fn wire_rows(ctx: &Rc<WindowCtx>) {
@@ -117,11 +117,13 @@ fn wire_toggle(ctx: &Rc<WindowCtx>) {
     });
 }
 
-fn wire_banner(ctx: &Rc<WindowCtx>) {
-    let weak = Rc::downgrade(ctx);
-    ctx.shell.notices.banner.connect_button_clicked(move |_| {
-        if let Some(c) = weak.upgrade() {
-            commit(&c, |s| s.ask_close(Closing::Update));
-        }
-    });
+fn wire_notices(ctx: &Rc<WindowCtx>) {
+    for notice in [&ctx.shell.sidebar.notice, &ctx.shell.notices.spare] {
+        let weak = Rc::downgrade(ctx);
+        notice.button.connect_clicked(move |_| {
+            if let Some(c) = weak.upgrade() {
+                commit(&c, |s| s.ask_close(Closing::Update));
+            }
+        });
+    }
 }

@@ -53,8 +53,9 @@ impl Shell {
             folder,
             toggle,
             menu,
+            notice,
         } = header::header_bar();
-        let notices = Notices::new(content);
+        let notices = Notices::new(content, notice);
         let view = notices.view(&bar);
         let sidebar = Sidebar::new(env!("CARGO_PKG_NAME"));
         let split = edge::side_split(&sidebar, &view);
@@ -93,9 +94,10 @@ impl Shell {
         }
         self.sync_title(window, desk);
         self.rescale(f32::from(desk.preferences.interface_size) / PERCENT);
-        self.notices.sync(desk);
         self.sync_side(s.metrics.panel);
         self.sync_width(&desk.workspace);
+        self.notices
+            .sync(desk, &self.sidebar.notice, self.toggle.is_active());
         self.sidebar.sync(s);
         self.syncing.set(false);
         self.loader.ready();

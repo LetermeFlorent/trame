@@ -38,6 +38,10 @@ row:hover .trame-row-rest { opacity: 0; }
 .trame-drop-above { box-shadow: inset 0 2px var(--accent-color); }
 .trame-drop-below { box-shadow: inset 0 -2px var(--accent-color); }
 
+button.trame-notice:disabled { filter: none; }
+button.trame-notice:not(:disabled) image { color: var(--accent-color); }
+button.trame-notice-line { min-height: $row; padding: 0 $side; border-radius: 0; border-top: 1px solid alpha(currentColor, 0.12); font-size: 0.9em; font-weight: 400; }
+
 preferencespage > scrolledwindow > viewport > clamp > box { margin: $gap; border-spacing: $gap; }
 preferencespage row > box.header { min-height: $field; }
 button.trame-chip { min-height: $button; padding: 0 10px; border-radius: 6px; font-weight: 400; }

@@ -6,6 +6,7 @@ use trame::input::{ACTIONS, Command};
 use trame::locale::Strings;
 
 use super::Shell;
+use crate::gnome::sidebar::Notice;
 
 const TITLE_GAP: i32 = 8;
 const MENU_ICON: &str = "open-menu-symbolic";
@@ -66,6 +67,7 @@ pub(super) struct Header {
     pub folder: gtk::Label,
     pub toggle: gtk::ToggleButton,
     pub menu: gtk::MenuButton,
+    pub notice: Notice,
 }
 
 pub(super) fn header_bar() -> Header {
@@ -90,11 +92,14 @@ pub(super) fn header_bar() -> Header {
     bar.set_title_widget(Some(&words));
     bar.pack_start(&toggle);
     bar.pack_end(&menu);
+    let notice = Notice::icon();
+    bar.pack_end(&notice.button);
     Header {
         bar,
         title,
         folder,
         toggle,
         menu,
+        notice,
     }
 }

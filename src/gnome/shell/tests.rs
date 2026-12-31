@@ -1,15 +1,18 @@
 use adw::prelude::*;
 use trame::display::Density;
+use trame::host::pending::Offer;
 use trame::host::update::UpdateStatus;
 use trame::input::ACTIONS;
 use trame::locale::Language;
 use trame::ui::{SidebarMode, UiMetrics};
 
+use super::Shell;
 use super::edge::resize;
 use super::header::{command_label, header_bar, primary_menu};
-use super::notices::{progress, sentence};
+use super::notices::{news, progress, sentence};
 use super::scaled::{inner, outer, surface_css};
-use crate::gnome::actions::tests::test_state;
+use crate::gnome::actions::tests::{test_state, with_gtk};
+use crate::gnome::sidebar::Notice;
 
 fn actions_of(section: &gtk::gio::MenuModel) -> Vec<String> {
     (0..section.n_items())
@@ -105,7 +108,7 @@ fn child_space_shrinks_by_the_scale_and_covers_the_whole_box() {
 
 #[test]
 fn header_buttons_stay_square_in_a_taller_bar() {
-    crate::gnome::actions::tests::with_gtk(|| {
+    with_gtk(|| {
         for density in [Density::Compact, Density::Spacious] {
             crate::gnome::prefs::density::apply(density);
             let header = header_bar();
@@ -119,5 +122,51 @@ fn header_buttons_stay_square_in_a_taller_bar() {
                 assert!(wide > 0 && wide == tall, "{wide} x {tall}");
             }
         }
+    });
+}
+
+#[test]
+fn the_news_say_what_can_be_clicked() {
+    let mut state = test_state();
+    let shown = |state: &crate::gnome::state::WindowState, progress| {
+        news(&state.desk, progress).map(|news| (news.text, news.answers))
+    };
+    let unsaved = sentence(state.desk.strings.unsaved_session);
+    assert_eq!(shown(&state, None), Some((unsaved, false)));
+    let version = "9.9".to_owned();
+    state.desk.update.offer = Some(Offer { version });
+    let offer = state.desk.strings.update_to.replace("{version}", "9.9");
+    assert_eq!(shown(&state, None), Some((offer, true)));
+    let running = Some(("42%".to_owned(), false));
+    assert_eq!(shown(&state, Some("42%")), running);
+}
+
+#[test]
+fn an_update_is_offered_in_one_place_whatever_the_side_panel() {
+    with_gtk(|| {
+        let mut state = test_state();
+        let version = "9.9".to_owned();
+        state.desk.update.offer = Some(Offer { version });
+        let window = adw::ApplicationWindow::builder().build();
+        let shell = Shell::new(&window, &gtk::Label::new(None), state.desk.strings);
+        let (side, spare) = (&shell.sidebar.notice, &shell.notices.spare);
+        let modes = [SidebarMode::Open, SidebarMode::Rail, SidebarMode::Hidden];
+        for mode in modes.into_iter().chain(modes.into_iter().rev()) {
+            state.desk.workspace.sidebar = mode;
+            shell.sync(&window, &state);
+            let panel = &shell.sidebar.view;
+            let at_side = panel.get_visible() && side.button.get_visible();
+            let hidden = mode == SidebarMode::Hidden;
+            assert_eq!((at_side, spare.button.get_visible()), (!hidden, hidden));
+            let tip = |notice: &Notice| notice.button.tooltip_text().is_some();
+            assert_eq!(tip(side), mode == SidebarMode::Rail, "{mode:?}");
+            assert!(!hidden || tip(spare));
+            assert!(side.button.is_sensitive());
+        }
+        assert!(
+            side.button
+                .ancestor(gtk::WindowHandle::static_type())
+                .is_none()
+        );
     });
 }
