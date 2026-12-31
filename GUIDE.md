@@ -4,7 +4,7 @@ Everything trame does, how to install it on each system, and how to build it. Th
 
 ## Instances, tabs and splits
 
-An instance is a named group of shells, usually one per project. Instances sit in a side bar on the left, and each one has its own tabs and its own splits. Switching from "trame" to "dev server" brings back that instance's tabs exactly as you left them. Every instance lists its tabs under its name, and the side bar scrolls when they do not all fit. Hovering an instance row shows an arrow that folds its list of tabs away, leaving only their number next to the name; the arrow unfolds it again, the tabs stay reachable from the keyboard and the tab bar, and the fold is saved with the session.
+An instance is a named group of shells, usually one per project. Instances sit in a side bar on the left, and each one has its own tabs and its own splits. Switching from "trame" to "dev server" brings back that instance's tabs exactly as you left them. Every instance lists its tabs under its name, and the side bar scrolls when they do not all fit. Hovering an instance row shows an arrow that folds its list of tabs away, leaving only their number next to the name; a folded instance also shows its icon; the arrow unfolds it again, the tabs stay reachable from the keyboard and the tab bar, and the fold is saved with the session.
 
 The side bar can be resized with the mouse or folded into a thin rail of icons. A double click on the empty part of a tab bar opens a new tab in that pane.
 
@@ -24,6 +24,20 @@ A double click on a tab or an instance renames it. Ctrl and a double click on a 
 The colour window shows the colours, a Coloured background switch and your own colours. With the switch on, a coloured tab and its terminal take the same light shade of the colour, and an instance row in the side bar is filled with its colour, with the label in black or white, whichever reads better. The terminal of every tab of that instance that has no fill of its own takes the light shade too. The switch is greyed out while there is no colour, and it is saved with the session. New colour, or the pencil of one of your colours, opens the picker, where Escape and the cross go back to the colour window and a click outside closes both.
 
 Change folder opens a small window with the current folder, which cannot be typed in. Change picks another one in the system window and Apply keeps it, while Escape, the cross or a click outside leaves everything as it was. Once applied, the shells already open in that tab or instance start again there, and new tabs of an instance open in its folder.
+
+### Tabs changed by a program
+
+A script or an AI running in a tab can change that tab with `trame tab`:
+
+- `--name "Fix the menu"` and `--color green` name and colour it, and `--fill on` colours its whole background;
+- `--icon server` gives it an icon: `grid`, `terminal`, `folder`, `code`, `server`, `globe`, `database`, `gear`, an emoji, or one or two letters;
+- `--ask "Which folder?"` marks it with a small question mark in the side bar and on the tab, with the question shown on hover. The mark goes away when you press Enter in that tab, or with `--ask ""`.
+
+A program that reports its state itself, such as Claude Code, gets the same mark as soon as it waits for you.
+
+### System figures
+
+On Linux, the bottom of the side bar shows how the computer is doing: processor, memory, swap, graphics card, disk, network and more, each with a small bar that turns orange, then red as it fills up. Drag a line above or below another to change the order. A click opens System in the settings, where each figure is switched on or off. Nothing is read while the window is hidden or when no figure is chosen.
 
 ### SSH connections
 
@@ -63,19 +77,17 @@ Pasting text that holds a line break asks first, because a shell runs each line 
 
 ## Settings
 
-The Settings button at the bottom of the side bar (a gear with a tooltip when the bar is folded) opens the settings window in the middle of the screen. It has seven tabs, and Escape, the cross or a click outside closes it.
+The Settings button at the bottom of the side bar (a gear with a tooltip when the bar is folded) opens the settings window in the middle of the screen. It has five tabs, and Escape, the cross or a click outside closes it.
 
-General chooses what comes back at launch and the folder new instances open in.
-
-Terminals sets the startup command and how many terminals a new instance opens with (1 to 8, 1 by default). It also sets how many lines each tab keeps above the screen, 1,000 by default, from 100 up to 10,000; past that the oldest lines go first. Click the number to type one. Click the startup command to change it: Enter or a click elsewhere keeps it, Escape leaves it as it was, and the cross removes it.
+General chooses what comes back at launch and the folder new instances open in. It also sets the startup command and how many terminals a new instance opens with (1 to 8, 1 by default), and how many lines each tab keeps above the screen, 1,000 by default, from 100 up to 10,000; past that the oldest lines go first. Click the number to type one. Click the startup command to change it: Enter or a click elsewhere keeps it, Escape leaves it as it was, and the cross removes it.
 
 The switch "Detect links", on by default, underlines web addresses (`http://`, `https://`, `www.`) and the links a program marks itself, as AI command-line tools do, when they point to an `http` or `https` address. File paths and other kinds of address are left alone. Ctrl and a click opens a link in the default browser (Cmd and a click on macOS). When the program in the tab takes the mouse, the click goes to it as before; hold Shift as well to open the link. With the switch off, nothing is underlined and the click selects as usual.
 
-Display changes the size of the terminal text and of the interface (80% to 150%), the language (Auto follows the system, or force French or English), the side of the panel and the spacing. Its last switch, "Smooth scrolling", on by default, makes the text glide to its place when you scroll with the wheel or by pages; turned off, the text jumps there at once.
+Display changes the size of the terminal text and of the interface (80% to 150%), the language (Auto follows the system, or force French or English), the side of the panel, the spacing, and whether instances show numbers instead of icons and keep them in order when one closes or moves. The switch "Smooth scrolling", on by default, makes the text glide to its place when you scroll with the wheel or by pages; turned off, the text jumps there at once.
 
 System holds efficiency mode, on by default. trame slows down after 30 seconds without activity, and as soon as its window is minimized or behind another one it also lowers the priority of the programs running in its tabs, until the window comes back to the front. On Windows, a hidden window also puts trame itself in Windows efficiency mode and hands back the memory it is not using. The switch under it, "Hidden tabs with no activity", also on by default, does the same for a tab you cannot see once it has printed nothing for 30 seconds, even while the window is in front, and gives back the memory that tab holds. On Windows, System can also show a notification when a tab waits for an answer. A program that reports its progress, such as Claude Code, or a command still running in PowerShell shows the trame logo weaving itself in white where its tab's close button sits and in place of its icon in the side panel, and the logo goes away once it stops, or after 15 seconds without any output from the program in that tab. Its tab shows the name the program gives itself without the little status sign Claude Code puts in front of it. A program that reports its progress also gets that notification once it finishes or needs you. The switch "Let programs copy to the clipboard", on by default, lets the program in the tab you are working in replace the clipboard, which is how vim or tmux copy over SSH. trame ignores the request when it comes from another tab, while its window is not in front, or with more than 256 KB of text.
 
-Instances shows numbers instead of icons and chooses whether they follow when an instance closes or moves.
+System also picks what is written at the bottom left, see [System figures](#system-figures).
 
 Connections lists the saved SSH connections with a pencil to change one and a cross to forget it, which also removes its block from `~/.ssh/config`. When that block holds more than trame writes there (another name, a pattern, a comment or another setting), trame asks first, and a block shared with other names or patterns only loses this one. Add opens an empty form with Save and Cancel.
 

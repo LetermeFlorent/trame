@@ -35,7 +35,9 @@ The everyday things are a drag or a double click away:
 
 - drag a tab onto another pane to join it, onto its edge to split it, or onto an instance to move it there;
 - name and colour any tab or instance, give each instance its own icon and folder;
-- let the AI or script running in a tab name and colour it too: `trame tab --name "Fix the menu" --color green`;
+- let the AI or script running in a tab name it, colour it and pick its icon: `trame tab --name "Fix the menu" --color green --icon code`;
+- see at a glance which tab waits for an answer: a small question mark shows up next to it in the side bar;
+- keep an eye on the computer at the bottom left: processor, memory, swap, graphics card, disk, network, in the order you want;
 - save SSH connections once and open them in a tab with one click, with the password kept in the Windows Credential Manager;
 - remap every shortcut from the settings, with up to four keys per action;
 - pick French or English, the text size and the interface scale from 80% to 150%;
