@@ -17,7 +17,6 @@ pub(super) struct RowSpec {
     indent: f32,
     active: bool,
     folded: Option<bool>,
-    document: bool,
 }
 
 pub(super) fn row_specs(instance: &Instance, active: bool, input: &FrameInput) -> Vec<RowSpec> {
@@ -30,7 +29,6 @@ pub(super) fn row_specs(instance: &Instance, active: bool, input: &FrameInput) -
         indent: 0.0,
         active,
         folded: Some(instance.folded),
-        document: false,
     }];
     if !instance.folded {
         let current = instance.active_tab();
@@ -41,7 +39,6 @@ pub(super) fn row_specs(instance: &Instance, active: bool, input: &FrameInput) -
             indent: TAB_INDENT,
             active: Some(tab) == current,
             folded: None,
-            document: input.workspace.tab_editor(tab).is_some(),
         }));
     }
     specs
@@ -89,6 +86,5 @@ pub(super) fn layout_row(
         emblem: None,
         working: false,
         waiting: false,
-        document: spec.document,
     }
 }

@@ -1,8 +1,6 @@
 mod actions;
 mod dialogs;
-mod editor;
 mod events;
-mod filetree;
 mod fleet;
 mod input;
 mod notify;

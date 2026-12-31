@@ -33,9 +33,7 @@ impl EditMode {
                 Some(letters) => Edit::Emblem(Emblem::Letters(letters)),
                 None => return Ending::Keep,
             },
-            EditMode::Form(_) | EditMode::Color { .. } | EditMode::Create { .. } => {
-                return Ending::Close;
-            }
+            EditMode::Form(_) | EditMode::Color { .. } => return Ending::Close,
         };
         Ending::Commit(edit)
     }

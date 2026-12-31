@@ -17,7 +17,6 @@ impl Workspace {
             reserve,
         };
         restorer.workspace.sidebar = snapshot.sidebar;
-        restorer.workspace.file_tree = snapshot.file_tree.clone();
         restorer.workspace.sidebar_width = snapshot
             .sidebar_width
             .filter(|width| width.is_finite() && *width > 0.0);
@@ -110,24 +109,27 @@ impl Restorer<'_> {
     }
 
     fn pane(&mut self, item: &PaneSnapshot) -> Option<Pane> {
-        if item.tabs.is_empty() {
-            return None;
-        }
+        let mut active = 0;
         let mut tabs = Vec::with_capacity(item.tabs.len());
-        for tab in &item.tabs {
+        for (index, tab) in item.tabs.iter().enumerate() {
+            if tab.editor.is_some() {
+                continue;
+            }
+            if index <= item.active {
+                active = tabs.len();
+            }
             let id = (self.reserve)(tab);
             let mark = TabMark {
                 name: tab.title.as_deref().and_then(clean_name),
                 color: tab.color,
                 host: tab.ssh.clone().filter(SshHost::is_valid),
                 fill: tab.fill,
-                editor: tab.editor.clone(),
+                emblem: tab.emblem,
             };
             self.workspace.restore_mark(id, mark);
             tabs.push(id);
         }
-        let active = item.active.min(tabs.len() - 1);
-        Some(Pane {
+        (!tabs.is_empty()).then_some(Pane {
             tabs,
             active,
             even: item.even,

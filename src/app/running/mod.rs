@@ -1,6 +1,5 @@
 mod editing;
 mod effects;
-mod files;
 mod frame;
 mod keys;
 mod lifecycle;
@@ -11,7 +10,6 @@ mod tabs;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::Instant;
 
 use winit::dpi::PhysicalSize;
 use winit::event::WindowEvent;
@@ -27,7 +25,6 @@ use trame::session::{SessionEvent, SessionId};
 use trame::text::TextSystem;
 use trame::ui::terminal::links::LinkCache;
 use trame::ui::{FrameLayout, FrameView, Motion, UiMetrics};
-use trame::workspace::Document;
 
 use super::graphics::Graphics;
 use super::notice::Notifier;
@@ -72,9 +69,6 @@ pub struct Running {
     loader: Option<Loader>,
     notifier: Notifier,
     ime: Option<Rect>,
-    documents: HashMap<SessionId, Document>,
-    look_at: Option<Instant>,
-    tree: files::FileBrowser,
 }
 
 impl Running {

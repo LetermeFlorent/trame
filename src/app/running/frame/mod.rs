@@ -68,12 +68,9 @@ fn title_of(
     sessions: &Sessions,
     id: SessionId,
 ) -> String {
-    let editor = workspace.tab_editor(id);
-    let file = editor.map(|path| path.file_name().unwrap_or(path.as_os_str()));
-    match (workspace.tab_name(id), file) {
-        (Some(name), _) => name.to_owned(),
-        (None, Some(file)) => file.to_string_lossy().into_owned(),
-        (None, None) => labels
+    match workspace.tab_name(id) {
+        Some(name) => name.to_owned(),
+        None => labels
             .get(&id)
             .cloned()
             .unwrap_or_else(|| sessions.label(id)),
@@ -109,8 +106,6 @@ impl Running {
         self.motion.tick(Instant::now());
         self.frame = compute(&mut self.text, &layout, &mut self.motion, &title);
         self.mark_sessions();
-        self.sync_documents();
-        self.place_files();
         self.frame.blocked = self.loader.is_some();
         self.place_editor();
         self.place_menu();
@@ -135,7 +130,7 @@ impl Running {
         self.frame
             .mark_working(&self.desk.workspace, |id| sessions.working(id));
         self.frame
-            .mark_waiting(&self.desk.workspace, |id| sessions.is_waiting(id));
+            .mark_waiting(&self.desk.workspace, |id| sessions.needs_answer(id));
         self.frame
             .mark_offline(&mut self.text, self.desk.strings, |id| sessions.offline(id));
     }

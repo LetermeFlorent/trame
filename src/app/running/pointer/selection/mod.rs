@@ -99,7 +99,7 @@ impl Running {
         let Some(pane) = self.frame.pane(pane_id) else {
             return false;
         };
-        let Some(id) = pane.active.filter(|id| !self.documents.contains_key(id)) else {
+        let Some(id) = pane.active else {
             return false;
         };
         let cell = self.cell_in_pane(pane, point);

@@ -109,8 +109,7 @@ fn draw_row(painter: &mut Painter, row: &SidebarRow) {
     let glow = painter.glow(hit);
     let (icon, selected) = match row.item {
         SidebarItem::Instance(_) => (Icon::Emblem(row.emblem.unwrap_or_default()), false),
-        SidebarItem::Tab(_) if row.document => (Icon::Document, row.active),
-        SidebarItem::Tab(_) => (Icon::Terminal, row.active),
+        SidebarItem::Tab(_) => (row.emblem.map_or(Icon::Terminal, Icon::Emblem), row.active),
     };
     let solid = row
         .color

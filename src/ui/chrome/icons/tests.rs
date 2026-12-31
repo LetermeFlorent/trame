@@ -102,7 +102,6 @@ fn every_icon_and_emblem_has_lucide_data() {
         Icon::Maximize,
         Icon::Restore,
         Icon::Terminal,
-        Icon::Document,
         Icon::Gear,
         Icon::Update,
         Icon::Pencil,

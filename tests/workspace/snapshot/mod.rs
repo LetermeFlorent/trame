@@ -1,3 +1,4 @@
+mod files_gone;
 mod input;
 mod marks;
 mod nesting;
@@ -13,8 +14,8 @@ use trame::preferences::Preferences;
 use trame::session::SessionId;
 use trame::ui::SidebarMode;
 use trame::workspace::{
-    Axis, FileTree, Instance, InstanceSnapshot, Node, NodeSnapshot, PaneSnapshot, SNAPSHOT_VERSION,
-    Snapshot, TabSnapshot, Workspace,
+    Axis, Instance, InstanceSnapshot, Node, NodeSnapshot, PaneSnapshot, SNAPSHOT_VERSION, Snapshot,
+    TabSnapshot, Workspace,
 };
 
 pub const FIRST_RESTORED_ID: u64 = 100;
@@ -102,7 +103,6 @@ pub fn single(root: NodeSnapshot) -> Snapshot {
         resume: false,
         sidebar: SidebarMode::Open,
         sidebar_width: None,
-        file_tree: FileTree::default(),
         preferences: Preferences::default(),
         active_instance: 0,
         window: None,

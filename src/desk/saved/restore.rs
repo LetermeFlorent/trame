@@ -49,13 +49,7 @@ impl Desk {
 
     fn defer_restored(&mut self, mut tabs: SavedTabs, resume: bool) {
         let keeps_text = resume || self.preferences.recalls(Recall::Text);
-        let terminals: Vec<SessionId> = self
-            .workspace
-            .tabs()
-            .into_iter()
-            .filter(|id| self.workspace.tab_editor(*id).is_none())
-            .collect();
-        for id in terminals {
+        for id in self.workspace.tabs() {
             let saved = tabs.remove(&id).unwrap_or_default();
             let transcript = saved.transcript.clone().filter(|_| keeps_text);
             self.transcripts.adopt(id, saved.transcript.as_deref());

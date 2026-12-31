@@ -20,7 +20,7 @@ path = "src/main.rs"
 default = ["gnome"]
 capture = []
 dump = []
-gnome = ["dep:gtk", "dep:adw", "dep:async-channel", "dep:pulldown-cmark"]
+gnome = ["dep:gtk", "dep:adw", "dep:async-channel"]
 
 [dependencies]
 winit = { version = "0.30.13", default-features = false, features = ["rwh_06", "wayland", "wayland-dlopen"] }
@@ -35,9 +35,7 @@ serde_json = "1.0.154"
 unicode-width = "0.2.2"
 png = "0.18.1"
 image = { version = "0.25.10", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "tiff", "webp"] }
-resvg = { version = "0.51.0", default-features = false }
 ed25519-compact = { version = "2.6.0", default-features = false }
-pulldown-cmark = { version = "0.13.6", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
 wgpu = { version = "30.0.1", default-features = false, features = ["dx12", "vulkan"] }
@@ -80,7 +78,6 @@ zbus = { version = "5", default-features = false, features = ["async-io", "block
 gtk = { package = "gtk4", version = "0.10", features = ["v4_18"], optional = true }
 adw = { package = "libadwaita", version = "0.8", features = ["v1_7"], optional = true }
 async-channel = { version = "2", optional = true }
-pulldown-cmark = { version = "0.13.6", default-features = false, optional = true }
 
 [profile.release]
 opt-level = 3

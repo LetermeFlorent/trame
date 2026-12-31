@@ -1,8 +1,6 @@
 mod choose;
 mod keys;
 
-use std::path::PathBuf;
-
 use winit::event::{ElementState, MouseButton};
 
 use trame::geometry::Point;
@@ -18,7 +16,6 @@ pub(in super::super) struct Menu {
     at: Point,
     adding: bool,
     chosen: Option<usize>,
-    folder: Option<PathBuf>,
 }
 
 impl Running {
@@ -41,11 +38,7 @@ impl Running {
             self.choose(exiting, menu, hit);
         }
         let hit = hit.filter(|_| button == MouseButton::Right);
-        let folder = hit.and_then(|hit| self.tree_folder(hit));
-        let target = match &folder {
-            Some(_) => self.files_target(),
-            None => hit.and_then(target_of),
-        };
+        let target = hit.and_then(target_of);
         if let Some((target, anchor)) = target {
             self.editing = None;
             self.menu = Some(Menu {
@@ -54,7 +47,6 @@ impl Running {
                 at: point,
                 adding: false,
                 chosen: None,
-                folder,
             });
         }
         let handled = was_open || target.is_some();
@@ -82,7 +74,6 @@ impl Running {
             at,
             adding: true,
             chosen: None,
-            folder: None,
         });
         self.changed();
     }
@@ -92,10 +83,9 @@ impl Running {
             return;
         };
         let strings = self.desk.strings;
-        let entries = match (menu.adding, &menu.folder) {
-            (true, _) => MenuEntry::adding(strings).to_vec(),
-            (false, Some(_)) => MenuEntry::files(strings).to_vec(),
-            (false, None) => MenuEntry::editing(menu.target, strings),
+        let entries = match menu.adding {
+            true => MenuEntry::adding(strings).to_vec(),
+            false => MenuEntry::editing(menu.target, strings),
         };
         let request = MenuRequest {
             at: menu.at,

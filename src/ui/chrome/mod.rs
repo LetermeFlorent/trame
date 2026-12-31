@@ -1,5 +1,3 @@
-mod document;
-mod files;
 mod icons;
 pub mod logo;
 mod overlay;
@@ -8,7 +6,6 @@ mod sidebar;
 mod tabbar;
 mod titlebar;
 
-pub use document::{document_spot, draw_document, with_ruler};
 pub use icons::Icon;
 pub use overlay::{
     HoverPreviewFrame, LoaderProgress, LoaderView, PictureButton, PictureFrame, draw_editor,
@@ -94,9 +91,6 @@ fn draw_side(painter: &mut Painter, frame: &FrameLayout) {
     if let Some(sidebar) = &frame.sidebar {
         painter.scene.push_opacity(frame.reveal);
         sidebar::draw(painter, sidebar);
-        if let Some(files) = &frame.files {
-            files::draw(painter, files);
-        }
         painter.scene.pop_opacity();
     }
     let open = frame.settings.is_some();

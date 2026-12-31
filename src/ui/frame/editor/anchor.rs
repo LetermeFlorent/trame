@@ -13,7 +13,6 @@ pub enum EditAnchor {
     Strip(PaneId),
     Sidebar,
     Rail,
-    Files,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -48,10 +47,6 @@ impl FrameLayout {
             (EditAnchor::Rail, EditTarget::Instance(id)) => {
                 let width = self.metrics.px(UiMetrics::SIDEBAR_WIDTH);
                 let rect = self.rail.as_ref()?.beside(&self.metrics, id, width)?;
-                Some(AnchorSpot { rect, label: None })
-            }
-            (EditAnchor::Files, _) => {
-                let rect = self.files.as_ref()?.header;
                 Some(AnchorSpot { rect, label: None })
             }
             _ => None,

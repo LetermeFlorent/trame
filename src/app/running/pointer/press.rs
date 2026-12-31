@@ -36,13 +36,7 @@ impl Running {
             Hit::Row(SidebarItem::Instance(instance)) | Hit::RailInstance(instance) => {
                 self.desk.activate_instance(instance)
             }
-            Hit::Terminal(pane) => {
-                self.desk.focus_pane(pane);
-                if let Some(point) = self.pointer.position {
-                    self.press_document(point);
-                }
-            }
-            Hit::TabBar(pane) => self.desk.focus_pane(pane),
+            Hit::Terminal(pane) | Hit::TabBar(pane) => self.desk.focus_pane(pane),
             _ => {}
         }
         self.drag_pressed(hit);
@@ -66,7 +60,6 @@ impl Running {
 
     pub(super) fn release(&mut self, exiting: bool, hit: Option<Hit>) {
         self.view.pressed = None;
-        self.pointer.document = None;
         let pressed = self.pointer.pressed.take();
         if self.drag_released() {
             self.changed();
@@ -81,10 +74,6 @@ impl Running {
     fn click(&mut self, exiting: bool, hit: Hit) {
         match hit {
             Hit::SidebarToggle => self.command(exiting, Command::ToggleSidebar),
-            Hit::FilesToggle => self.toggle_files(),
-            Hit::FilesPick => self.pick_tree_folder(),
-            Hit::FileRow(index) => self.file_row(index),
-            Hit::DocumentMode(pane) => self.toggle_document(pane),
             Hit::Minimize => self.window.set_minimized(true),
             Hit::Maximize => self.toggle_maximized(),
             Hit::Close => self.ask_close(Closing::Window),

@@ -22,7 +22,6 @@ pub(super) enum Glyph {
     Square,
     Copy,
     SquareTerminal,
-    FileText,
     Settings,
     ArrowDown,
     Pencil,
@@ -42,7 +41,7 @@ pub(super) enum Glyph {
 }
 
 impl Glyph {
-    pub(super) const ALL: [Glyph; 27] = [
+    pub(super) const ALL: [Glyph; 26] = [
         Glyph::PanelLeftClose,
         Glyph::PanelLeftOpen,
         Glyph::Plus,
@@ -53,7 +52,6 @@ impl Glyph {
         Glyph::Square,
         Glyph::Copy,
         Glyph::SquareTerminal,
-        Glyph::FileText,
         Glyph::Settings,
         Glyph::ArrowDown,
         Glyph::Pencil,

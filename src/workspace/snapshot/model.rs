@@ -7,7 +7,7 @@ use super::SnapshotError;
 use crate::display::SidebarMode;
 use crate::preferences::{Preferences, SshHost};
 use crate::theme::{Emblem, Swatch};
-use crate::workspace::{Axis, FileTree};
+use crate::workspace::Axis;
 
 pub const SNAPSHOT_VERSION: u32 = 1;
 
@@ -20,8 +20,6 @@ pub struct Snapshot {
     pub sidebar: SidebarMode,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sidebar_width: Option<f32>,
-    #[serde(flatten)]
-    pub file_tree: FileTree,
     #[serde(flatten)]
     pub preferences: Preferences,
     pub active_instance: usize,
@@ -87,10 +85,12 @@ pub struct TabSnapshot {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub fill: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub emblem: Option<Emblem>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transcript: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ssh: Option<SshHost>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing)]
     pub editor: Option<PathBuf>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub live: Option<String>,

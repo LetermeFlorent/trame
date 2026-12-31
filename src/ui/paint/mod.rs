@@ -16,7 +16,6 @@ use crate::ui::hit::Hit;
 use crate::ui::motion::Motion;
 use crate::ui::terminal::Preedit;
 use crate::ui::terminal::links::LinkCache;
-use crate::workspace::Document;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FrameView {
@@ -40,7 +39,6 @@ pub struct FrameSources<'a> {
     pub frame: &'a FrameLayout,
     pub view: &'a FrameView,
     pub sessions: &'a HashMap<SessionId, Session>,
-    pub documents: &'a HashMap<SessionId, Document>,
     pub motion: &'a Motion,
     pub drag: Option<&'a DragView>,
     pub loader: Option<&'a LoaderView<'a>>,
@@ -117,11 +115,6 @@ fn draw_body(scene: &mut Scene, text: &mut TextSystem, pane: &PaneFrame, sources
         scene.border(pane.card, theme.border_strong, pane.radius, line);
     } else {
         scene.fill(pane.body, theme.terminal, 0.0);
-    }
-    if let Some(document) = pane.active.and_then(|id| sources.documents.get(&id)) {
-        let input = sources.chrome(theme);
-        chrome::draw_document(scene, text, &input, pane, document);
-        return;
     }
     session::draw_session(scene, text, pane, sources);
 }

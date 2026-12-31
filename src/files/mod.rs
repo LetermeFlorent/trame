@@ -7,7 +7,6 @@ mod picker;
 pub mod pictures;
 mod places;
 mod quoting;
-mod text;
 
 use std::fs;
 use std::io::{self, Write};
@@ -29,7 +28,6 @@ pub use picker::path_from_uri;
 pub use picker::{PickRequest, pick_folder, pick_image};
 pub use places::{home_dir, short_path};
 pub use quoting::{join_paths, quote_path};
-pub use text::{Loaded, MAX_TEXT, TextFile};
 
 const TEMPORARY_SUFFIX: &str = ".tmp";
 

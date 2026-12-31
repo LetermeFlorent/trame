@@ -5,7 +5,6 @@ use std::time::Instant;
 use trame::session::SessionId;
 use trame::theme::Emblem;
 use trame::ui::{FrameSources, draw_frame};
-use trame::workspace::Document;
 
 use crate::app::running::Running;
 use crate::app::running::pointer::HoverPreview;
@@ -24,9 +23,7 @@ impl Running {
 
     pub(in crate::app::running) fn draw(&mut self) {
         let now = Instant::now();
-        if self.text.receive_fonts() {
-            self.documents.values_mut().for_each(Document::refold);
-        }
+        self.text.receive_fonts();
         self.text.receive_images();
         self.drop_gone_loader(now);
         self.relayout();
@@ -78,7 +75,6 @@ impl Running {
                 frame: &self.frame,
                 view: &self.view,
                 sessions: self.desk.sessions.map(),
-                documents: &self.documents,
                 motion: &self.motion,
                 drag: drag.as_ref(),
                 loader: loader.as_ref(),

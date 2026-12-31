@@ -26,11 +26,6 @@ enum EditMode {
         field: TextField,
         original: String,
     },
-    Create {
-        field: TextField,
-        folder: PathBuf,
-        dir: bool,
-    },
     Form(HostsPanel),
     Color {
         first: usize,
@@ -111,7 +106,7 @@ impl Running {
             EditMode::Folder { chosen, .. } => {
                 return self.place_folder(shown_folder(chosen.as_ref()));
             }
-            EditMode::Text { field, .. } | EditMode::Create { field, .. } => EditKind::Name(field),
+            EditMode::Text { field, .. } => EditKind::Name(field),
             EditMode::Form(panel) => EditKind::Connect(panel.view()),
             EditMode::Color { first } => EditKind::Color(ColorsView {
                 selected: self.desk.color_of(editing.target),
@@ -151,20 +146,5 @@ impl Running {
                 })
                 .unwrap_or_default(),
         }
-    }
-}
-
-impl Running {
-    pub(super) fn start_create(&mut self, target: EditTarget, folder: PathBuf, dir: bool) {
-        self.editing = Some(Editing {
-            target,
-            anchor: EditAnchor::Files,
-            mode: EditMode::Create {
-                field: TextField::new(""),
-                folder,
-                dir,
-            },
-        });
-        self.changed();
     }
 }

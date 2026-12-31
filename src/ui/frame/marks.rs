@@ -17,7 +17,7 @@ pub fn apply(workspace: &Workspace, sidebar: Option<&mut SidebarFrame>, panes: &
     for row in &mut sidebar.rows {
         (row.color, row.emblem) = match row.item {
             SidebarItem::Instance(id) => instance_marks(workspace, id),
-            SidebarItem::Tab(id) => (workspace.tab_color(id), None),
+            SidebarItem::Tab(id) => (workspace.tab_color(id), workspace.tab_emblem(id)),
         };
         row.fill = match row.item {
             SidebarItem::Instance(id) => workspace.instance(id).is_some_and(|item| item.fill),

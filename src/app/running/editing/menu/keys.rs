@@ -59,7 +59,6 @@ impl Running {
             at,
             adding: false,
             chosen: Some(0),
-            folder: None,
         });
         self.changed();
         true

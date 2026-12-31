@@ -7,9 +7,6 @@ use super::Running;
 
 impl Running {
     pub(in crate::app::running) fn copy_selection(&self) {
-        if let Some(id) = self.active_document() {
-            return self.copy_document(id);
-        }
         let session = self.desk.sessions.active(&self.desk.workspace);
         let text = session.and_then(|session| session.terminal().screen().selected_text());
         if let Some(text) = text {

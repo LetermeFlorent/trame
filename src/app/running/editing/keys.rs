@@ -16,7 +16,6 @@ impl Running {
             Some(editing) => matches!(
                 editing.mode,
                 EditMode::Text { .. }
-                    | EditMode::Create { .. }
                     | EditMode::Form(..)
                     | EditMode::Picker(..)
                     | EditMode::Emblem { .. }
@@ -102,7 +101,7 @@ impl Running {
             | (
                 None,
                 Some(Editing {
-                    mode: EditMode::Text { field, .. } | EditMode::Create { field, .. },
+                    mode: EditMode::Text { field, .. },
                     ..
                 }),
             ) => Some(field),

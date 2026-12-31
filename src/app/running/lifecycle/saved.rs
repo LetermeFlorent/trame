@@ -15,7 +15,6 @@ impl Running {
     }
 
     pub fn save_on_exit(&mut self) {
-        self.flush_documents();
         let effects = self.desk.save_on_exit(window::snapshot(&self.window));
         self.apply(effects);
         self.desk.end_sessions();
@@ -27,7 +26,6 @@ impl Running {
     }
 
     pub fn save_for_restart(&mut self) {
-        self.flush_documents();
         let effects = self.desk.save_for_restart(window::snapshot(&self.window));
         self.apply(effects);
     }

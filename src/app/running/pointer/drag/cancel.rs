@@ -21,7 +21,6 @@ impl Running {
                 }
             }
             Drag::Sidebar(drag) => self.restore_sidebar(drag),
-            Drag::FilesSplit(height) => self.desk.workspace.file_tree.height = height,
             Drag::Instance(id, start, _) => self.move_instance_to(id, Some(start)),
             _ => {}
         }
