@@ -19,6 +19,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::thread;
 
+use crate::host::program;
 use crate::log_error;
 
 pub use launch::{Handoff, restart, start_again};
@@ -49,7 +50,7 @@ pub enum UpdateStatus {
 }
 
 pub fn start(notify: impl Fn(UpdateStatus) + Send + 'static) -> UpdateStatus {
-    let Ok(exe) = env::current_exe() else {
+    let Ok(exe) = program::place() else {
         return UpdateStatus::Done;
     };
     swap::remove_leftover(&bundle::root(&exe).unwrap_or_else(|| exe.clone()));
@@ -101,10 +102,13 @@ fn follow(route: Route, installs: bool, exe: PathBuf, notify: &dyn Fn(UpdateStat
 }
 
 fn check(route: Route, exe: &Path, notify: &dyn Fn(UpdateStatus)) -> UpdateStatus {
-    let Some(latest) = watch::newer_release() else {
-        log_error!("no newer release could be found to install");
+    let Some(latest) = download::latest() else {
+        log_error!("the latest release could not be read");
         return UpdateStatus::Failed;
     };
+    if !watch::is_newer(latest) {
+        return UpdateStatus::Done;
+    }
     match install(route, latest, exe, notify) {
         Ok(()) => UpdateStatus::Installed(Handoff::after(route, exe, latest)),
         Err(error) => {

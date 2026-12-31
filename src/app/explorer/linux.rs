@@ -25,7 +25,7 @@ pub fn set_menu(on: bool, _label: &str) -> io::Result<()> {
     let folder =
         applications().ok_or_else(|| io::Error::other("no folder for your own applications"))?;
     match on {
-        true => register(&folder, &env::current_exe()?),
+        true => register(&folder, &trame::host::program::place()?),
         false => unregister(&folder),
     }
 }

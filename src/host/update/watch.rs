@@ -7,9 +7,11 @@ use super::{UpdateStatus, download};
 const CHECK_EVERY: Duration = Duration::from_secs(60 * 60);
 
 pub fn newer_release() -> Option<Version> {
-    let latest = download::latest()?;
-    let newer = Version::current().is_some_and(|current| latest > current);
-    newer.then_some(latest)
+    download::latest().filter(|latest| is_newer(*latest))
+}
+
+pub fn is_newer(latest: Version) -> bool {
+    Version::current().is_some_and(|current| latest > current)
 }
 
 pub fn watch(plain: bool, notify: &dyn Fn(UpdateStatus)) {

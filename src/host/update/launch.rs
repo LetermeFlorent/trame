@@ -7,6 +7,7 @@ use std::process::Command;
 use super::route::Route;
 use super::version::Version;
 use super::{INSTALL_FLAG, UPDATED_FLAG, installer};
+use crate::host::program;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Handoff(pub Next);
@@ -35,11 +36,11 @@ impl Handoff {
 }
 
 pub fn restart() -> io::Result<()> {
-    spawn_again(&env::current_exe()?, Some(INSTALL_FLAG))
+    spawn_again(&program::place()?, Some(INSTALL_FLAG))
 }
 
 pub fn start_again() -> io::Result<()> {
-    spawn_again(&env::current_exe()?, None)
+    spawn_again(&program::place()?, None)
 }
 
 fn spawn_again(exe: &Path, flag: Option<&str>) -> io::Result<()> {

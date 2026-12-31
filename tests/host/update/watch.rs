@@ -1,7 +1,8 @@
 use std::cell::RefCell;
 
 use trame::host::update::UpdateStatus;
-use trame::host::update::watch::{offer, poll_releases};
+use trame::host::update::version::Version;
+use trame::host::update::watch::{is_newer, offer, poll_releases};
 
 use crate::update::version;
 
@@ -52,4 +53,12 @@ fn only_the_first_answer_of_a_plain_start_installs_at_once() {
     assert_eq!(sent, expected);
     let late = watched_from(true, &[None, Some("9.0.0")]);
     assert_eq!(late, [UpdateStatus::Available("9.0.0".into())]);
+}
+
+#[test]
+fn a_program_already_replaced_by_the_latest_has_nothing_to_install() {
+    let current = Version::current().expect("a version");
+    assert!(!is_newer(current));
+    assert!(!is_newer(version("0.0.1")));
+    assert!(is_newer(version("999.0.0")));
 }

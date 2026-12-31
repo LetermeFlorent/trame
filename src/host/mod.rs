@@ -3,6 +3,7 @@ pub mod key;
 pub mod pending;
 pub mod persist;
 pub mod power;
+pub mod program;
 pub mod quit;
 pub mod system;
 pub mod update;

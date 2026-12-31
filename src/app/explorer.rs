@@ -57,7 +57,7 @@ mod registry {
     }
 
     pub fn set_menu(on: bool, label: &str) -> io::Result<()> {
-        let exe = std::env::current_exe()?;
+        let exe = trame::host::program::place()?;
         let exe = exe.to_string_lossy();
         for entry in ENTRIES {
             if on {

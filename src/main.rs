@@ -13,7 +13,7 @@ mod random;
 
 use std::error::Error;
 
-use trame::host::persist;
+use trame::host::{persist, program};
 use trame::session::pty;
 
 const LIVE_DIR: &str = "live";
@@ -43,7 +43,7 @@ fn main() {
         );
         std::process::exit(2);
     }
-    if let (Ok(program), Some(folder)) = (std::env::current_exe(), persist::app_dir()) {
+    if let (Ok(program), Some(folder)) = (program::place(), persist::app_dir()) {
         pty::keep_sessions(program, folder.join(LIVE_DIR));
     }
     if let Err(error) = start() {
