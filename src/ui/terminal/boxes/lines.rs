@@ -1,8 +1,6 @@
-use super::super::Ink;
-use super::HEAVY_WIDTH;
 use super::arm::Arm;
+use super::{HEAVY_WIDTH, Ink, Pen};
 use crate::geometry::Rect;
-use crate::render::Scene;
 
 pub(super) const DOUBLE_WIDTH: f32 = 3.0;
 pub(super) const DOUBLE_SECOND_STROKE: f32 = 2.0;
@@ -43,7 +41,7 @@ pub(super) struct Span {
 
 impl Span {
     pub(super) fn centered(self, thickness: f32) -> f32 {
-        self.lo + ((self.size - thickness) / 2.0).floor()
+        self.lo + (self.size / 2.0).floor() - (thickness / 2.0).floor()
     }
 
     pub(super) fn center(self) -> f32 {
@@ -55,9 +53,7 @@ impl Span {
     }
 }
 
-pub fn draw_lines(scene: &mut Scene, code: u16, ink: Ink) {
-    let Ink { rect, color, light } = ink;
-    let [up, right, down, left] = [12, 8, 4, 0].map(|shift| Weight::from_nibble(code, shift));
+pub(super) fn spans(rect: Rect) -> (Span, Span) {
     let xs = Span {
         lo: rect.x,
         size: rect.width,
@@ -66,6 +62,13 @@ pub fn draw_lines(scene: &mut Scene, code: u16, ink: Ink) {
         lo: rect.y,
         size: rect.height,
     };
+    (xs, ys)
+}
+
+pub fn draw_lines(pen: &mut impl Pen, code: u16, ink: Ink) {
+    let Ink { rect, color, light } = ink;
+    let [up, right, down, left] = [12, 8, 4, 0].map(|shift| Weight::from_nibble(code, shift));
+    let (xs, ys) = spans(rect);
     let arm = |weight, high, opposite, before, after| Arm {
         weight,
         high,
@@ -87,7 +90,7 @@ pub fn draw_lines(scene: &mut Scene, code: u16, ink: Ink) {
             } else {
                 Rect::from_edges(from, start, to, end)
             };
-            scene.fill(stroke, color, 0.0);
+            pen.fill(stroke, color);
         }
     }
 }

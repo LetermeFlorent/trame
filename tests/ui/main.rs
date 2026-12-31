@@ -1,4 +1,5 @@
 mod bars;
+mod boxes;
 mod drop;
 mod editor;
 mod logo;
@@ -9,6 +10,8 @@ mod picture;
 #[cfg(unix)]
 #[path = "../support/private_state.rs"]
 mod private_state;
+#[path = "../support/random.rs"]
+mod random;
 mod sidebar;
 mod terminal;
 

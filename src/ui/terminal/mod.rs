@@ -1,4 +1,4 @@
-mod boxes;
+pub mod boxes;
 mod copy;
 mod cursor;
 pub mod links;
@@ -36,11 +36,11 @@ pub struct TerminalPaint<'a> {
     pub preedit: Option<&'a Preedit>,
 }
 
-#[derive(Clone, Copy)]
-struct Ink {
-    rect: Rect,
-    color: Rgba,
-    light: f32,
+#[derive(Clone, Copy, Debug)]
+pub struct Ink {
+    pub rect: Rect,
+    pub color: Rgba,
+    pub light: f32,
 }
 
 struct GridPaint<'a> {

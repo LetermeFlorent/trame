@@ -1,5 +1,5 @@
+use super::Pen;
 use crate::geometry::Rect;
-use crate::render::Scene;
 use crate::theme::Rgba;
 
 const UPPER_LEFT: u8 = 1;
@@ -8,7 +8,7 @@ const LOWER_LEFT: u8 = 4;
 const LOWER_RIGHT: u8 = 8;
 const SHADE_STEP: f32 = 0.25;
 
-pub fn draw_block(scene: &mut Scene, ch: char, rect: Rect, color: Rgba) -> bool {
+pub fn draw_block(pen: &mut impl Pen, ch: char, rect: Rect, color: Rgba) -> bool {
     let code = u32::from(ch);
     let eighths = |total: f32, count: u32| (total * count as f32 / 8.0).round();
     let part = match code {
@@ -29,7 +29,7 @@ pub fn draw_block(scene: &mut Scene, ch: char, rect: Rect, color: Rgba) -> bool 
         }
         0x2591..=0x2593 => {
             let alpha = (code - 0x2590) as f32 * SHADE_STEP;
-            scene.fill(rect, color.faded(alpha), 0.0);
+            pen.fill(rect, color.faded(alpha));
             return true;
         }
         0x2594 => Rect::new(rect.x, rect.y, rect.width, eighths(rect.height, 1)),
@@ -38,12 +38,12 @@ pub fn draw_block(scene: &mut Scene, ch: char, rect: Rect, color: Rgba) -> bool 
             Rect::new(rect.right() - width, rect.y, width, rect.height)
         }
         0x2596..=0x259F => {
-            draw_quadrants(scene, quadrants(code), rect, color);
+            draw_quadrants(pen, quadrants(code), rect, color);
             return true;
         }
         _ => return false,
     };
-    scene.fill(part, color, 0.0);
+    pen.fill(part, color);
     true
 }
 
@@ -62,7 +62,7 @@ fn quadrants(code: u32) -> u8 {
     }
 }
 
-fn draw_quadrants(scene: &mut Scene, mask: u8, rect: Rect, color: Rgba) {
+fn draw_quadrants(pen: &mut impl Pen, mask: u8, rect: Rect, color: Rgba) {
     let middle_x = rect.x + (rect.width / 2.0).round();
     let middle_y = rect.y + (rect.height / 2.0).round();
     let parts = [
@@ -85,7 +85,7 @@ fn draw_quadrants(scene: &mut Scene, mask: u8, rect: Rect, color: Rgba) {
     ];
     for (bit, part) in parts {
         if mask & bit != 0 {
-            scene.fill(part, color, 0.0);
+            pen.fill(part, color);
         }
     }
 }
