@@ -1,10 +1,8 @@
-use super::put_cell;
+use super::clear_wide_fragments;
 use crate::term::cell::Cell;
 use crate::term::cursor::charset::Charset;
 use crate::term::modes::Modes;
 use crate::term::screen::Screen;
-
-const ASCII_WIDTH: usize = 1;
 
 impl Screen {
     pub(crate) fn print_ascii_run(&mut self, text: &[u8]) {
@@ -25,9 +23,8 @@ impl Screen {
             let (row, col) = (self.cursor.row, self.cursor.col);
             let (fits, tail) = rest.split_at(rest.len().min(cols.saturating_sub(col).max(1)));
             let line = self.grid_mut().row_mut(row);
-            for (at, &byte) in (col..).zip(fits) {
-                put_cell(line, at, byte.into(), ASCII_WIDTH, &template);
-            }
+            clear_wide_fragments(line, col, fits.len());
+            line.write_ascii(col, fits, &template);
             let next = col + fits.len();
             self.cursor.col = next.min(cols - 1);
             self.cursor.pending_wrap = next >= cols;

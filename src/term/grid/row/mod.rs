@@ -36,6 +36,22 @@ impl Row {
         &mut self.cells[col]
     }
 
+    pub(in crate::term) fn write_ascii(&mut self, col: usize, text: &[u8], template: &Cell) {
+        self.clear_marks(col..col + text.len());
+        if self.cells.len() < col {
+            self.cells.resize(col, Cell::default());
+        }
+        let printed = |&byte: &u8| Cell {
+            ch: byte.into(),
+            ..*template
+        };
+        let (over, new) = text.split_at(text.len().min(self.cells.len() - col));
+        for (cell, byte) in self.cells[col..].iter_mut().zip(over) {
+            *cell = printed(byte);
+        }
+        self.cells.extend(new.iter().map(printed));
+    }
+
     pub fn is_blank(&self) -> bool {
         self.marks.is_none() && self.cells.iter().all(Cell::is_blank)
     }
