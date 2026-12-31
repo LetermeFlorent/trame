@@ -9,21 +9,29 @@ thread_local! {
     static SPACING: RefCell<Option<(gtk::CssProvider, Density)>> = const { RefCell::new(None) };
 }
 
+const LOOK: &str = include_str!("look.css");
+const SIZES: [(&str, i32, i32); 9] = [
+    ("$tab", 28, 36),
+    ("$pad", 4, 8),
+    ("$small", 20, 24),
+    ("$button", 24, 32),
+    ("$head", 36, 48),
+    ("$row", 28, 40),
+    ("$side", 8, 12),
+    ("$gap", 12, 24),
+    ("$field", 36, 48),
+];
+
 pub fn density_css(density: Density, scales: &[f32]) -> String {
-    let px = |value| css_px(value, scales);
-    match density {
-        Density::Compact => String::new(),
-        Density::Spacious => format!(
-            "overlay-split-view .navigation-sidebar > row {{ min-height: {}; margin: {} {}; }}\n\
-tabbar > revealer > box {{ padding-top: {pad}; padding-bottom: {pad}; }}\n\
-tabbar tab {{ min-height: {}; }}\n",
-            px(44),
-            px(2),
-            px(6),
-            px(40),
-            pad = px(6),
-        ),
-    }
+    SIZES
+        .iter()
+        .fold(LOOK.to_owned(), |css, &(name, compact, spacious)| {
+            let size = match density {
+                Density::Compact => compact,
+                Density::Spacious => spacious,
+            };
+            css.replace(name, &css_px(size, scales))
+        })
 }
 
 pub fn apply(density: Density) {

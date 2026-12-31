@@ -2,7 +2,7 @@ use adw::prelude::*;
 use trame::session::SessionId;
 use trame::workspace::{DropTarget, Edge, PaneId, Workspace};
 
-use super::adding::{context_menu, split_action};
+use super::adding::{context_menu, split_action, split_icon};
 use super::carry::{carry_tab, carry_to};
 use super::dnd::move_page;
 use super::pages::{add, host_label, page_session};
@@ -129,5 +129,18 @@ fn context_menu_leaves_its_button_when_the_button_goes() {
         let menu = context_menu(&button, &gtk::gio::Menu::new());
         unsafe { button.run_dispose() };
         assert!(menu.parent().is_none());
+    });
+}
+
+#[test]
+fn split_icons_keep_their_size_in_a_larger_button() {
+    crate::gnome::actions::tests::with_gtk(|| {
+        for stacked in [true, false] {
+            let icon = split_icon(stacked);
+            let button = gtk::Button::builder().child(&icon).build();
+            button.measure(gtk::Orientation::Horizontal, -1);
+            button.allocate(60, 60, -1, None);
+            assert_eq!((icon.width(), icon.height()), (16, 16));
+        }
     });
 }

@@ -9,15 +9,17 @@ use crate::gnome::sidebar::weave::Slot;
 use adw::prelude::*;
 use gtk::glib;
 use trame::ui::frame::SidebarItem;
-use trame::ui::motion::DURATION;
 use trame::workspace::InstanceId;
 
 pub use instance::InstanceRow;
 use tab::TabRow;
 
-const ROW_SPACING: i32 = 12;
+const ROW_SPACING: i32 = 8;
 const CLOSE_ICON: &str = "window-close-symbolic";
-pub(super) const END_CLASS: &str = "trame-row-end";
+const END_CLASS: &str = "trame-row-end";
+const ACTIONS_CLASS: &str = "trame-row-actions";
+const REST_CLASS: &str = "trame-row-rest";
+const ASKS_CLASS: &str = "trame-asks";
 
 #[derive(Clone, Copy)]
 pub enum RowAction {
@@ -93,18 +95,18 @@ fn close_button(item: SidebarItem, handler: &Handler) -> gtk::Button {
 fn wire_row(
     widget: &gtk::ListBoxRow,
     actions: &gtk::Widget,
-    count: Option<&gtk::Widget>,
+    rest: &gtk::Widget,
     item: SidebarItem,
     handler: &Handler,
 ) {
-    actions.set_opacity(0.0);
-    actions.set_can_target(false);
+    actions.add_css_class(ACTIONS_CLASS);
+    rest.add_css_class(REST_CLASS);
+    rest.set_can_target(false);
     let hover = gtk::EventControllerMotion::new();
-    let fade = Fade::default();
-    let pair = (actions.clone(), count.cloned());
-    let (shown, shown_fade) = (pair.clone(), fade.clone());
-    hover.connect_enter(move |_, _, _| reveal(&shown, &shown_fade, true));
-    hover.connect_leave(move |_| reveal(&pair, &fade, false));
+    hover
+        .bind_property("contains-pointer", actions, "can-target")
+        .sync_create()
+        .build();
     widget.add_controller(hover);
     let click = gtk::GestureClick::new();
     let handler = handler.clone();
@@ -116,29 +118,30 @@ fn wire_row(
     widget.add_controller(click);
 }
 
-type Fade = Rc<RefCell<Option<adw::TimedAnimation>>>;
+fn row_ends(actions: &impl IsA<gtk::Widget>, rest: &impl IsA<gtk::Widget>) -> gtk::Overlay {
+    rest.set_halign(gtk::Align::End);
+    rest.set_valign(gtk::Align::Center);
+    let ends = gtk::Overlay::builder().child(actions).build();
+    ends.add_overlay(rest);
+    ends
+}
 
-fn reveal((actions, count): &(gtk::Widget, Option<gtk::Widget>), fade: &Fade, shown: bool) {
-    actions.set_can_target(shown);
-    let weak = actions.downgrade();
-    let count = count.as_ref().map(|c| c.downgrade());
-    let target = adw::CallbackAnimationTarget::new(move |value| {
-        if let Some(actions) = weak.upgrade() {
-            actions.set_opacity(value);
-        }
-        if let Some(count) = count.as_ref().and_then(|c| c.upgrade()) {
-            count.set_opacity(1.0 - value);
-        }
-    });
-    let to = if shown { 1.0 } else { 0.0 };
-    let animation = adw::TimedAnimation::new(
-        actions,
-        actions.opacity(),
-        to,
-        DURATION.as_millis() as u32,
-        target,
-    );
-    animation.set_easing(adw::Easing::EaseOutCubic);
-    animation.play();
-    fade.replace(Some(animation));
+fn asks_mark() -> gtk::Label {
+    let mark = gtk::Label::builder()
+        .label("?")
+        .halign(gtk::Align::Center)
+        .valign(gtk::Align::Center)
+        .visible(false)
+        .build();
+    mark.add_css_class(ASKS_CLASS);
+    mark
+}
+
+fn show_mark(mark: &gtk::Label, asks: bool, question: Option<&str>) {
+    if mark.get_visible() != asks {
+        mark.set_visible(asks);
+    }
+    if mark.tooltip_text().as_deref() != question {
+        mark.set_tooltip_text(question);
+    }
 }

@@ -1,17 +1,20 @@
 use std::collections::HashSet;
 
+use adw::prelude::*;
 use trame::host::key::WindowKey;
 use trame::session::SessionId;
 use trame::theme::{Appearance, Emblem, Letters, Swatch, Theme};
 use trame::ui::frame::SidebarItem;
 use trame::workspace::{DropTarget, InstanceId};
 
+use super::Sidebar;
 use super::drag::moves::{carry_instance, move_row};
 use super::drag::{pack, unpack};
 use super::drop::row_target;
 use super::emblem::swatch::swatch_rule;
 use super::emblem::{Paint, icon_name};
 use super::sync::items;
+use super::weave::Slot;
 use crate::gnome::actions::tests::test_state;
 
 #[test]
@@ -46,7 +49,8 @@ fn swatch_rule_names_its_color() {
     let (class, rule) = swatch_rule(&theme, Swatch::Red, Paint::Tint);
     assert!(rule.contains(&format!("row.{class} {{ background-image")));
     let (_, rule) = swatch_rule(&theme, Swatch::Red, Paint::TabFill);
-    assert!(rule.contains("inset 0 2px #e5757d, inset 0 0 0 ") && !rule.contains("color:"));
+    assert!(rule.contains("inset 0 2px #e5757d") && rule.contains("background-image"));
+    assert!(!rule.contains("inset 0 0 0"));
 }
 
 #[test]
@@ -105,4 +109,35 @@ fn carried_instance_survives_the_drag_value_round_trip() {
     assert_eq!(unpack(pack(carried)), carried);
     let other = (WindowKey(u32::MAX), InstanceId(3));
     assert_eq!(unpack(pack(other)), other);
+}
+
+#[test]
+fn the_working_mark_stops_even_over_a_hidden_icon() {
+    crate::gnome::actions::tests::with_gtk(|| {
+        for shown in [true, false] {
+            let icon = gtk::Label::builder().visible(shown).build();
+            let slot = Slot::new(&icon, 16);
+            for working in [false, true, true, false, false, true, false] {
+                slot.set_working(working);
+                assert_eq!(slot.is_working(), working, "icon shown: {shown}");
+            }
+        }
+    });
+}
+
+#[test]
+fn a_double_click_on_the_figures_never_reaches_the_window() {
+    crate::gnome::actions::tests::with_gtk(|| {
+        let sidebar = Sidebar::new("trame");
+        let inside = |widget: &gtk::Widget| {
+            widget
+                .ancestor(sidebar.view.type_())
+                .is_some_and(|view| view == sidebar.view)
+        };
+        let handle = gtk::WindowHandle::static_type();
+        let figures = sidebar.stats.widget.upcast_ref::<gtk::Widget>();
+        assert!(inside(figures) && inside(sidebar.add.upcast_ref()));
+        assert!(figures.ancestor(handle).is_none());
+        assert!(sidebar.add.ancestor(handle).is_some());
+    });
 }

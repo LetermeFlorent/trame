@@ -10,7 +10,6 @@ mod pages;
 mod tests;
 
 use std::cell::RefCell;
-use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 
 use adw::prelude::*;
@@ -20,7 +19,7 @@ use trame::workspace::PaneId;
 
 use super::actions::tab_menu;
 use super::window::WindowCtx;
-use super::window::timer::{commit, relayout, settle_now};
+use super::window::timer::{commit, relayout};
 
 pub use carry::{CARRIED, carry_from, fits, land, tab_types};
 pub use dnd::live;
@@ -35,6 +34,7 @@ pub struct Leaf {
     host: HostBadge,
     ctx: Weak<WindowCtx>,
     painted: RefCell<Option<pages::TabLook>>,
+    working: RefCell<Vec<adw::TabPage>>,
 }
 
 impl Leaf {
@@ -68,6 +68,7 @@ impl Leaf {
             host,
             ctx: Rc::downgrade(ctx),
             painted: RefCell::new(None),
+            working: RefCell::default(),
         }
     }
 }
@@ -109,17 +110,6 @@ fn wire_close(ctx: &Rc<WindowCtx>, view: &adw::TabView) {
         }
         glib::Propagation::Stop
     });
-}
-
-pub fn open_editor(ctx: &Rc<WindowCtx>, path: PathBuf) {
-    relayout(ctx, |s| match s.desk.workspace.editor_tab(&path) {
-        Some(id) => s.desk.workspace.activate_tab(id),
-        None => {
-            let id = s.desk.sessions.reserve();
-            s.desk.workspace.open_editor(id, path);
-        }
-    });
-    settle_now(ctx);
 }
 
 pub fn close_tab(ctx: &Rc<WindowCtx>, id: SessionId) {

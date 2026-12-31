@@ -4,6 +4,7 @@ mod emblem;
 mod menu;
 mod rail;
 mod row;
+pub mod stats;
 mod sync;
 #[cfg(test)]
 mod tests;
@@ -23,14 +24,10 @@ pub use emblem::{icon_name, restyle};
 pub use menu::wire_menu;
 pub use rail::RAIL_WIDTH;
 pub use row::RowAction;
-use row::{END_CLASS, Handler, Row};
-
-use super::pixels;
+use row::{Handler, Row};
+use stats::Stats;
 
 const ADD_ICON: &str = "list-add-symbolic";
-const TREE_MENU_CSS: &str =
-    "popover.trame-tree-menu > contents > scrolledwindow { margin-top: 1px; margin-bottom: 1px; }";
-const END_SIZE: i32 = 24;
 
 pub struct Sidebar {
     pub view: adw::ToolbarView,
@@ -41,11 +38,13 @@ pub struct Sidebar {
     rail: Cell<bool>,
     handler: Handler,
     swatches: Swatches,
+    pub stats: Stats,
 }
 
 impl Sidebar {
     pub fn new(title: &str) -> Self {
         let add = gtk::Button::from_icon_name(ADD_ICON);
+        add.set_valign(gtk::Align::Center);
         let header = adw::HeaderBar::new();
         header.set_title_widget(Some(&adw::WindowTitle::new(title, "")));
         header.pack_end(&add);
@@ -58,7 +57,11 @@ impl Sidebar {
             .build();
         let view = adw::ToolbarView::new();
         view.add_top_bar(&header);
-        view.set_content(Some(&scroll));
+        let stats = Stats::new();
+        let body = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        body.append(&scroll);
+        body.append(&stats.widget);
+        view.set_content(Some(&body));
         Self {
             view,
             list,
@@ -68,37 +71,12 @@ impl Sidebar {
             rail: Cell::new(false),
             handler: Handler::default(),
             swatches: Swatches::default(),
+            stats,
         }
-    }
-
-    pub fn dock(&self, section: &gtk::Box, bar: &gtk::Box) {
-        let Some(list) = self.view.content() else {
-            return;
-        };
-        self.view.set_content(None::<&gtk::Widget>);
-        let split = gtk::Paned::builder()
-            .orientation(gtk::Orientation::Vertical)
-            .start_child(&list)
-            .end_child(section)
-            .shrink_start_child(false)
-            .shrink_end_child(false)
-            .build();
-        self.view.set_content(Some(&split));
-        self.view.add_bottom_bar(bar);
     }
 
     pub fn attach(&self, display: &gtk::gdk::Display) {
         self.swatches.attach(display);
-        let ends = gtk::CssProvider::new();
-        let size = pixels::css_px(END_SIZE, &pixels::display_scales(display));
-        ends.load_from_string(&format!(
-            "button.{END_CLASS} {{ min-width: {size}; min-height: {size}; padding: 0; }}\n{TREE_MENU_CSS}"
-        ));
-        gtk::style_context_add_provider_for_display(
-            display,
-            &ends,
-            gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
-        );
     }
 
     pub fn class_for(&self, theme: &Theme, swatch: Swatch, paint: Paint) -> String {

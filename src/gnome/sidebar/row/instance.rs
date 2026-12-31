@@ -7,39 +7,46 @@ use trame::theme::{Appearance, Emblem, Swatch};
 use trame::ui::frame::SidebarItem;
 use trame::workspace::{Instance, InstanceId};
 
-use super::chevron::chevron;
-use super::{END_CLASS, Handler, ROW_SPACING, RowAction, close_button, emit, name_label, wire_row};
+use super::chevron::{actions, chevron};
+use super::{Handler, ROW_SPACING, asks_mark, name_label, row_ends, show_mark, wire_row};
 use crate::gnome::sidebar::emblem::{Paint, Swatches, restyle, show};
 use crate::gnome::sidebar::weave::Slot;
 
-const AVATAR_SIZE: i32 = 24;
-const END_SPACING: i32 = 2;
-const WEAVE_SIZE: i32 = 18;
-const COUNT_MARGIN: i32 = 12;
+const AVATAR_SIZE: i32 = 20;
+const WEAVE_SIZE: i32 = 16;
+const COUNT_MARGIN: i32 = 4;
 
 type Look = (Emblem, Option<Swatch>, bool, bool, Appearance);
 
 pub struct InstanceRow {
     pub widget: gtk::ListBoxRow,
     pub id: InstanceId,
+    front: gtk::Overlay,
     avatar: adw::Avatar,
     pub(super) slot: Slot,
     pub(in crate::gnome::sidebar) name: gtk::Label,
     pub(in crate::gnome::sidebar) ends: gtk::Overlay,
     count: gtk::Label,
+    mark: gtk::Label,
     chevron: gtk::DrawingArea,
     folded: Rc<Cell<bool>>,
+    pub(in crate::gnome::sidebar) rail: Cell<bool>,
     look: RefCell<Option<Look>>,
 }
 
-fn fold_button(chevron: &gtk::DrawingArea, id: InstanceId, handler: &Handler) -> gtk::Button {
-    let fold = gtk::Button::builder().child(chevron).build();
-    fold.add_css_class("flat");
-    fold.add_css_class(END_CLASS);
-    fold.set_valign(gtk::Align::Center);
-    let on_fold = handler.clone();
-    fold.connect_clicked(move |_| emit(&on_fold, RowAction::Fold(id)));
-    fold
+fn count_label() -> gtk::Label {
+    let count = gtk::Label::new(None);
+    count.add_css_class("dim-label");
+    count.set_margin_end(COUNT_MARGIN);
+    count
+}
+
+fn front(slot: &Slot, mark: &gtk::Label) -> gtk::Overlay {
+    mark.set_halign(gtk::Align::End);
+    mark.set_valign(gtk::Align::Start);
+    let front = gtk::Overlay::builder().child(slot.widget()).build();
+    front.add_overlay(mark);
+    front
 }
 
 impl InstanceRow {
@@ -48,34 +55,39 @@ impl InstanceRow {
         let avatar = adw::Avatar::new(AVATAR_SIZE, None, false);
         let name = name_label();
         name.add_css_class("heading");
-        let count = gtk::Label::new(None);
-        count.add_css_class("dim-label");
+        let count = count_label();
         let folded = Rc::new(Cell::new(false));
         let chevron = chevron(folded.clone());
-        let (actions, ends) = row_ends(&chevron, &count, id, handler);
+        let actions = actions(&chevron, id, handler);
+        let ends = row_ends(&actions, &count);
         let line = gtk::Box::new(gtk::Orientation::Horizontal, ROW_SPACING);
         let slot = Slot::new(&avatar, WEAVE_SIZE);
-        line.append(slot.widget());
+        let mark = asks_mark();
+        let front = front(&slot, &mark);
+        line.append(&front);
         line.append(&name);
         line.append(&ends);
         let widget = gtk::ListBoxRow::builder().child(&line).build();
         wire_row(
             &widget,
             actions.upcast_ref(),
-            Some(count.upcast_ref()),
+            count.upcast_ref(),
             item,
             handler,
         );
         Self {
             widget,
             id,
+            front,
             avatar,
             slot,
             name,
             ends,
             count,
+            mark,
             chevron,
             folded,
+            rail: Cell::new(false),
             look: RefCell::new(None),
         }
     }
@@ -89,8 +101,21 @@ impl InstanceRow {
         if self.folded.replace(inst.folded) != inst.folded {
             self.chevron.queue_draw();
         }
-        let working = inst.tabs().into_iter().any(|id| desk.sessions.working(id));
-        self.slot.set_working(working);
+        let alone = self.show_front();
+        let tabs = || inst.tabs().into_iter().filter(|_| alone);
+        let asking = tabs().find(|id| desk.sessions.needs_answer(*id));
+        let question = asking.and_then(|id| desk.sessions.question(id));
+        show_mark(&self.mark, asking.is_some(), question.as_deref());
+        self.slot
+            .set_working(tabs().any(|id| desk.sessions.working(id)));
+    }
+
+    pub(in crate::gnome::sidebar) fn show_front(&self) -> bool {
+        let alone = self.folded.get() || self.rail.get();
+        if self.front.get_visible() != alone {
+            self.front.set_visible(alone);
+        }
+        alone
     }
 
     fn rename(&self, name: &str) {
@@ -121,22 +146,4 @@ impl InstanceRow {
             self.look.replace(look);
         }
     }
-}
-
-fn row_ends(
-    chevron: &gtk::DrawingArea,
-    count: &gtk::Label,
-    id: InstanceId,
-    handler: &Handler,
-) -> (gtk::Box, gtk::Overlay) {
-    let actions = gtk::Box::new(gtk::Orientation::Horizontal, END_SPACING);
-    actions.append(&fold_button(chevron, id, handler));
-    actions.append(&close_button(SidebarItem::Instance(id), handler));
-    count.set_halign(gtk::Align::End);
-    count.set_valign(gtk::Align::Center);
-    count.set_margin_end(COUNT_MARGIN);
-    count.set_can_target(false);
-    let ends = gtk::Overlay::builder().child(&actions).build();
-    ends.add_overlay(count);
-    (actions, ends)
 }

@@ -9,7 +9,8 @@ use super::CLASS_PREFIX;
 const HOVER: f32 = 0.92;
 const PRESSED: f32 = 0.84;
 const ACCENT: u8 = 2;
-const COVER: u16 = 999;
+const ABOVE_LOOK: u32 = gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1;
+const EDGE: &str = "inset -1px 0 alpha(currentColor, 0.12)";
 
 #[derive(Clone, Copy)]
 pub enum Paint {
@@ -59,15 +60,17 @@ pub fn swatch_rule(theme: &Theme, swatch: Swatch, paint: Paint) -> (String, Stri
                  row.{class}:selected {{ {pressed} }}"
             )
         }
-        Paint::Icon => format!("image.{class} {{ color: #{fill}; }}"),
-        Paint::Accent => format!("tab.{class} {{ box-shadow: inset 0 {ACCENT}px #{fill}; }}"),
+        Paint::Icon => format!(".{class} {{ color: #{fill}; }}"),
+        Paint::Accent => {
+            format!("tab.{class} {{ box-shadow: inset 0 {ACCENT}px #{fill}, {EDGE}; }}")
+        }
         Paint::TabFill | Paint::TabTint => {
             let under = match paint {
                 Paint::TabFill => format!("#{}", hex(theme.terminal_under(Some(swatch)).to_rgb8())),
                 _ => tint(),
             };
-            let accent = format!("inset 0 {ACCENT}px #{fill}");
-            format!("tab.{class} {{ box-shadow: {accent}, inset 0 0 0 {COVER}px {under}; }}")
+            let line = format!("box-shadow: inset 0 {ACCENT}px #{fill}, {EDGE};");
+            format!("tab.{class} {{ {line} {} }}", layer(under))
         }
     };
     (class, rule + "\n")
@@ -82,11 +85,7 @@ pub struct Swatches {
 
 impl Swatches {
     pub fn attach(&self, display: &gdk::Display) {
-        gtk::style_context_add_provider_for_display(
-            display,
-            &self.provider,
-            gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
-        );
+        gtk::style_context_add_provider_for_display(display, &self.provider, ABOVE_LOOK);
     }
 
     pub fn class_for(&self, theme: &Theme, swatch: Swatch, paint: Paint) -> String {

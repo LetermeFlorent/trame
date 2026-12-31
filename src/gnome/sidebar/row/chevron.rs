@@ -2,10 +2,15 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use adw::prelude::*;
+use trame::ui::frame::SidebarItem;
+use trame::workspace::InstanceId;
+
+use super::{END_CLASS, Handler, RowAction, close_button, emit};
 
 const CHEVRON_SIZE: i32 = 14;
 const CHEVRON_VIEW: f64 = 24.0;
 const CHEVRON_STROKE: f64 = 2.0;
+const END_SPACING: i32 = 2;
 
 pub(super) fn chevron(folded: Rc<Cell<bool>>) -> gtk::DrawingArea {
     let area = gtk::DrawingArea::builder()
@@ -37,4 +42,21 @@ pub(super) fn chevron(folded: Rc<Cell<bool>>) -> gtk::DrawingArea {
         let _ = cr.stroke();
     });
     area
+}
+
+pub(super) fn actions(chevron: &gtk::DrawingArea, id: InstanceId, handler: &Handler) -> gtk::Box {
+    let actions = gtk::Box::new(gtk::Orientation::Horizontal, END_SPACING);
+    actions.append(&fold_button(chevron, id, handler));
+    actions.append(&close_button(SidebarItem::Instance(id), handler));
+    actions
+}
+
+fn fold_button(chevron: &gtk::DrawingArea, id: InstanceId, handler: &Handler) -> gtk::Button {
+    let fold = gtk::Button::builder().child(chevron).build();
+    fold.add_css_class("flat");
+    fold.add_css_class(END_CLASS);
+    fold.set_valign(gtk::Align::Center);
+    let on_fold = handler.clone();
+    fold.connect_clicked(move |_| emit(&on_fold, RowAction::Fold(id)));
+    fold
 }

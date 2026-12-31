@@ -18,7 +18,6 @@ pub use notices::{Notices, sentence};
 pub use scaled::zoom_of;
 pub use wire::wire;
 
-use super::filetree::FilePanel;
 use super::sidebar::Sidebar;
 use super::state::WindowState;
 
@@ -26,10 +25,10 @@ const NARROW: f32 = 600.0;
 const PERCENT: f32 = 100.0;
 
 pub struct Shell {
-    pub title: adw::WindowTitle,
+    pub title: gtk::Label,
+    pub folder: gtk::Label,
     pub split: adw::OverlaySplitView,
     pub sidebar: Sidebar,
-    pub files: FilePanel,
     pub toggle: gtk::ToggleButton,
     pub syncing: Cell<bool>,
     pub notices: Notices,
@@ -51,14 +50,13 @@ impl Shell {
         let header::Header {
             bar,
             title,
+            folder,
             toggle,
             menu,
         } = header::header_bar();
         let notices = Notices::new(content);
         let view = notices.view(&bar);
         let sidebar = Sidebar::new(env!("CARGO_PKG_NAME"));
-        let files = FilePanel::new();
-        sidebar.dock(&files.section, &files.bar);
         let split = edge::side_split(&sidebar, &view);
         let edge = edge::edge();
         let narrow = narrow(&split);
@@ -69,9 +67,9 @@ impl Shell {
         sidebar.attach(&WidgetExt::display(window));
         let shell = Self {
             title,
+            folder,
             split,
             sidebar,
-            files,
             toggle,
             syncing: Cell::new(false),
             notices,
@@ -94,12 +92,11 @@ impl Shell {
             self.label(desk.strings);
         }
         self.sync_title(window, desk);
-        self.sidebar.sync(s);
-        self.files.sync(&desk.workspace.file_tree, desk.strings);
         self.rescale(f32::from(desk.preferences.interface_size) / PERCENT);
         self.notices.sync(desk);
         self.sync_side(s.metrics.panel);
         self.sync_width(&desk.workspace);
+        self.sidebar.sync(s);
         self.syncing.set(false);
         self.loader.ready();
     }

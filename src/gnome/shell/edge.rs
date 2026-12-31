@@ -20,10 +20,8 @@ const MAX_WINDOW_SHARE: f64 = 0.5;
 impl Shell {
     pub(super) fn sync_width(&self, ws: &Workspace) {
         let collapsed = self.split.is_collapsed();
-        let tree = ws.file_tree.open;
-        let rail = ws.sidebar == SidebarMode::Rail && !collapsed && !tree;
+        let rail = ws.sidebar == SidebarMode::Rail && !collapsed;
         self.sidebar.set_rail(rail);
-        self.files.set_rail(rail);
         let width = match rail {
             true => RAIL_WIDTH,
             false => f64::from(shown_width(ws.sidebar_width)),

@@ -62,7 +62,8 @@ impl Slot {
         cloth.set_halign(gtk::Align::Center);
         cloth.set_valign(gtk::Align::Center);
         let stack = gtk::Stack::new();
-        stack.add_named(icon, Some(ICON));
+        let always = adw::Bin::builder().child(icon).build();
+        stack.add_named(&always, Some(ICON));
         stack.add_named(&cloth, Some(WEAVE));
         Self { stack, cloth }
     }

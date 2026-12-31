@@ -53,12 +53,19 @@ impl Sidebar {
                 }
             }
             Row::Tab(row) => {
-                let look = (desk.workspace.tab_color(row.id), desk.theme.appearance);
+                let ws = &desk.workspace;
+                let look = (
+                    ws.tab_color(row.id),
+                    ws.tab_emblem(row.id),
+                    desk.theme.appearance,
+                );
                 row.paint(look, |c| {
                     self.swatches.class_for(&desk.theme, c, Paint::Icon)
                 });
-                let working = desk.sessions.working(row.id);
-                row.update(&s.tab_title(row.id), working);
+                let sessions = &desk.sessions;
+                let (working, asks) = (sessions.working(row.id), sessions.needs_answer(row.id));
+                let question = sessions.question(row.id);
+                row.update(&s.tab_title(row.id), working, asks, question.as_deref());
             }
         }
     }

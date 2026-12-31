@@ -5,12 +5,12 @@ use trame::locale::Strings;
 use trame::preferences::Preferences;
 use trame::workspace::Numbering;
 
+use super::group;
 use super::rows::{RowSync, toggle};
-use super::{group, page as preferences_page};
 
 pub(super) type NumberingFlag = fn(&mut Numbering) -> &mut bool;
 
-pub fn page(rows: &Rc<RowSync>, strings: &Strings) -> adw::PreferencesPage {
+pub fn numbering(rows: &Rc<RowSync>, strings: &Strings) -> adw::PreferencesGroup {
     let flags: [(&str, NumberingFlag); 3] = [
         (strings.numbered_instances, |n| &mut n.shown),
         (strings.renumber_on_close, |n| &mut n.on_close),
@@ -26,12 +26,7 @@ pub fn page(rows: &Rc<RowSync>, strings: &Strings) -> adw::PreferencesPage {
             toggle(rows, label, read, flip).upcast()
         })
         .collect();
-    let groups = [group(None, &list)];
-    preferences_page(
-        "instances",
-        (strings.instances_section, "view-grid-symbolic"),
-        &groups,
-    )
+    group(Some(strings.instances_section), &list)
 }
 
 pub(super) fn numbering_state(p: &Preferences, flag: NumberingFlag, first: bool) -> [bool; 2] {

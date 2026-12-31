@@ -3,7 +3,7 @@ use adw::prelude::*;
 use super::Sidebar;
 use super::row::Row;
 
-pub const RAIL_WIDTH: f64 = 60.0;
+pub const RAIL_WIDTH: f64 = 44.0;
 
 impl Sidebar {
     pub fn set_rail(&self, rail: bool) {
@@ -25,6 +25,8 @@ impl Row {
             Self::Tab(row) => return row.widget.set_visible(!rail),
             Self::Instance(row) => row,
         };
+        row.rail.set(rail);
+        row.show_front();
         row.name.set_visible(!rail);
         row.ends.set_visible(!rail);
         let tip = rail.then(|| row.name.text());

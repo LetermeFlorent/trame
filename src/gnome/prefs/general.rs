@@ -26,18 +26,19 @@ pub fn general(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::Preference
         let read = move |p: &Preferences| [p.recalls(recall), p.can_recall(recall)];
         switch(rows, label, SettingControl::Recall(recall), read).upcast()
     });
-    let folders = [folder_row(rows, strings).upcast()];
-    let notify = [switch(
+    let notify = switch(
         rows,
         strings.notify_waiting,
         SettingControl::NotifyWaiting,
         |p| [p.notify_waiting, true],
-    )
-    .upcast()];
+    );
+    let others = [folder_row(rows, strings).upcast(), notify.upcast()];
+    let [terminals, questions] = terminals::terminals(rows, strings);
     let groups = [
         group(Some(strings.at_launch), &launch),
-        group(Some(strings.folders), &folders),
-        group(None, &notify),
+        group(None, &others),
+        terminals,
+        questions,
     ];
     page(
         "general",

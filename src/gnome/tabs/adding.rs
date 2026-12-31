@@ -14,7 +14,10 @@ use crate::gnome::window::WindowCtx;
 
 const NEW_TAB_ICON: &str = "list-add-symbolic";
 const SPLIT_SIZE: i32 = 16;
-const ICON_GRID: f64 = 24.0;
+const ICON_GRID: f64 = 16.0;
+const ICON_EDGE: f64 = 2.0;
+const ICON_CORNER: f64 = 1.5;
+const ICON_LINE: f64 = 2.0;
 
 pub fn buttons(ctx: &Rc<WindowCtx>, pane: PaneId) -> gtk::Box {
     let strings = ctx.state.borrow().desk.strings;
@@ -38,6 +41,7 @@ pub fn buttons(ctx: &Rc<WindowCtx>, pane: PaneId) -> gtk::Box {
     let split = split_button(ctx, pane, strings);
     let split_down = split_down_button(ctx, pane, strings);
     let actions = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    actions.set_valign(gtk::Align::Center);
     actions.append(&new_tab);
     actions.append(&split_down);
     actions.append(&split);
@@ -128,10 +132,12 @@ pub(super) fn split_action(shift: bool) -> &'static str {
     }
 }
 
-fn split_icon(stacked: bool) -> gtk::DrawingArea {
+pub(super) fn split_icon(stacked: bool) -> gtk::DrawingArea {
     let area = gtk::DrawingArea::builder()
         .content_width(SPLIT_SIZE)
         .content_height(SPLIT_SIZE)
+        .halign(gtk::Align::Center)
+        .valign(gtk::Align::Center)
         .build();
     area.set_draw_func(move |area, cr, width, height| {
         cr.set_source_color(&area.color());
@@ -141,21 +147,23 @@ fn split_icon(stacked: bool) -> gtk::DrawingArea {
             (f64::from(height) - ICON_GRID * unit) / 2.0,
         );
         cr.scale(unit, unit);
-        cr.set_line_width(2.0);
+        cr.set_line_width(ICON_LINE);
+        let (near, far) = (ICON_EDGE + ICON_CORNER, ICON_GRID - ICON_EDGE - ICON_CORNER);
         cr.new_sub_path();
-        cr.arc(19.0, 5.0, 2.0, -PI / 2.0, 0.0);
-        cr.arc(19.0, 19.0, 2.0, 0.0, PI / 2.0);
-        cr.arc(5.0, 19.0, 2.0, PI / 2.0, PI);
-        cr.arc(5.0, 5.0, 2.0, PI, 1.5 * PI);
+        cr.arc(far, near, ICON_CORNER, -PI / 2.0, 0.0);
+        cr.arc(far, far, ICON_CORNER, 0.0, PI / 2.0);
+        cr.arc(near, far, ICON_CORNER, PI / 2.0, PI);
+        cr.arc(near, near, ICON_CORNER, PI, 1.5 * PI);
         cr.close_path();
+        let (middle, end) = (ICON_GRID / 2.0, ICON_GRID - ICON_EDGE);
         match stacked {
             true => {
-                cr.move_to(3.0, 12.0);
-                cr.line_to(21.0, 12.0);
+                cr.move_to(ICON_EDGE, middle);
+                cr.line_to(end, middle);
             }
             false => {
-                cr.move_to(12.0, 3.0);
-                cr.line_to(12.0, 21.0);
+                cr.move_to(middle, ICON_EDGE);
+                cr.line_to(middle, end);
             }
         }
         let _ = cr.stroke();

@@ -9,6 +9,7 @@ use trame::locale::{LanguageChoice, Strings};
 use trame::preferences::{MAX_INTERFACE_SIZE, MIN_INTERFACE_SIZE, Preferences};
 use trame::ui::frame::SettingControl;
 
+use super::instances::numbering;
 use super::rows::{RowSync, spin, switch};
 use super::{group, page};
 use combo::{chosen, combo, position};
@@ -47,7 +48,7 @@ pub fn display(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::Preference
         .upcast(),
     ];
     list.splice(0..0, size_rows(rows, strings));
-    let groups = [group(None, &list)];
+    let groups = [group(None, &list), numbering(rows, strings)];
     page(
         "display",
         (strings.display, "preferences-desktop-display-symbolic"),

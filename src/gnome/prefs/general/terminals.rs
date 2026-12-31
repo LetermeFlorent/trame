@@ -7,13 +7,13 @@ use trame::preferences::{
 };
 use trame::ui::frame::SettingControl;
 
+use crate::gnome::prefs::group;
 use crate::gnome::prefs::rows::{Flag, RowSync, spin, switch};
-use crate::gnome::prefs::{group, page};
 
 const TABS: (f64, f64, f64) = (MIN_INSTANCE_TABS as f64, MAX_INSTANCE_TABS as f64, 1.0);
 const LINES: (f64, f64, f64) = (MIN_HISTORY_LINES as f64, MAX_HISTORY_LINES as f64, 100.0);
 
-pub fn terminals(rows: &Rc<RowSync>, strings: &Strings) -> adw::PreferencesPage {
+pub fn terminals(rows: &Rc<RowSync>, strings: &Strings) -> [adw::PreferencesGroup; 2] {
     let launch = [
         command_row(rows, strings.startup_command).upcast(),
         spin(rows, strings.instance_tabs, TABS, (read_tabs, write_tabs)).upcast(),
@@ -38,12 +38,10 @@ pub fn terminals(rows: &Rc<RowSync>, strings: &Strings) -> adw::PreferencesPage 
     ];
     let questions =
         questions.map(|(label, control, read)| switch(rows, label, control, read).upcast());
-    let groups = [group(None, &launch), group(None, &questions)];
-    page(
-        "terminals",
-        (strings.terminals, "utilities-terminal-symbolic"),
-        &groups,
-    )
+    [
+        group(Some(strings.terminals), &launch),
+        group(None, &questions),
+    ]
 }
 
 pub(in crate::gnome::prefs) fn read_tabs(p: &Preferences) -> f64 {

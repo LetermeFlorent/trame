@@ -1,11 +1,12 @@
 use adw::prelude::*;
+use trame::display::Density;
 use trame::host::update::UpdateStatus;
 use trame::input::ACTIONS;
 use trame::locale::Language;
 use trame::ui::{SidebarMode, UiMetrics};
 
 use super::edge::resize;
-use super::header::{command_label, primary_menu};
+use super::header::{command_label, header_bar, primary_menu};
 use super::notices::{progress, sentence};
 use super::scaled::{inner, outer, surface_css};
 use crate::gnome::actions::tests::test_state;
@@ -100,4 +101,23 @@ fn child_space_shrinks_by_the_scale_and_covers_the_whole_box() {
     assert_eq!(outer(1000, 1.5), 1500);
     assert_eq!(inner(801, 0.8), 1002);
     assert!(outer(inner(801, 0.8), 0.8) >= 801);
+}
+
+#[test]
+fn header_buttons_stay_square_in_a_taller_bar() {
+    crate::gnome::actions::tests::with_gtk(|| {
+        for density in [Density::Compact, Density::Spacious] {
+            crate::gnome::prefs::density::apply(density);
+            let header = header_bar();
+            let split = adw::OverlaySplitView::new();
+            split.set_content(Some(&header.bar));
+            split.measure(gtk::Orientation::Horizontal, -1);
+            split.allocate(900, 90, -1, None);
+            let sides = |w: &gtk::Widget| (w.width(), w.height());
+            let menu = header.menu.first_child().unwrap();
+            for (wide, tall) in [sides(header.toggle.upcast_ref()), sides(&menu)] {
+                assert!(wide > 0 && wide == tall, "{wide} x {tall}");
+            }
+        }
+    });
 }

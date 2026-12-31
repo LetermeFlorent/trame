@@ -6,6 +6,7 @@ pub mod hosts;
 mod instances;
 mod keys;
 mod rows;
+mod stats;
 #[cfg(test)]
 mod tests;
 
@@ -17,6 +18,9 @@ use gtk::{gio, glib};
 use crate::gnome::dialogs::on_return;
 use crate::gnome::window::WindowCtx;
 use rows::RowSync;
+
+const WIDTH: i32 = 740;
+const HEIGHT: i32 = 500;
 
 pub fn install(ctx: &Rc<WindowCtx>) {
     density::apply(ctx.state.borrow().desk.preferences.density);
@@ -38,7 +42,7 @@ pub fn install(ctx: &Rc<WindowCtx>) {
     ctx.window.add_action(&shortcuts);
 }
 
-fn open(ctx: &Rc<WindowCtx>, shown: Option<glib::GString>) {
+pub fn open(ctx: &Rc<WindowCtx>, shown: Option<glib::GString>) {
     let (strings, platform) = {
         let s = ctx.state.borrow();
         (s.desk.strings, s.metrics.platform)
@@ -46,14 +50,14 @@ fn open(ctx: &Rc<WindowCtx>, shown: Option<glib::GString>) {
     let dialog = adw::PreferencesDialog::builder()
         .title(strings.settings)
         .search_enabled(true)
+        .content_width(WIDTH)
+        .content_height(HEIGHT)
         .build();
     let rows = RowSync::new(ctx, &dialog);
     let pages = [
         general::general(&rows, strings),
-        general::terminals::terminals(&rows, strings),
         display::display(&rows, strings),
         display::system(&rows, strings),
-        instances::page(&rows, strings),
         connections::page(&rows, strings),
         keys::editable(&rows, keys::KeyLabels { strings, platform }),
     ];

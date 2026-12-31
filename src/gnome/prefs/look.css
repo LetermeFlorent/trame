@@ -1,0 +1,44 @@
+tabbar .box { padding: 0; box-shadow: inset 0 -1px alpha(currentColor, 0.12); }
+tabbar tabbox { padding: 0; min-height: $tab; }
+tabbar tabbox > tabboxchild { min-width: 6px; border-radius: 0; margin: 0 -2px 0 -3px; }
+tabbar tabbox > separator { opacity: 0; margin: 0; }
+tabbar tab { min-height: $tab; padding: 0 $pad; border-radius: 0; box-shadow: inset -1px 0 alpha(currentColor, 0.12); }
+tabbar tab:selected, tabbar tab:selected:hover, tabbar tabbox.single-tab tab, tabbar tabbox.single-tab tab:hover { background-color: var(--view-bg-color); }
+tabbar tab button.image-button { min-width: $small; min-height: $small; border-radius: 4px; }
+tabbar .start-action, tabbar .end-action { padding: 0 $pad; }
+tabbar .end-action button { min-width: $button; min-height: $button; padding: 0; margin: 0; border-radius: 4px; }
+
+overlay-split-view headerbar { min-height: $head; }
+overlay-split-view headerbar > windowhandle > box { padding: 0 $pad; }
+overlay-split-view headerbar button { min-width: $button; min-height: $button; padding: 0; margin: 0; border-radius: 4px; }
+overlay-split-view headerbar windowcontrols > button { border-radius: 50%; }
+overlay-split-view headerbar windowcontrols > button > image { padding: 2px; }
+
+overlay-split-view { --headerbar-backdrop-color: var(--headerbar-bg-color); --sidebar-backdrop-color: var(--sidebar-bg-color); }
+overlay-split-view headerbar:backdrop > windowhandle, overlay-split-view .top-bar:backdrop > windowhandle, tabbar .box:backdrop > * { filter: none; }
+
+overlay-split-view .navigation-sidebar { padding: $pad 0; }
+overlay-split-view .navigation-sidebar > row { min-height: $row; padding: 0 $side; margin: 0; border-radius: 0; }
+overlay-split-view .navigation-sidebar > row:selected { box-shadow: inset 2px 0 var(--accent-color); }
+button.trame-row-end { min-width: $small; min-height: $small; padding: 0; border-radius: 4px; }
+.trame-row-actions { opacity: 0; transition: opacity 150ms ease-out; }
+.trame-row-rest { transition: opacity 150ms ease-out; }
+row:hover .trame-row-actions, .trame-row-actions:focus-within { opacity: 1; }
+row:hover .trame-row-rest { opacity: 0; }
+.trame-letters { font-weight: 700; font-size: 0.85em; }
+.trame-asks { min-width: 16px; min-height: 16px; border-radius: 8px; font-weight: 800; font-size: 0.75em; background-color: var(--warning-bg-color); color: var(--warning-fg-color); }
+
+.trame-stats { padding: $pad 0; font-size: 0.9em; border-top: 1px solid alpha(currentColor, 0.12); }
+.trame-stats:hover { background-color: alpha(currentColor, 0.04); }
+.trame-stats:drop(active) { box-shadow: none; }
+.trame-stat { padding: 2px $side 4px $side; }
+.trame-gauge { color: var(--accent-color); }
+.trame-high .numeric, .trame-high .trame-gauge { color: var(--warning-color); }
+.trame-full .numeric, .trame-full .trame-gauge { color: var(--error-color); }
+.trame-drop-above { box-shadow: inset 0 2px var(--accent-color); }
+.trame-drop-below { box-shadow: inset 0 -2px var(--accent-color); }
+
+preferencespage > scrolledwindow > viewport > clamp > box { margin: $gap; border-spacing: $gap; }
+preferencespage row > box.header { min-height: $field; }
+button.trame-chip { min-height: $button; padding: 0 10px; border-radius: 6px; font-weight: 400; }
+button.trame-chip:checked { background-color: var(--accent-bg-color); color: var(--accent-fg-color); }

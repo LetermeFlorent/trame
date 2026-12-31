@@ -7,6 +7,7 @@ use trame::locale::Strings;
 
 use super::Shell;
 
+const TITLE_GAP: i32 = 8;
 const MENU_ICON: &str = "open-menu-symbolic";
 const SIDEBAR_ICON: &str = "sidebar-show-symbolic";
 
@@ -16,7 +17,6 @@ impl Shell {
         self.menu.set_menu_model(Some(&primary_menu(strings)));
         let named = |command| command_label(strings, command);
         self.toggle.set_tooltip_text(named(Command::ToggleSidebar));
-        self.files.label(strings);
         self.sidebar
             .add
             .set_tooltip_text(named(Command::NewInstance));
@@ -32,12 +32,12 @@ impl Shell {
             .active_folder()
             .map(|f| short_path(&f, home_dir().as_deref()))
             .unwrap_or_default();
-        if self.title.title() != name {
-            self.title.set_title(&name);
+        if self.title.text() != name {
+            self.title.set_text(&name);
             window.set_title(Some(&name));
         }
-        if self.title.subtitle() != folder {
-            self.title.set_subtitle(&folder);
+        if self.folder.text() != folder {
+            self.folder.set_text(&folder);
         }
     }
 }
@@ -62,25 +62,38 @@ pub fn primary_menu(strings: &Strings) -> gio::Menu {
 
 pub(super) struct Header {
     pub bar: adw::HeaderBar,
-    pub title: adw::WindowTitle,
+    pub title: gtk::Label,
+    pub folder: gtk::Label,
     pub toggle: gtk::ToggleButton,
     pub menu: gtk::MenuButton,
 }
 
 pub(super) fn header_bar() -> Header {
-    let title = adw::WindowTitle::new("", "");
+    let ellipsize = |mode| gtk::Label::builder().ellipsize(mode).build();
+    let title = ellipsize(gtk::pango::EllipsizeMode::End);
+    title.add_css_class("heading");
+    let folder = ellipsize(gtk::pango::EllipsizeMode::Start);
+    folder.add_css_class("dim-label");
+    let words = gtk::Box::new(gtk::Orientation::Horizontal, TITLE_GAP);
+    words.append(&title);
+    words.append(&folder);
     let menu = gtk::MenuButton::builder()
         .icon_name(MENU_ICON)
         .primary(true)
+        .valign(gtk::Align::Center)
         .build();
-    let toggle = gtk::ToggleButton::builder().icon_name(SIDEBAR_ICON).build();
+    let toggle = gtk::ToggleButton::builder()
+        .icon_name(SIDEBAR_ICON)
+        .valign(gtk::Align::Center)
+        .build();
     let bar = adw::HeaderBar::new();
-    bar.set_title_widget(Some(&title));
+    bar.set_title_widget(Some(&words));
     bar.pack_start(&toggle);
     bar.pack_end(&menu);
     Header {
         bar,
         title,
+        folder,
         toggle,
         menu,
     }
