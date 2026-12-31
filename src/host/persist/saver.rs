@@ -1,6 +1,9 @@
+use std::io;
 use std::path::PathBuf;
+use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
+use crate::files::write_atomic;
 use crate::log_error;
 use crate::workspace::{Snapshot, WindowSnapshot, Workspace};
 
@@ -15,6 +18,7 @@ pub struct Saver {
     last_window: Option<WindowSnapshot>,
     dirty: bool,
     failing: bool,
+    pending: Option<JoinHandle<io::Result<()>>>,
 }
 
 impl Saver {
@@ -26,6 +30,7 @@ impl Saver {
             last_window: None,
             dirty: false,
             failing: false,
+            pending: None,
         }
     }
 
@@ -46,6 +51,7 @@ impl Saver {
     }
 
     pub fn stop(&mut self) {
+        self.wait_for_write();
         self.slot = Slot::new(None, self.slot.index());
     }
 
@@ -72,27 +78,78 @@ impl Saver {
     }
 
     pub fn due(&self, now: Instant) -> Option<Instant> {
-        if !self.dirty || !self.slot.owns() {
+        if !self.slot.owns() {
             return None;
         }
-        Some(self.last_write.map_or(now, |last| last + SAVE_INTERVAL))
+        let next = self.last_write.map_or(now, |last| last + SAVE_INTERVAL);
+        match (self.writing(), self.dirty) {
+            (true, _) => Some(next.max(now + SAVE_INTERVAL)),
+            (false, true) => Some(next),
+            (false, false) => None,
+        }
     }
 
-    pub fn save(&mut self, snapshot: &Snapshot) {
+    pub fn writing(&self) -> bool {
+        self.pending.is_some()
+    }
+
+    pub fn settle(&mut self) {
+        if self.pending.as_ref().is_some_and(JoinHandle::is_finished) {
+            self.wait_for_write();
+        }
+    }
+
+    pub fn save_later(&mut self, snapshot: &Snapshot) {
+        if self.writing() {
+            return;
+        }
         self.last_write = Some(Instant::now());
         let Some(path) = self.slot.session_path() else {
             return;
         };
-        match write(&path, snapshot) {
-            Ok(()) => {
-                self.dirty = false;
-                self.failing = false;
-            }
-            Err(error) if !self.failing => {
-                log_error!("the session could not be saved: {error}");
+        let text = match snapshot.to_json() {
+            Ok(text) => text,
+            Err(error) => return self.record(Err(io::Error::other(error))),
+        };
+        self.dirty = false;
+        let spawned = thread::Builder::new()
+            .name("trame-save".into())
+            .spawn(move || write_atomic(&path, text.as_bytes()));
+        match spawned {
+            Ok(handle) => self.pending = Some(handle),
+            Err(error) => self.record(Err(error)),
+        }
+    }
+
+    pub fn save(&mut self, snapshot: &Snapshot) {
+        self.wait_for_write();
+        self.last_write = Some(Instant::now());
+        let Some(path) = self.slot.session_path() else {
+            return;
+        };
+        self.dirty = false;
+        self.record(write(&path, snapshot));
+    }
+
+    fn wait_for_write(&mut self) {
+        if let Some(handle) = self.pending.take() {
+            let result = handle
+                .join()
+                .unwrap_or_else(|_| Err(io::Error::other("the save stopped halfway")));
+            self.record(result);
+        }
+    }
+
+    fn record(&mut self, result: io::Result<()>) {
+        match result {
+            Ok(()) => self.failing = false,
+            Err(error) => {
+                if !self.failing {
+                    log_error!("the session could not be saved: {error}");
+                }
                 self.failing = true;
+                self.dirty = true;
             }
-            Err(_) => {}
         }
     }
 }

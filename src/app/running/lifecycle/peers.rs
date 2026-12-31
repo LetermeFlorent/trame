@@ -42,5 +42,6 @@ impl Running {
 
     pub fn retire(&mut self) {
         self.desk.transcripts.flush();
+        self.desk.saver.stop();
     }
 }

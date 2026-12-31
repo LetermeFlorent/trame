@@ -76,3 +76,46 @@ fn an_ssh_tab_keeps_its_session_key_across_restart_even_without_text_recall() {
     let expected = first.transcripts.key(tabs[1]).expect("ssh key");
     assert_eq!(second.transcripts.key(restored[1]), Some(expected));
 }
+
+#[test]
+#[cfg(unix)]
+fn the_save_timer_never_waits_for_the_disk() {
+    use std::path::PathBuf;
+    use std::process::Command;
+    use std::time::{Duration, Instant};
+
+    let sandbox = Sandbox::new("desk-save-timer");
+    let mut desk = desk_in(&sandbox);
+    let _ = desk.open(Placement::Tab);
+    let path = desk.saver.slot().session_path().expect("a session file");
+    std::fs::create_dir_all(path.parent().expect("a folder")).expect("the folder exists");
+    let fifo = PathBuf::from(format!("{}.tmp", path.display()));
+    assert!(
+        Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .expect("mkfifo runs")
+            .success()
+    );
+    let late = fifo.clone();
+    let disk = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(1));
+        std::fs::read(&late).unwrap_or_default()
+    });
+    let now = Instant::now();
+    let started = Instant::now();
+    let first = desk.save_deadline(now, || None);
+    let second = desk.save_deadline(Instant::now(), || None);
+    assert!(started.elapsed() < Duration::from_millis(500));
+    assert!(desk.saver.writing());
+    assert!(first.value.is_some_and(|due| due > now));
+    assert!(second.value.is_some_and(|due| due > now));
+    let written = disk.join().expect("the disk answers");
+    assert!(!written.is_empty());
+    let limit = Instant::now() + Duration::from_secs(10);
+    while desk.saver.writing() {
+        assert!(Instant::now() < limit, "the background save never ended");
+        std::thread::sleep(Duration::from_millis(10));
+        let _ = desk.save_deadline(Instant::now(), || None);
+    }
+}
