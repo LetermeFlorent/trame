@@ -79,10 +79,12 @@ fn assert_kept(sent: &TabChange, order: &Order) {
 #[test]
 fn any_change_arrives_as_it_was_sent() {
     let mut random = Random::from_clock();
+    let seed = random.seed;
     for _ in 0..ROUNDS {
         let order = any_order(&mut random);
         let sent = asked(&typed(&order), Some("1a-2b-0".to_owned())).expect("a valid order");
         assert_kept(&sent, &order);
-        assert_eq!(heard(sent.message().as_bytes()), Some(Call::Tab(sent)));
+        let heard = heard(sent.message().as_bytes());
+        assert_eq!(heard, Some(Call::Tab(sent)), "seed {seed}");
     }
 }

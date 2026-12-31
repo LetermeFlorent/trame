@@ -114,8 +114,12 @@ fn a_build_that_cannot_start_leaves_the_program_alone() {
 #[cfg(unix)]
 #[test]
 fn the_start_probe_follows_the_exit_status() {
-    assert!(home::starts(Path::new("/bin/true")).is_ok());
-    assert!(home::starts(Path::new("/bin/false")).is_err());
+    let program = |name: &str| {
+        let places = ["/bin", "/usr/bin"].map(|folder| Path::new(folder).join(name));
+        places.into_iter().find(|place| place.exists())
+    };
+    assert!(home::starts(&program("true").expect("true is installed")).is_ok());
+    assert!(home::starts(&program("false").expect("false is installed")).is_err());
     assert!(home::starts(Path::new("/nonexistent/trame")).is_err());
 }
 
