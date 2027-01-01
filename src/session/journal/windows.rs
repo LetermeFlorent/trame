@@ -12,13 +12,11 @@ use windows_sys::Win32::System::Threading::{
     CreateMutexW, INFINITE, ReleaseMutex, WaitForSingleObject,
 };
 
-use super::{DATA, HEAD_LEN, Head, KEPT_BYTES, SLACK};
+use super::{DATA, HEAD_LEN, Head, LARGEST, RING};
 
 const CHOSEN: u64 = 0;
 const ORIGIN: u64 = 8;
 const HEADS: [u64; 2] = [64, 128];
-const RING: u64 = KEPT_BYTES + 2 * SLACK;
-const LARGEST: usize = SLACK as usize;
 
 pub type Shared = [OwnedHandle; 2];
 

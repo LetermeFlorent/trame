@@ -13,9 +13,7 @@ use std::io::{self, ErrorKind};
 use std::os::fd::OwnedFd;
 use std::os::unix::fs::FileExt;
 
-use super::{DATA, HEAD_LEN, Head};
-
-const PAGE: u64 = 4096;
+use super::{HEAD_LEN, Head};
 
 pub type Shared = OwnedFd;
 
@@ -56,19 +54,15 @@ impl Store {
     }
 
     pub(super) fn read(&self, bytes: &mut [u8], place: u64) -> io::Result<()> {
-        self.0.read_exact_at(bytes, place)
+        system::read(&self.0, bytes, place)
     }
 
     pub(super) fn write(&self, bytes: &[u8], place: u64) -> io::Result<()> {
-        self.0.write_all_at(bytes, place)
+        system::write(&self.0, bytes, place)
     }
 
     pub(super) fn release(&self, from: u64, now: Head) {
-        let first = (DATA + from) / PAGE * PAGE;
-        let last = (DATA + now.start) / PAGE * PAGE;
-        if last > first {
-            system::punch(&self.0, first, last - first);
-        }
+        system::release(&self.0, from, now);
     }
 }
 

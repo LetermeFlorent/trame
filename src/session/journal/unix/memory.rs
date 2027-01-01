@@ -2,10 +2,13 @@ use std::ffi::CStr;
 use std::fs::{File, OpenOptions};
 use std::io;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+use std::os::unix::fs::FileExt;
 
+use super::super::{DATA, Head};
 use super::done;
 
 const NAME: &CStr = c"trame-journal";
+const PAGE: u64 = 4096;
 
 pub(super) fn create() -> io::Result<File> {
     let fd = unsafe { libc::memfd_create(NAME.as_ptr(), libc::MFD_CLOEXEC) };
@@ -26,7 +29,23 @@ pub(super) fn unlock(file: &File) -> io::Result<()> {
     done(unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_UN) })
 }
 
-pub(super) fn punch(file: &File, from: u64, length: u64) {
+pub(super) fn read(file: &File, bytes: &mut [u8], place: u64) -> io::Result<()> {
+    file.read_exact_at(bytes, place)
+}
+
+pub(super) fn write(file: &File, bytes: &[u8], place: u64) -> io::Result<()> {
+    file.write_all_at(bytes, place)
+}
+
+pub(super) fn release(file: &File, from: u64, now: Head) {
+    let first = (DATA + from) / PAGE * PAGE;
+    let last = (DATA + now.start) / PAGE * PAGE;
+    if last > first {
+        punch(file, first, last - first);
+    }
+}
+
+fn punch(file: &File, from: u64, length: u64) {
     unsafe {
         libc::fallocate(
             file.as_raw_fd(),

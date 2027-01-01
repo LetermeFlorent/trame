@@ -56,8 +56,20 @@ pub fn keep() {
             eprintln!("a kept shell never answered");
             process::abort();
         });
+        #[cfg(unix)]
+        if role().is_none() {
+            leave_open_to_all(&folder());
+        }
         keep_sessions(PathBuf::from(PROGRAM), folder());
     });
+}
+
+#[cfg(unix)]
+fn leave_open_to_all(folder: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+
+    fs::create_dir_all(folder).expect("a folder");
+    fs::set_permissions(folder, fs::Permissions::from_mode(0o755)).expect("an open folder");
 }
 
 pub fn sum(left: u32, right: u32) -> (String, String) {

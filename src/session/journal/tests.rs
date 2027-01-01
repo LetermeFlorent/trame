@@ -5,6 +5,10 @@ use super::platform::held_bytes;
 use super::{CUT_SEARCH, HEAD_LEN, Head, Journal, KEPT_BYTES, MAGIC, SLACK, SLOT};
 
 const STATE: &[u8] = b"<state>";
+#[cfg(target_os = "linux")]
+const MOST_HELD: u64 = KEPT_BYTES + SLACK + super::DATA;
+#[cfg(all(unix, not(target_os = "linux")))]
+const MOST_HELD: u64 = super::RING + super::DATA;
 
 fn pair() -> (Journal, Journal) {
     let keeper = Journal::create().expect("a journal");
@@ -82,9 +86,9 @@ fn a_flood_keeps_its_last_bytes_whole_and_its_memory_small() {
     let length = text.len() as u64;
     assert!(length > KEPT_BYTES - 64 * 1024 && length <= KEPT_BYTES + SLACK);
     #[cfg(unix)]
-    assert!(held_bytes(&client.store) <= KEPT_BYTES + SLACK + super::DATA);
+    assert!(held_bytes(&client.store) <= MOST_HELD);
     client.settle(client.head().expect("a head").end, b"");
-    #[cfg(unix)]
+    #[cfg(target_os = "linux")]
     assert!(held_bytes(&client.store) <= 16 * 4096);
 }
 

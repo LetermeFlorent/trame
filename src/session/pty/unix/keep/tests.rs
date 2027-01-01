@@ -152,6 +152,7 @@ fn the_exit_code_reaches_the_client() {
     let hello = wire::read_hello(&first).expect("a hello");
     let mut master = File::from(hello.master);
     master.write_all(b"exit 7\n").expect("typed");
+    thread::spawn(move || std::io::copy(&mut master, &mut std::io::sink()));
     assert_eq!(wire::read_exit(&first), Some(7));
     keeper.join().expect("the keeper ends").expect("no error");
     assert!(!folder.socket().exists());

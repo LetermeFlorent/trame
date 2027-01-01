@@ -24,6 +24,10 @@ const DATA: u64 = 4 * SLOT;
 const CUT_SEARCH: usize = 64 * 1024;
 pub(crate) const KEPT_BYTES: u64 = 4 << 20;
 const SLACK: u64 = 256 * 1024;
+#[cfg(not(any(target_os = "linux", target_os = "android")))]
+const RING: u64 = KEPT_BYTES + 2 * SLACK;
+#[cfg(not(any(target_os = "linux", target_os = "android")))]
+const LARGEST: usize = SLACK as usize;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct Head {
