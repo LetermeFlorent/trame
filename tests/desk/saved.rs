@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::Instant;
 
 use trame::desk::{Desk, DeskSetup, Grids, Placement};
 use trame::host::persist::{Role, Slot, load_from};
@@ -44,6 +45,30 @@ fn a_saved_session_comes_back() {
 }
 
 #[test]
+fn a_restored_tab_is_saved_again_once_its_shell_runs() {
+    let sandbox = Sandbox::new("desk-saved-start");
+    let mut first = desk_in(&sandbox);
+    let _ = first.open(Placement::Tab);
+    first.start_queued(&Grids::default());
+    let _ = first.save_session(false, None);
+    let path = first.saver.slot().session_path().expect("a session file");
+    let snapshot = load_from(&path, &mut Role::Guest).expect("a saved session");
+    let mut second = desk_in(&sandbox);
+    assert!(second.restore(Some(&snapshot)));
+    assert!(second.settle_restore());
+    let idle = second.save_deadline(Instant::now(), || None);
+    assert_eq!(idle.value, None, "nothing ran yet");
+    assert!(!second.saver.writing());
+    let mut grids = Grids::default();
+    for id in second.workspace.tabs() {
+        grids.add_pane(&[id], Some(id), (24, 80));
+    }
+    assert!(second.start_shown(&grids));
+    let _ = second.save_deadline(Instant::now(), || None);
+    assert!(second.saver.writing(), "the new shell was not written down");
+}
+
+#[test]
 fn nothing_to_restore() {
     let sandbox = Sandbox::new("desk-unsaved");
     let mut desk = desk_in(&sandbox);
@@ -83,7 +108,7 @@ fn an_ssh_tab_keeps_its_session_key_across_restart_even_without_text_recall() {
 fn the_save_timer_never_waits_for_the_disk() {
     use std::path::PathBuf;
     use std::process::Command;
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     let sandbox = Sandbox::new("desk-save-timer");
     let mut desk = desk_in(&sandbox);

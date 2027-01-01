@@ -4,14 +4,14 @@ use std::path::{Path, PathBuf};
 use std::process::{self, Child, Command};
 use std::sync::Arc;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use trame::desk::{Desk, DeskSetup, Grids, Placement};
 use trame::host::persist::{Role, Saved, Slot, live_marks, load_from};
 use trame::preferences::{Preferences, Recall};
 use trame::session::pty::{keep_sessions, kept_names};
 use trame::theme::{Appearance, Emblem, Swatch};
-use trame::workspace::TabMark;
+use trame::workspace::{Snapshot, TabMark};
 
 use super::process::eventually;
 use super::window::{PROGRAM, sum};
@@ -19,6 +19,8 @@ use super::window::{PROGRAM, sum};
 const STEP: &str = "TRAME_LOOKS_STEP";
 const PLACE: &str = "TRAME_LOOKS_PLACE";
 const LEAVES: &str = "leaves";
+const COMES_BACK: &str = "comes back";
+const JOINS: &str = "joins";
 const FINDS: &str = "finds";
 const READY: &str = "ready";
 const STAY: Duration = Duration::from_secs(60);
@@ -69,6 +71,21 @@ fn shells_left_by_a_killed_window_get_their_looks_back_when_nothing_is_remembere
 }
 
 #[test]
+fn tabs_brought_back_then_cut_at_once_are_joined_and_never_doubled() {
+    let place = env::temp_dir().join(format!("tk-d{}", process::id()));
+    let _ = std::fs::remove_dir_all(&place);
+    std::fs::create_dir_all(&place).expect("a place");
+    let mut first = step(COMES_BACK, &place);
+    let ready = place.join(READY);
+    eventually(|| ready.is_file().then_some(())).expect("the tabs are back");
+    first.kill().expect("killed");
+    first.wait().expect("gone");
+    let found = step(JOINS, &place).wait().expect("the second window");
+    let _ = std::fs::remove_dir_all(&place);
+    assert!(found.success());
+}
+
+#[test]
 fn one_step() {
     let Some(place) = env::var_os(PLACE).map(PathBuf::from) else {
         return;
@@ -77,6 +94,8 @@ fn one_step() {
     match env::var(STEP).as_deref() {
         Ok(LEAVES) => leave(&place),
         Ok(FINDS) => find(&place),
+        Ok(COMES_BACK) => come_back(&place),
+        Ok(JOINS) => join(&place),
         _ => {}
     }
 }
@@ -97,9 +116,65 @@ fn leave(place: &Path) {
     thread::sleep(STAY);
 }
 
-fn find(place: &Path) {
+fn remembering(place: &Path) -> Desk {
+    let mut desk = desk_in(place);
+    desk.preferences = Preferences::default();
+    desk
+}
+
+fn come_back(place: &Path) {
+    let mut before = remembering(place);
+    for number in 0..2 {
+        let _ = before.open(Placement::Tab);
+        let id = before.workspace.tabs()[number];
+        before.workspace.mark_tab(id, look(number));
+    }
+    let _ = before.save_session(false, None);
+    let mut desk = remembering(place);
+    assert!(desk.restore(Some(&saved_in(place))));
+    assert!(desk.settle_restore());
+    let mut grids = Grids::default();
+    for id in desk.workspace.tabs() {
+        grids.add_pane(&[id], Some(id), (24, 80));
+    }
+    assert!(desk.start_shown(&grids));
+    let _ = desk.save_deadline(Instant::now(), || None);
+    eventually_written(&mut desk);
+    std::fs::write(place.join(READY), "").expect("told");
+    thread::sleep(STAY);
+}
+
+fn join(place: &Path) {
+    let snapshot = saved_in(place);
+    let saved = Saved {
+        slot: 0,
+        snapshot: Some(snapshot.clone()),
+    };
+    eventually(|| (kept_names().len() == 2).then_some(())).expect("two shells left");
+    let mut desk = remembering(place);
+    assert!(desk.restore(Some(&snapshot)));
+    let _ = desk.adopt_live(live_marks(&[saved]));
+    let tabs = desk.workspace.tabs();
+    let looks: Vec<_> = tabs.iter().map(|id| desk.workspace.tab_mark(*id)).collect();
+    assert_eq!(looks, [look(0), look(1)]);
+    assert!(tabs.iter().all(|id| desk.sessions.live(*id).is_some()));
+    desk.end_sessions();
+}
+
+fn saved_in(place: &Path) -> Snapshot {
     let path = Slot::new(Some(place), 0).session_path().expect("a file");
-    let snapshot = load_from(&path, &mut Role::Guest).expect("a saved session");
+    load_from(&path, &mut Role::Guest).expect("a saved session")
+}
+
+fn eventually_written(desk: &mut Desk) {
+    while desk.saver.writing() {
+        thread::sleep(Duration::from_millis(10));
+        desk.saver.settle();
+    }
+}
+
+fn find(place: &Path) {
+    let snapshot = saved_in(place);
     let saved = Saved {
         slot: 0,
         snapshot: Some(snapshot.clone()),

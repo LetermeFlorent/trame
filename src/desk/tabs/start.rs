@@ -89,7 +89,10 @@ impl Desk {
         };
         let spawned = self.sessions.spawn(id, &start);
         match spawned {
-            Ok(()) => self.greet(id, revival.transcript.is_none()),
+            Ok(()) => {
+                self.saver.touch();
+                self.greet(id, revival.transcript.is_none());
+            }
             Err(_) => {
                 self.workspace.close_tab(id);
             }
