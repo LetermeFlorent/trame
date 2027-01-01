@@ -1,6 +1,7 @@
 mod command_line;
 mod job;
 pub(super) mod keep;
+mod newborn;
 mod pipes;
 mod process;
 #[cfg(test)]
@@ -26,6 +27,7 @@ use super::nudge::nudge;
 use super::{PtyOptions, PtySize, ShellCommand, Spawned, terminal_env};
 use crate::utf16::wide;
 use keep::Link;
+use newborn::Closing;
 
 struct Console(HPCON);
 
@@ -36,14 +38,29 @@ impl Drop for Console {
 }
 
 struct Seat {
-    _job: OwnedHandle,
-    console: Console,
+    job: Option<OwnedHandle>,
+    console: Option<Console>,
+    shell: process::Process,
+}
+
+impl Drop for Seat {
+    fn drop(&mut self) {
+        let closing = Closing::of(&self.shell);
+        self.job.take();
+        self.console.take();
+        if let Some(closing) = closing {
+            closing.end_newborns();
+        }
+    }
 }
 
 impl Seat {
     fn resize(&self, size: PtySize) -> io::Result<()> {
+        let Some(console) = &self.console else {
+            return Ok(());
+        };
         check(
-            unsafe { ResizePseudoConsole(self.console.0, coord(size)) },
+            unsafe { ResizePseudoConsole(console.0, coord(size)) },
             "ResizePseudoConsole",
         )
     }
@@ -173,7 +190,14 @@ fn start(
     let process = process::create_process(console.0, &mut line, &environment, cwd)?;
     let job = job::attach(&process.handle)?;
     Ok(Started {
-        seat: Seat { _job: job, console },
+        seat: Seat {
+            job: Some(job),
+            console: Some(console),
+            shell: process::Process {
+                handle: process.handle.try_clone()?,
+                id: process.id,
+            },
+        },
         process,
         input: File::from(input.write),
         output: File::from(output.read),
