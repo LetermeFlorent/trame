@@ -3,6 +3,9 @@ mod runs;
 mod text;
 
 use std::fs;
+use std::path::Path;
+use std::thread;
+use std::time::{Duration, Instant};
 
 use trame::desk::{Desk, Effect, Grids, Placement};
 use trame::files::home_dir;
@@ -16,6 +19,14 @@ use crate::support::desk;
 use crate::tabs::opened;
 
 const NOTHING: [Effect; 2] = [Effect::Animate, Effect::Changed];
+
+fn remove_once_free(folder: &Path) {
+    let limit = Instant::now() + Duration::from_secs(40);
+    while let Err(error) = fs::remove_dir_all(folder) {
+        assert!(Instant::now() < limit, "the folder stays: {error}");
+        thread::sleep(Duration::from_millis(20));
+    }
+}
 
 fn press(desk: &mut Desk) -> Vec<Effect> {
     let panes = PaneLayout {
@@ -179,7 +190,7 @@ fn a_tab_whose_folder_was_deleted_comes_back_at_home() {
     desk.start_queued(&Grids::default());
     let id = desk.workspace.active_tab().expect("the tab");
     let _ = desk.close_tab(false, id);
-    fs::remove_dir_all(&folder).expect("the folder goes away");
+    remove_once_free(&folder);
     let new = reopen(&mut desk);
     let home = home_dir().and_then(|home| home.canonicalize().ok());
     assert!(home.is_some());
