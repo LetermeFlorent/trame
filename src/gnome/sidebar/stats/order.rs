@@ -14,7 +14,7 @@ const BELOW_CLASS: &str = "trame-drop-below";
 const PAGE: &str = "system";
 
 impl Stats {
-    fn spot(&self, y: f64) -> Option<(usize, bool)> {
+    fn line_at(&self, y: f64) -> Option<(usize, bool)> {
         let lines = self.lines.borrow();
         let shown = lines
             .iter()
@@ -30,6 +30,12 @@ impl Stats {
             last = Some((index, true));
         }
         last
+    }
+
+    fn spot(&self, y: f64) -> Option<(usize, bool)> {
+        let spot = self.line_at(y)?;
+        let stats: Vec<Stat> = self.lines.borrow().iter().map(|line| line.stat).collect();
+        Some(around_kind(&stats, spot))
     }
 
     fn spot_from(&self, target: &gtk::DropTarget, y: f64) -> Option<(usize, bool)> {
@@ -55,6 +61,17 @@ impl Stats {
     }
 }
 
+pub fn around_kind(stats: &[Stat], (index, below): (usize, bool)) -> (usize, bool) {
+    let same = |other: &&Stat| **other == stats[index];
+    let before = stats[..index].iter().rev().take_while(same).count();
+    let after = stats[index..].iter().take_while(same).count();
+    let halves = before * 2 + usize::from(below);
+    match halves < before + after {
+        true => (index - before, false),
+        false => (index + after - 1, true),
+    }
+}
+
 pub fn wire_stats(ctx: &Rc<WindowCtx>) {
     let panel = &ctx.shell.sidebar.stats.widget;
     panel.add_controller(drag_source(ctx));
@@ -77,7 +94,7 @@ fn drag_source(ctx: &Rc<WindowCtx>) -> gtk::DragSource {
     source.connect_prepare(move |source, _, y| {
         let ctx = weak.upgrade()?;
         let stats = &ctx.shell.sidebar.stats;
-        let (index, _) = stats.spot(y)?;
+        let (index, _) = stats.line_at(y)?;
         let lines = stats.lines.borrow();
         let line = &lines[index];
         source.set_icon(Some(&gtk::WidgetPaintable::new(Some(&line.widget))), 0, 0);

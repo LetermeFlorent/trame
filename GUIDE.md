@@ -37,7 +37,7 @@ A program that reports its state itself, such as Claude Code, gets the same mark
 
 ### System figures
 
-On Linux, the bottom of the side bar shows how the computer is doing: processor, memory, swap, graphics card, disk, network and more, each with a small bar that turns orange, then red as it fills up. Drag a line above or below another to change the order. A click opens System in the settings, where each figure is switched on or off. Nothing is read while the window is hidden or when no figure is chosen.
+On Linux, the bottom of the side bar shows how the computer is doing: processor, memory, swap, graphics card, disk, network and more, each with a small bar that turns orange, then red as it fills up. Drag a line above or below another to change the order. A click opens System in the settings, where each figure is switched on or off. With several graphics cards, processors, disks or batteries, each one has its own numbered line (GPU 1, GPU 2) and its name shows on hover; a graphics card that sleeps is left asleep and marked so. Nothing is read while the window is hidden or when no figure is chosen.
 
 ### SSH connections
 

@@ -1,5 +1,5 @@
 use gtk::prelude::*;
-use trame::host::system::{Reading, Stat, Strain};
+use trame::host::system::{Piece, Reading, Stat, Strain};
 
 use super::gauge::Gauge;
 
@@ -11,12 +11,15 @@ const NAME_GAP: i32 = 8;
 pub struct Line {
     pub widget: gtk::Box,
     pub stat: Stat,
+    number: Option<usize>,
     value: gtk::Label,
     gauge: Gauge,
 }
 
 impl Line {
-    pub fn new(stat: Stat, name: &str) -> Self {
+    pub fn new(stat: Stat, piece: Option<&Piece>, name: &str) -> Self {
+        let number = piece.map(|piece| piece.number);
+        let name = number.map_or(name.to_owned(), |number| format!("{name} {number}"));
         let label = gtk::Label::builder().label(name).xalign(0.0).build();
         label.add_css_class("dim-label");
         let value = gtk::Label::builder()
@@ -36,16 +39,22 @@ impl Line {
         Self {
             widget,
             stat,
+            number,
             value,
             gauge,
         }
     }
 
-    pub fn show(&self, reading: Option<&Reading>) {
-        self.widget.set_visible(reading.is_some());
-        let Some(reading) = reading else {
-            return;
-        };
+    pub fn holds(&self, reading: &Reading) -> bool {
+        let number = reading.piece.as_ref().map(|piece| piece.number);
+        self.stat == reading.stat && self.number == number
+    }
+
+    pub fn show(&self, reading: &Reading) {
+        let name = reading.piece.as_ref().map(|piece| &*piece.name);
+        if self.widget.tooltip_text().as_deref() != name {
+            self.widget.set_tooltip_text(name);
+        }
         if self.value.text() != reading.text {
             self.value.set_text(&reading.text);
         }
