@@ -1,5 +1,6 @@
 use std::fs;
 use std::path::Path;
+use std::process;
 use std::time::Instant;
 
 use trame::desk::{Desk, Grids, Placement};
@@ -113,17 +114,19 @@ fn a_restored_tab_closed_before_it_was_shown_keeps_its_text() {
 #[test]
 fn an_ssh_tab_connects_again_to_the_same_remote_session() {
     let (mut desk, _) = opened();
+    let key = format!("kept-key-{}", process::id());
+    let task = format!("trame-{key}");
     let host = SshHost::parse("me@trame.invalid").expect("valid host");
     let id = add(&mut desk, Placement::Tab, "remote");
     desk.workspace.set_tab_host(id, Some(host.clone()));
-    desk.transcripts.adopt(id, Some("kept-key"));
+    desk.transcripts.adopt(id, Some(key.as_str()));
     desk.start_queued(&Grids::default());
     wait_for(&desk, id, "trame.invalid");
-    assert!(!shows(&desk, id, "trame-kept-key"));
+    assert!(!shows(&desk, id, &task));
     desk.preferences.keep_remote_tasks = true;
     let _ = desk.close_tab(false, id);
     let new = reopen(&mut desk);
     assert_eq!(desk.workspace.tab_host(new), Some(&host));
-    assert_eq!(desk.transcripts.key(new), Some("kept-key"));
-    wait_for(&desk, new, "trame-kept-key");
+    assert_eq!(desk.transcripts.key(new), Some(key.as_str()));
+    wait_for(&desk, new, &task);
 }
