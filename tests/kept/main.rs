@@ -1,102 +1,178 @@
-#![cfg(target_os = "linux")]
+#![cfg(any(unix, windows))]
 
-use std::env;
+mod process;
+mod roles;
+mod update;
+mod window;
+
 use std::fs;
-use std::io::{Read, Write};
-use std::path::PathBuf;
-use std::process;
+use std::sync::Barrier;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
-use std::time::{Duration, Instant};
 
-use trame::session::pty::{
-    Attached, PtyOptions, PtySize, ShellCommand, Spawned, attach, keep_sessions, kept_names, spawn,
+use trame::session::pty::{PtySize, attach};
+
+use process::{ends, eventually, is_alive, parent_of};
+use roles::{BROKEN, DEEP, KILLED, LATE, MUTE, SEEN, UPDATED};
+use window::{
+    SIZE, Window, forgotten, join_unless_busy, keep, kill_a_window, other, rejoin_until, sum,
 };
 
-const WAIT: Duration = Duration::from_secs(30);
-const SIZE: PtySize = PtySize { rows: 24, cols: 80 };
+const WINDOWS: usize = 4;
+const WIDER: PtySize = PtySize {
+    rows: 37,
+    cols: 111,
+};
 
-fn start() -> Spawned {
-    let shell = ShellCommand {
-        program: PathBuf::from("/bin/sh"),
-        args: Vec::new(),
-        env: Vec::new(),
-    };
-    let options = PtyOptions {
-        shell: &shell,
-        cwd: None,
-        size: SIZE,
-    };
-    spawn(&options).expect("the shell starts")
+#[test]
+fn a_killed_window_leaves_its_shell_to_the_next_one() {
+    keep();
+    check_the_shell_goes_on(KILLED);
 }
 
-fn read_until(reader: &mut fs::File, needle: &str) {
-    let deadline = Instant::now() + WAIT;
-    let mut seen = Vec::new();
-    let mut buffer = [0; 4096];
-    while Instant::now() < deadline {
-        let count = reader.read(&mut buffer).expect("the shell answers");
-        seen.extend_from_slice(&buffer[..count]);
-        if String::from_utf8_lossy(&seen).contains(needle) {
-            return;
-        }
-    }
-    panic!("{needle} never came");
+#[cfg(windows)]
+#[test]
+fn a_window_killed_with_its_job_leaves_its_shell_too() {
+    keep();
+    check_the_shell_goes_on(roles::JOB);
 }
 
-fn rejoin_until(name: &str, needle: &str) -> Attached {
-    let deadline = Instant::now() + WAIT;
-    loop {
-        let joined = attach(name).expect("joined again");
-        let found = String::from_utf8_lossy(&joined.backlog).contains(needle);
-        if found || Instant::now() > deadline {
-            assert!(found, "{needle} was not kept");
-            return joined;
-        }
-        joined.spawned.pty.detach();
-        thread::sleep(Duration::from_millis(100));
-    }
+#[cfg(windows)]
+#[test]
+fn a_job_that_lets_nothing_out_still_gets_its_shell() {
+    keep();
+    let killed = kill_a_window(roles::LOCKED);
+    assert!(ends(killed.shell), "the shell left a job that forbids it");
+    assert!(forgotten(&killed.tab));
 }
 
-fn wait_until_none_kept() {
-    let deadline = Instant::now() + WAIT;
-    while !kept_names().is_empty() && Instant::now() < deadline {
-        thread::sleep(Duration::from_millis(20));
-    }
-    assert!(kept_names().is_empty());
+fn check_the_shell_goes_on(role: &str) {
+    let killed = kill_a_window(role);
+    assert!(is_alive(killed.shell), "the shell died with its window");
+    let keeper = parent_of(killed.shell).expect("a keeper");
+    let mut window = rejoin_until(&killed.tab, &sum(LATE.0, LATE.1).1);
+    assert_eq!(window.shell(), killed.shell);
+    assert!(window.seen.contains(&sum(SEEN.0, SEEN.1).1));
+    window.compute(77, 1013);
+    window.spawned.pty.resize(WIDER).expect("resized");
+    window.enter(if cfg!(windows) {
+        "mode con"
+    } else {
+        "stty size"
+    });
+    window.read_until("37");
+    window.read_until("111");
+    window.spawned.pty.detach();
+    drop(window);
+    let mut again = rejoin_until(&killed.tab, "");
+    assert_eq!(again.shell(), killed.shell);
+    again.enter("exit 3");
+    assert_eq!(again.spawned.child.wait(), Some(3));
+    assert!(forgotten(&killed.tab));
+    assert!(ends(keeper), "the keeper stayed");
+    assert!(ends(killed.shell), "the shell stayed");
 }
 
 #[test]
-fn a_shell_outlives_its_window_and_ends_with_its_tab() {
-    let folder = env::temp_dir().join(format!("tk-{}", process::id()));
-    let _ = fs::remove_dir_all(&folder);
-    keep_sessions(PathBuf::from(env!("CARGO_BIN_EXE_trame")), folder.clone());
-    let Spawned {
-        pty,
-        mut reader,
-        mut writer,
-        child,
-        ..
-    } = start();
-    let name = pty.live().expect("a kept shell").to_owned();
-    assert_eq!(kept_names(), vec![name.clone()]);
-    writer.write_all(b"echo first-$((2+3))\n").expect("typed");
-    read_until(&mut reader, "first-5");
-    pty.detach();
-    drop((pty, reader, child));
-    thread::sleep(Duration::from_millis(200));
-    writer.write_all(b"echo away-$((6*7))\n").expect("typed");
-    drop(writer);
-    let mut again = rejoin_until(&name, "away-42");
-    assert_eq!(again.size, SIZE);
-    again.spawned.writer.write_all(b"exit 3\n").expect("typed");
-    assert_eq!(again.spawned.child.wait(), Some(3));
-    wait_until_none_kept();
-    let closed = start();
-    let name = closed.pty.live().expect("a kept shell").to_owned();
-    closed.pty.release();
-    drop(closed.pty);
-    assert_eq!(closed.child.wait(), None);
-    assert!(attach(&name).is_err());
-    wait_until_none_kept();
-    let _ = fs::remove_dir_all(&folder);
+fn a_closed_tab_ends_its_shell_and_what_runs_in_it() {
+    keep();
+    for told_first in [true, false] {
+        let mut window = Window::open();
+        window.compute(31, 1019);
+        let (tab, shell) = (window.live(), window.shell());
+        let job = window.start_a_job();
+        let keeper = parent_of(shell).expect("a keeper");
+        if told_first {
+            window.spawned.pty.release();
+        }
+        drop(window);
+        for id in [shell, job, keeper] {
+            assert!(ends(id), "{id} stayed, told first: {told_first}");
+        }
+        assert!(forgotten(&tab));
+        assert!(attach(&tab).is_err());
+    }
+}
+
+#[test]
+fn a_shell_that_ends_gives_its_code_and_leaves_nothing() {
+    keep();
+    for code in [0, 7] {
+        let mut window = Window::open();
+        window.compute(41, 1021);
+        let (tab, shell) = (window.live(), window.shell());
+        let keeper = parent_of(shell).expect("a keeper");
+        window.enter(&format!("exit {code}"));
+        assert_eq!(window.spawned.child.wait(), Some(code));
+        assert!(forgotten(&tab));
+        assert!(ends(keeper), "the keeper stayed");
+        drop(window.spawned.pty);
+    }
+}
+
+#[test]
+fn two_windows_never_take_the_same_shell() {
+    keep();
+    let killed = kill_a_window(KILLED);
+    let start = Barrier::new(WINDOWS);
+    let found = AtomicBool::new(false);
+    let taken: Vec<_> = thread::scope(|scope| {
+        let windows = [(); WINDOWS].map(|()| {
+            scope.spawn(|| {
+                start.wait();
+                eventually(|| {
+                    let last = found.load(Ordering::Acquire);
+                    let joined = join_unless_busy(&killed.tab);
+                    found.fetch_or(joined.is_some(), Ordering::AcqRel);
+                    (last || joined.is_some()).then_some(joined)
+                })
+                .flatten()
+            })
+        });
+        windows
+            .into_iter()
+            .filter_map(|window| window.join().expect("a window"))
+            .collect()
+    });
+    assert_eq!(taken.len(), 1);
+    assert!(attach(&killed.tab).is_err());
+    assert_eq!(taken[0].size, SIZE);
+    assert_eq!(taken[0].spawned.pty.process_id(), killed.shell);
+    drop(taken);
+    assert!(ends(killed.shell), "the shell stayed");
+    assert!(forgotten(&killed.tab));
+}
+
+#[test]
+fn a_shell_starts_even_when_nothing_can_keep_it() {
+    check_role(MUTE);
+    check_role(BROKEN);
+    if cfg!(unix) {
+        check_role(DEEP);
+    }
+}
+
+#[test]
+fn updates_go_through_while_kept_shells_run_the_older_versions() {
+    check_role(UPDATED);
+}
+
+fn check_role(role: &str) {
+    let (mut window, told) = other(role);
+    let status = window.wait().expect("a window");
+    assert!(status.success(), "{role}: {status}");
+    let _ = fs::remove_file(told);
+}
+
+#[cfg(unix)]
+#[test]
+fn nobody_else_reaches_the_kept_shells() {
+    use std::os::unix::fs::PermissionsExt;
+
+    keep();
+    let mode = fs::metadata(window::folder())
+        .expect("a folder")
+        .permissions()
+        .mode();
+    assert_eq!(mode & 0o777, 0o700);
 }

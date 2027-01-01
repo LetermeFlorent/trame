@@ -7,10 +7,11 @@ use std::process;
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use super::keeper::{Order, serve};
+use super::keeper::serve;
 use super::{valid_tab, wire};
 use crate::session::journal::Journal;
 use crate::session::pty::PtySize;
+use crate::session::pty::keeping::Order;
 
 const WAIT: Duration = Duration::from_secs(20);
 
@@ -38,7 +39,7 @@ impl Drop for Folder {
 fn keep(socket: PathBuf) -> (UnixStream, JoinHandle<std::io::Result<()>>) {
     let (ours, theirs) = UnixStream::pair().expect("a socket pair");
     let order = Order {
-        socket,
+        address: socket,
         size: PtySize::new(24, 80),
         program: "/bin/sh".into(),
         args: Vec::new(),
@@ -154,21 +155,6 @@ fn the_exit_code_reaches_the_client() {
     assert_eq!(wire::read_exit(&first), Some(7));
     keeper.join().expect("the keeper ends").expect("no error");
     assert!(!folder.socket().exists());
-}
-
-#[test]
-fn the_order_survives_its_own_arguments() {
-    let order = Order {
-        socket: "/run/x.sock".into(),
-        size: PtySize::new(30, 120),
-        program: "/bin/bash".into(),
-        args: vec!["-l".into(), "--".into()],
-    };
-    let parsed = Order::parse(order.into_args().into_iter()).expect("parsed");
-    assert_eq!(parsed.socket, PathBuf::from("/run/x.sock"));
-    assert_eq!(parsed.size, PtySize::new(30, 120));
-    assert_eq!(parsed.program, "/bin/bash");
-    assert_eq!(parsed.args, vec!["-l", "--"]);
 }
 
 #[test]

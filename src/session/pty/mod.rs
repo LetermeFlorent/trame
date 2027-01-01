@@ -1,3 +1,5 @@
+mod keeping;
+mod nudge;
 mod shell;
 
 #[cfg(unix)]
@@ -81,10 +83,7 @@ impl Pty {
     pub fn cwd(&self) -> Option<PathBuf> {
         self.0.cwd()
     }
-}
 
-#[cfg(unix)]
-impl Pty {
     pub fn live(&self) -> Option<&str> {
         self.0.live()
     }
@@ -102,19 +101,6 @@ impl Pty {
     }
 }
 
-#[cfg(windows)]
-impl Pty {
-    pub fn live(&self) -> Option<&str> {
-        None
-    }
-
-    pub fn release(&self) {}
-
-    pub fn detach(&self) {}
-
-    pub fn nudge(&self, _: Arc<Mutex<PtySize>>) {}
-}
-
 pub struct Attached {
     pub spawned: Spawned,
     pub backlog: Vec<u8>,
@@ -123,10 +109,7 @@ pub struct Attached {
 
 pub fn keep_sessions(program: PathBuf, folder: PathBuf) {
     let _ = PROGRAM.set(program.clone());
-    #[cfg(target_os = "linux")]
-    unix::keep::enable(program, folder);
-    #[cfg(not(target_os = "linux"))]
-    drop(folder);
+    keeping::enable(program, folder);
 }
 
 pub fn current_tab() -> Option<String> {
@@ -138,34 +121,16 @@ pub fn current_tab() -> Option<String> {
     told
 }
 
-#[cfg(target_os = "linux")]
 pub fn attach(name: &str) -> io::Result<Attached> {
-    unix::keep::attach(name)
+    platform::keep::attach(name)
 }
 
-#[cfg(not(target_os = "linux"))]
-pub fn attach(_: &str) -> io::Result<Attached> {
-    Err(io::ErrorKind::Unsupported.into())
-}
-
-#[cfg(target_os = "linux")]
 pub fn kept_names() -> Vec<String> {
-    unix::keep::names()
+    platform::keep::names()
 }
 
-#[cfg(not(target_os = "linux"))]
-pub fn kept_names() -> Vec<String> {
-    Vec::new()
-}
-
-#[cfg(target_os = "linux")]
 pub fn keep(args: impl Iterator<Item = OsString>) -> i32 {
-    unix::keep::run(args)
-}
-
-#[cfg(not(target_os = "linux"))]
-pub fn keep(_: impl Iterator<Item = OsString>) -> i32 {
-    1
+    platform::keep::run(args)
 }
 
 pub struct Child(platform::Child);
@@ -207,7 +172,7 @@ fn terminal_env(tab: &str) -> Vec<(OsString, OsString)> {
     .collect()
 }
 
-fn fresh_tab() -> String {
+pub(crate) fn fresh_tab() -> String {
     let stamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_millis());

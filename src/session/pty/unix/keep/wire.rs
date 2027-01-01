@@ -4,6 +4,9 @@ use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
 use std::os::unix::net::UnixStream;
 use std::ptr;
 
+#[cfg(target_vendor = "apple")]
+use super::super::open::set_close_on_exec;
+
 pub const CLOSE: u8 = b'Q';
 const HELLO: u8 = b'H';
 const BUSY: u8 = b'B';
@@ -11,6 +14,16 @@ const EXIT: u8 = b'X';
 const VERSION: u8 = 1;
 const HEADER: usize = 12;
 const EXIT_LEN: usize = 8;
+
+#[cfg(not(target_vendor = "apple"))]
+const SEND_FLAGS: libc::c_int = libc::MSG_NOSIGNAL;
+#[cfg(target_vendor = "apple")]
+const SEND_FLAGS: libc::c_int = 0;
+
+#[cfg(not(target_vendor = "apple"))]
+const RECEIVE_FLAGS: libc::c_int = libc::MSG_CMSG_CLOEXEC;
+#[cfg(target_vendor = "apple")]
+const RECEIVE_FLAGS: libc::c_int = 0;
 
 pub struct Hello {
     pub pid: u32,
@@ -108,8 +121,7 @@ fn send_with_fds(stream: &UnixStream, bytes: &[u8], fds: &[RawFd]) -> io::Result
         );
     }
     loop {
-        let sent =
-            unsafe { libc::sendmsg(stream.as_raw_fd(), &raw const message, libc::MSG_NOSIGNAL) };
+        let sent = unsafe { libc::sendmsg(stream.as_raw_fd(), &raw const message, SEND_FLAGS) };
         if sent >= 0 {
             return Ok(sent as usize);
         }
@@ -133,8 +145,7 @@ fn receive_with_fds(stream: &UnixStream, bytes: &mut [u8]) -> io::Result<(usize,
     message.msg_control = control.as_mut_ptr().cast();
     message.msg_controllen = space as _;
     let count = loop {
-        let count =
-            unsafe { libc::recvmsg(stream.as_raw_fd(), &raw mut message, libc::MSG_CMSG_CLOEXEC) };
+        let count = unsafe { libc::recvmsg(stream.as_raw_fd(), &raw mut message, RECEIVE_FLAGS) };
         if count >= 0 {
             break count as usize;
         }
@@ -163,7 +174,10 @@ fn taken_fds(message: &libc::msghdr) -> Vec<OwnedFd> {
             let count = length.saturating_sub(base) / mem::size_of::<RawFd>();
             for index in 0..count {
                 let fd = unsafe { ptr::read_unaligned(data.cast::<RawFd>().add(index)) };
-                taken.push(unsafe { OwnedFd::from_raw_fd(fd) });
+                let fd = unsafe { OwnedFd::from_raw_fd(fd) };
+                #[cfg(target_vendor = "apple")]
+                let _ = set_close_on_exec(&fd);
+                taken.push(fd);
             }
         }
         header = unsafe { libc::CMSG_NXTHDR(message, header) };

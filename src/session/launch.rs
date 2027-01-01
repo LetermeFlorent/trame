@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, mpsc};
 use super::event::{Notifier, Route, SessionId, routed};
 use super::pty::{self, Attached, PtyOptions, PtySize, ShellCommand};
 use super::{Session, replay, threads, title};
+use crate::host::power;
 use crate::term::ReportedColors;
 
 pub struct SessionOptions<'a> {
@@ -43,6 +44,7 @@ impl Session {
     ) -> io::Result<Self> {
         let session = Self::start(id, options, pty::attach(name)?, notify)?;
         if let Some(pty) = &session.pty {
+            power::wake(pty.process_id());
             pty.nudge(Arc::clone(&session.wanted));
         }
         Ok(session)

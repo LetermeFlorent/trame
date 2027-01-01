@@ -1,7 +1,6 @@
 mod cwd;
 mod foreground;
 mod hook;
-#[cfg(target_os = "linux")]
 pub(super) mod keep;
 mod open;
 mod waiting;
@@ -20,6 +19,7 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
+use super::nudge::nudge;
 use super::{DUMP_VARIABLE, PtyOptions, PtySize, Spawned, terminal_env};
 
 const TERM: &str = "xterm-256color";
@@ -28,17 +28,12 @@ pub(super) struct Pty {
     master: OwnedFd,
     pid: libc::pid_t,
     exited: Arc<AtomicBool>,
-    #[cfg(target_os = "linux")]
     link: Option<keep::Link>,
 }
 
 impl Pty {
     pub(super) fn resize(&self, size: PtySize) -> io::Result<()> {
-        let size = window_size(size);
-        if unsafe { libc::ioctl(self.master.as_raw_fd(), libc::TIOCSWINSZ as _, &size) } == -1 {
-            return Err(io::Error::last_os_error());
-        }
-        Ok(())
+        set_size(&self.master, size)
     }
 
     pub(super) fn process_id(&self) -> u32 {
@@ -49,43 +44,30 @@ impl Pty {
         cwd::process_cwd(self.pid)
     }
 
-    #[cfg(target_os = "linux")]
     pub(super) fn live(&self) -> Option<&str> {
         self.link.as_ref().map(keep::Link::name)
     }
 
-    #[cfg(not(target_os = "linux"))]
-    pub(super) fn live(&self) -> Option<&str> {
-        None
-    }
-
     pub(super) fn release(&self) {
-        #[cfg(target_os = "linux")]
         if let Some(link) = &self.link {
             link.close();
         }
     }
 
     pub(super) fn detach(&self) {
-        #[cfg(target_os = "linux")]
         if let Some(link) = &self.link {
             link.detach();
         }
     }
 
     pub(super) fn nudge(&self, wanted: Arc<Mutex<PtySize>>) {
-        #[cfg(target_os = "linux")]
-        keep::nudge(&self.master, wanted);
-        #[cfg(not(target_os = "linux"))]
-        drop(wanted);
+        if let Ok(master) = self.master.try_clone() {
+            nudge(wanted, move |size| set_size(&master, size));
+        }
     }
 
     fn left(&self) -> bool {
-        #[cfg(target_os = "linux")]
-        if let Some(link) = &self.link {
-            return link.left();
-        }
-        false
+        self.link.as_ref().is_some_and(keep::Link::left)
     }
 }
 
@@ -108,7 +90,6 @@ pub(super) struct Child {
 
 enum Waited {
     Process(std::process::Child),
-    #[cfg(target_os = "linux")]
     Kept(keep::Watch),
 }
 
@@ -116,7 +97,6 @@ impl Child {
     pub(super) fn wait(self) -> Option<i32> {
         let code = match self.waited {
             Waited::Process(mut child) => child.wait().ok().and_then(|status| status.code()),
-            #[cfg(target_os = "linux")]
             Waited::Kept(watch) => watch.wait(),
         };
         self.exited.store(true, Ordering::Release);
@@ -125,7 +105,6 @@ impl Child {
 }
 
 pub(super) fn spawn(options: &PtyOptions, tab: String) -> io::Result<Spawned> {
-    #[cfg(target_os = "linux")]
     if let Some(spawned) = keep::spawn(options, &tab) {
         return Ok(spawned);
     }
@@ -153,7 +132,6 @@ pub(super) fn spawn(options: &PtyOptions, tab: String) -> io::Result<Spawned> {
             master,
             pid: child.id() as libc::pid_t,
             exited: Arc::clone(&exited),
-            #[cfg(target_os = "linux")]
             link: None,
         }),
         reader,
@@ -172,6 +150,14 @@ fn attach_controlling_terminal() -> io::Result<()> {
         return Err(io::Error::last_os_error());
     }
     if unsafe { libc::ioctl(0, libc::TIOCSCTTY as _, 0) } == -1 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
+}
+
+fn set_size(master: &OwnedFd, size: PtySize) -> io::Result<()> {
+    let size = window_size(size);
+    if unsafe { libc::ioctl(master.as_raw_fd(), libc::TIOCSWINSZ as _, &size) } == -1 {
         return Err(io::Error::last_os_error());
     }
     Ok(())

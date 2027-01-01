@@ -49,5 +49,5 @@ fn leading_size(backlog: &[u8]) -> Option<(usize, usize)> {
     numbers.next().is_none().then_some((rows, cols))
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
 mod tests;

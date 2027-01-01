@@ -18,7 +18,10 @@ pub struct Member {
     pub handle: OwnedHandle,
 }
 
-pub fn descendants(saved: impl IntoIterator<Item = (u32, u64, HANDLE)>) -> (u64, Vec<Member>) {
+pub fn descendants(
+    shells: &[(u32, bool)],
+    saved: impl IntoIterator<Item = (u32, u64, HANDLE)>,
+) -> (u64, Vec<Member>) {
     let taken = now();
     let pairs = snapshot();
     let own = unsafe { GetCurrentProcessId() };
@@ -31,7 +34,8 @@ pub fn descendants(saved: impl IntoIterator<Item = (u32, u64, HANDLE)>) -> (u64,
             has_exited(handle) || pairs.iter().all(|&(alive, _)| alive != id)
         })
         .map(|(id, since, _)| (id, since));
-    let mut born: HashMap<u32, u64> = exited.chain([(own, own_born)]).collect();
+    let keepers = parents_of(shells, &pairs);
+    let mut born: HashMap<u32, u64> = exited.chain(keepers).chain([(own, own_born)]).collect();
     let mut queue: VecDeque<u32> = born.keys().copied().collect();
     let mut members = Vec::new();
     while let Some(parent) = queue.pop_front() {
@@ -40,11 +44,8 @@ pub fn descendants(saved: impl IntoIterator<Item = (u32, u64, HANDLE)>) -> (u64,
             if born.contains_key(&id) {
                 continue;
             }
-            let Some(handle) = open(id) else {
-                continue;
-            };
-            let Some(child_born) =
-                born_of(handle.as_raw_handle()).filter(|at| (parent_born..=taken).contains(at))
+            let Some((handle, child_born)) =
+                known(id).filter(|(_, at)| (parent_born..=taken).contains(at))
             else {
                 continue;
             };
@@ -59,6 +60,13 @@ pub fn descendants(saved: impl IntoIterator<Item = (u32, u64, HANDLE)>) -> (u64,
         }
     }
     (taken, members)
+}
+
+fn parents_of(shells: &[(u32, bool)], pairs: &[(u32, u32)]) -> impl Iterator<Item = (u32, u64)> {
+    pairs
+        .iter()
+        .filter(|&&(id, _)| shells.iter().any(|&(shell, _)| shell == id))
+        .filter_map(|&(_, parent)| Some((parent, known(parent)?.1)))
 }
 
 fn now() -> u64 {
@@ -92,6 +100,12 @@ fn open(id: u32) -> Option<OwnedHandle> {
     let access = PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SET_INFORMATION;
     let raw = unsafe { OpenProcess(access, 0, id) };
     (!raw.is_null()).then(|| unsafe { OwnedHandle::from_raw_handle(raw) })
+}
+
+fn known(id: u32) -> Option<(OwnedHandle, u64)> {
+    let handle = open(id)?;
+    let born = born_of(handle.as_raw_handle())?;
+    Some((handle, born))
 }
 
 fn has_exited(process: HANDLE) -> bool {

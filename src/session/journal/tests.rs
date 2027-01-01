@@ -1,15 +1,15 @@
-use std::os::unix::fs::MetadataExt;
+use std::time::SystemTime;
 
-use super::{DATA, HEAD_LEN, Head, Journal, KEPT_BYTES, MAGIC, SLACK, SLOT};
+#[cfg(unix)]
+use super::platform::held_bytes;
+use super::{CUT_SEARCH, HEAD_LEN, Head, Journal, KEPT_BYTES, MAGIC, SLACK, SLOT};
+
+const STATE: &[u8] = b"<state>";
 
 fn pair() -> (Journal, Journal) {
     let keeper = Journal::create().expect("a journal");
     let client = Journal::adopt(keeper.share().expect("shared")).expect("adopted");
     (keeper, client)
-}
-
-fn held_bytes(journal: &Journal) -> u64 {
-    journal.file.metadata().expect("metadata").blocks() * 512
 }
 
 #[test]
@@ -81,9 +81,11 @@ fn a_flood_keeps_its_last_bytes_whole_and_its_memory_small() {
     assert!(numbers.windows(2).all(|pair| pair[1] == pair[0] + 1));
     let length = text.len() as u64;
     assert!(length > KEPT_BYTES - 64 * 1024 && length <= KEPT_BYTES + SLACK);
-    assert!(held_bytes(&client) <= KEPT_BYTES + SLACK + DATA);
+    #[cfg(unix)]
+    assert!(held_bytes(&client.store) <= KEPT_BYTES + SLACK + super::DATA);
     client.settle(client.head().expect("a head").end, b"");
-    assert!(held_bytes(&client) <= 16 * 4096);
+    #[cfg(unix)]
+    assert!(held_bytes(&client.store) <= 16 * 4096);
 }
 
 #[test]
@@ -125,4 +127,46 @@ fn damaged_heads_are_read_as_empty() {
     assert_eq!(Head::parse(&[0; HEAD_LEN]), None);
     journal.record(b"goes on");
     assert_eq!(journal.content(), b"goes on");
+}
+
+fn random_below(state: &mut u64, limit: usize) -> usize {
+    *state ^= *state << 13;
+    *state ^= *state >> 7;
+    *state ^= *state << 17;
+    (*state % limit as u64) as usize
+}
+
+#[test]
+fn any_mix_of_writes_and_saves_reads_back_whole() {
+    let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
+    let seed = now.map_or(1, |now| now.as_nanos() as u64 | 1);
+    println!("seed {seed}");
+    let mut state = seed;
+    let mut below = |limit| random_below(&mut state, limit);
+    let (keeper, client) = pair();
+    let mut said = Vec::new();
+    for round in 0..900 {
+        let (writer, reader) = match below(2) {
+            0 => (&keeper, &client),
+            _ => (&client, &keeper),
+        };
+        let (first, longest) = (below(251), [9, 5000, 65_536][below(3)]);
+        let piece = (first..first + below(longest)).map(|value| (value % 251) as u8);
+        let before = said.len();
+        said.extend(piece);
+        let end = writer.record(&said[before..]).expect("recorded");
+        if below(300) == 0 {
+            let left = below(said.len().min(1 << 20) + 1);
+            writer.settle(end - left as u64, STATE);
+            said.drain(..said.len() - left);
+        }
+        if below(5) == 0 {
+            let content = reader.content();
+            let text = content.strip_prefix(STATE).unwrap_or(&content);
+            assert!(said.ends_with(text), "seed {seed}, round {round}");
+            let whole = text.len() == said.len();
+            let most = text.len() as u64 >= KEPT_BYTES - CUT_SEARCH as u64;
+            assert!(whole || most, "seed {seed}, round {round}: {}", text.len());
+        }
+    }
 }

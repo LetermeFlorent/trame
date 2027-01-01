@@ -1,0 +1,38 @@
+use std::ffi::CStr;
+use std::fs::{File, OpenOptions};
+use std::io;
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+
+use super::done;
+
+const NAME: &CStr = c"trame-journal";
+
+pub(super) fn create() -> io::Result<File> {
+    let fd = unsafe { libc::memfd_create(NAME.as_ptr(), libc::MFD_CLOEXEC) };
+    done(fd)?;
+    Ok(File::from(unsafe { OwnedFd::from_raw_fd(fd) }))
+}
+
+pub(super) fn share(file: &File) -> io::Result<File> {
+    let path = format!("/proc/self/fd/{}", file.as_raw_fd());
+    OpenOptions::new().read(true).write(true).open(path)
+}
+
+pub(super) fn lock(file: &File) -> io::Result<()> {
+    done(unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX) })
+}
+
+pub(super) fn unlock(file: &File) -> io::Result<()> {
+    done(unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_UN) })
+}
+
+pub(super) fn punch(file: &File, from: u64, length: u64) {
+    unsafe {
+        libc::fallocate(
+            file.as_raw_fd(),
+            libc::FALLOC_FL_PUNCH_HOLE | libc::FALLOC_FL_KEEP_SIZE,
+            from as libc::off_t,
+            length as libc::off_t,
+        )
+    };
+}

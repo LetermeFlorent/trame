@@ -1,5 +1,6 @@
 mod command_line;
 mod job;
+pub(super) mod keep;
 mod pipes;
 mod process;
 #[cfg(test)]
@@ -12,6 +13,7 @@ use std::fs::File;
 use std::io;
 use std::os::windows::io::{AsRawHandle, OwnedHandle};
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 
 use windows_sys::Win32::Foundation::WAIT_OBJECT_0;
 use windows_sys::Win32::System::Console::{
@@ -20,8 +22,10 @@ use windows_sys::Win32::System::Console::{
 };
 use windows_sys::Win32::System::Threading::{GetExitCodeProcess, INFINITE, WaitForSingleObject};
 
-use super::{PtyOptions, PtySize, Spawned, terminal_env};
+use super::nudge::nudge;
+use super::{PtyOptions, PtySize, ShellCommand, Spawned, terminal_env};
 use crate::utf16::wide;
+use keep::Link;
 
 struct Console(HPCON);
 
@@ -31,18 +35,36 @@ impl Drop for Console {
     }
 }
 
-pub(super) struct Pty {
+struct Seat {
     _job: OwnedHandle,
     console: Console,
+}
+
+impl Seat {
+    fn resize(&self, size: PtySize) -> io::Result<()> {
+        check(
+            unsafe { ResizePseudoConsole(self.console.0, coord(size)) },
+            "ResizePseudoConsole",
+        )
+    }
+}
+
+enum Held {
+    Here(Seat),
+    Kept(Link),
+}
+
+pub(super) struct Pty {
+    held: Held,
     process_id: u32,
 }
 
 impl Pty {
     pub(super) fn resize(&self, size: PtySize) -> io::Result<()> {
-        check(
-            unsafe { ResizePseudoConsole(self.console.0, coord(size)) },
-            "ResizePseudoConsole",
-        )
+        match &self.held {
+            Held::Here(seat) => seat.resize(size),
+            Held::Kept(link) => link.resize(size),
+        }
     }
 
     pub(super) fn process_id(&self) -> u32 {
@@ -51,6 +73,36 @@ impl Pty {
 
     pub(super) fn cwd(&self) -> Option<PathBuf> {
         None
+    }
+
+    pub(super) fn live(&self) -> Option<&str> {
+        self.link().map(Link::name)
+    }
+
+    pub(super) fn release(&self) {
+        if let Some(link) = self.link() {
+            link.close();
+        }
+    }
+
+    pub(super) fn detach(&self) {
+        if let Some(link) = self.link() {
+            link.detach();
+        }
+    }
+
+    pub(super) fn nudge(&self, wanted: Arc<Mutex<PtySize>>) {
+        if let Some(link) = self.link() {
+            let control = link.control();
+            nudge(wanted, move |size| control.resize(size));
+        }
+    }
+
+    fn link(&self) -> Option<&Link> {
+        match &self.held {
+            Held::Here(_) => None,
+            Held::Kept(link) => Some(link),
+        }
     }
 }
 
@@ -77,30 +129,54 @@ impl Child {
 }
 
 pub(super) fn spawn(options: &PtyOptions, tab: String) -> io::Result<Spawned> {
-    let input = pipes::create_pipe()?;
-    let output = pipes::create_pipe()?;
-    let console = create_console(options.size, &input.read, &output.write)?;
-    drop(input.read);
-    drop(output.write);
-    let shell = options.shell;
-    let mut line = command_line::command_line(shell.program.as_os_str(), &shell.args);
-    let environment = command_line::environment_block(&child_env(options, &tab));
+    if let Some(spawned) = keep::spawn(options, &tab) {
+        return Ok(spawned);
+    }
     let cwd = options.cwd.map(|path| wide(path.as_os_str()));
-    let process = process::create_process(console.0, &mut line, &environment, cwd.as_deref())?;
-    let job = job::attach(&process.handle)?;
+    let extra = child_env(options, &tab);
+    let started = start(options.shell, options.size, &extra, cwd.as_deref())?;
     Ok(Spawned {
         pty: super::Pty(Pty {
-            _job: job,
-            console,
-            process_id: process.id,
+            held: Held::Here(started.seat),
+            process_id: started.process.id,
         }),
-        reader: File::from(output.read),
-        writer: File::from(input.write),
+        reader: started.output,
+        writer: started.input,
         child: super::Child(Child {
-            process: process.handle,
+            process: started.process.handle,
         }),
         tab,
         journal: None,
+    })
+}
+
+struct Started {
+    seat: Seat,
+    process: process::Process,
+    input: File,
+    output: File,
+}
+
+fn start(
+    shell: &ShellCommand,
+    size: PtySize,
+    extra: &[(OsString, OsString)],
+    cwd: Option<&[u16]>,
+) -> io::Result<Started> {
+    let input = pipes::create_pipe()?;
+    let output = pipes::create_pipe()?;
+    let console = create_console(size, &input.read, &output.write)?;
+    drop(input.read);
+    drop(output.write);
+    let mut line = command_line::command_line(shell.program.as_os_str(), &shell.args);
+    let environment = command_line::environment_block(extra);
+    let process = process::create_process(console.0, &mut line, &environment, cwd)?;
+    let job = job::attach(&process.handle)?;
+    Ok(Started {
+        seat: Seat { _job: job, console },
+        process,
+        input: File::from(input.write),
+        output: File::from(output.read),
     })
 }
 

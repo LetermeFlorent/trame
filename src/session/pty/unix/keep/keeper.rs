@@ -13,47 +13,10 @@ use super::super::attach_controlling_terminal;
 use super::super::open::open_pty;
 use super::wire;
 use crate::session::journal::Journal;
-use crate::session::pty::PtySize;
+use crate::session::pty::keeping::Order;
 
 const READ_BUFFER: usize = 64 * 1024;
 const SEND_WAIT: Duration = Duration::from_secs(10);
-const SEPARATOR: &str = "--";
-
-pub struct Order {
-    pub socket: PathBuf,
-    pub size: PtySize,
-    pub program: OsString,
-    pub args: Vec<OsString>,
-}
-
-impl Order {
-    pub fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Self> {
-        let socket = PathBuf::from(args.next()?);
-        let rows = args.next()?.to_str()?.parse().ok()?;
-        let cols = args.next()?.to_str()?.parse().ok()?;
-        if args.next()? != SEPARATOR {
-            return None;
-        }
-        Some(Self {
-            socket,
-            size: PtySize::new(rows, cols),
-            program: args.next()?,
-            args: args.collect(),
-        })
-    }
-
-    pub fn into_args(self) -> Vec<OsString> {
-        let mut args = vec![
-            self.socket.into_os_string(),
-            self.size.rows.to_string().into(),
-            self.size.cols.to_string().into(),
-            SEPARATOR.into(),
-            self.program,
-        ];
-        args.extend(self.args);
-        args
-    }
-}
 
 pub fn run(args: impl Iterator<Item = OsString>) -> i32 {
     let Some(order) = Order::parse(args) else {
@@ -68,9 +31,9 @@ pub fn run(args: impl Iterator<Item = OsString>) -> i32 {
 
 pub fn serve(order: Order, first: UnixStream) -> io::Result<()> {
     let journal = Journal::create()?;
-    let _ = fs::remove_file(&order.socket);
-    let listener = UnixListener::bind(&order.socket)?;
-    let socket = Socket(order.socket);
+    let _ = fs::remove_file(&order.address);
+    let listener = UnixListener::bind(&order.address)?;
+    let socket = Socket(order.address);
     let (master, slave) = open_pty(order.size)?;
     let mut command = Command::new(&order.program);
     command

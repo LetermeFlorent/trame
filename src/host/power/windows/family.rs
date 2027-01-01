@@ -2,6 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::os::windows::io::{AsRawHandle, OwnedHandle};
 use std::time::Instant;
 
+use windows_sys::Win32::Foundation::HANDLE;
 use windows_sys::Win32::System::Threading::{
     BELOW_NORMAL_PRIORITY_CLASS, GetPriorityClass, IDLE_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS,
     PROCESS_POWER_THROTTLING_STATE,
@@ -36,7 +37,7 @@ impl Family {
             .saved
             .iter()
             .map(|(&id, saved)| (id, saved.since, saved.handle.as_raw_handle()));
-        let (taken, members) = descendants(roots);
+        let (taken, members) = descendants(shells, roots);
         let mut left = std::mem::take(&mut self.saved);
         let mut restored = HashMap::new();
         for member in members {
@@ -58,6 +59,20 @@ impl Family {
             }
         }
         left.values().for_each(Saved::restore);
+    }
+
+    pub fn wake(shell: u32) {
+        let (_, members) = descendants(&[(shell, false)], []);
+        let mut tree = HashSet::from([shell]);
+        for member in members {
+            if member.id == shell || tree.contains(&member.parent) {
+                tree.insert(member.id);
+                let process = member.handle.as_raw_handle();
+                if is_slowed(process) {
+                    throttle(process, LEFT_TO_WINDOWS, NORMAL_PRIORITY_CLASS);
+                }
+            }
+        }
     }
 
     pub fn retry_at(&self) -> Option<Instant> {
@@ -95,6 +110,15 @@ impl Saved {
     fn restore(&self) {
         throttle(self.handle.as_raw_handle(), self.speed, self.class);
     }
+}
+
+fn is_slowed(process: HANDLE) -> bool {
+    let slow = eco(true);
+    let class = unsafe { GetPriorityClass(process) };
+    class == IDLE_PRIORITY_CLASS
+        && speed_of(process).is_some_and(|speed| {
+            [speed.ControlMask, speed.StateMask] == [slow.ControlMask, slow.StateMask]
+        })
 }
 
 fn passed_down(class: u32) -> u32 {
