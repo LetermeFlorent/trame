@@ -23,7 +23,7 @@ pub fn general(rows: &Rc<RowSync>, strings: &'static Strings) -> adw::Preference
             Recall::Tabs => strings.remember_tabs,
             Recall::Text => strings.restore_text,
         };
-        let read = move |p: &Preferences| [p.recalls(recall), p.can_recall(recall)];
+        let read = move |p: &Preferences| [p.recalls(recall), true];
         switch(rows, label, SettingControl::Recall(recall), read).upcast()
     });
     let notify = switch(

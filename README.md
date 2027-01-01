@@ -37,6 +37,7 @@ The everyday things are a drag or a double click away:
 - name and colour any tab or instance, give each instance its own icon and folder;
 - bring back a tab closed by mistake with `Ctrl+Shift+Alt+T`, its folder and its text included;
 - let the AI or script running in a tab name it, colour it and pick its icon: `trame tab --name "Fix the menu" --color green --icon code`;
+- have a program start again in its own tab after a restart: it only has to leave its command with `trame tab --rerun "npm start"`;
 - see at a glance which tab waits for an answer: a small question mark shows up next to it in the side bar;
 - keep an eye on the computer at the bottom left: processor, memory, swap, graphics card, disk, network, in the order you want;
 - find a word in everything a tab has printed with `Ctrl+Shift+F`;
@@ -53,7 +54,7 @@ The theme follows your system and switches the moment it does. Above is the same
 
 ## Small, native and quick
 
-trame is a single program of under 7 MB, written in Rust from the escape sequence parser up. It draws through the graphics card with Vulkan, Metal or DirectX 12, opens in a blink and starts the shell your system already uses: PowerShell 7 or Windows PowerShell on Windows, your `$SHELL` everywhere else.
+trame is a single program, under 9 MB on Windows, written in Rust from the escape sequence parser up. It draws through the graphics card with Vulkan, Metal or DirectX 12, opens in a blink and starts the shell your system already uses: PowerShell 7 or Windows PowerShell on Windows, your `$SHELL` everywhere else.
 
 It also tells you when a new version is out. Nothing installs on its own: one click on the update button, and trame restarts on the new version with your tabs back. On Linux, and on Windows when trame is installed for all users, it also asks for your password or administrator rights.
 

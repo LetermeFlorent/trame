@@ -2,6 +2,7 @@ mod role;
 mod saver;
 mod slot;
 
+use std::collections::HashMap;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -9,7 +10,7 @@ use std::path::{Path, PathBuf};
 use crate::files::{home_dir, write_atomic};
 use crate::log_error;
 use crate::preferences::{HostEntry, SshConfig};
-use crate::workspace::Snapshot;
+use crate::workspace::{Snapshot, TabMark};
 
 pub use role::Role;
 pub use saver::Saver;
@@ -79,6 +80,14 @@ pub fn log_path() -> Option<PathBuf> {
 pub struct Saved {
     pub slot: usize,
     pub snapshot: Option<Snapshot>,
+}
+
+pub fn live_marks(saved: &[Saved]) -> HashMap<String, TabMark> {
+    saved
+        .iter()
+        .filter_map(|window| window.snapshot.as_ref())
+        .flat_map(Snapshot::live_marks)
+        .collect()
 }
 
 pub fn load(role: &mut Role) -> Vec<Saved> {

@@ -27,22 +27,19 @@ impl Preferences {
         }
     }
 
-    pub fn can_recall(&self, recall: Recall) -> bool {
-        match recall {
-            Recall::Instances => true,
-            Recall::Tabs => self.restore_instances,
-            Recall::Text => self.restore_instances && self.restore_tabs,
-        }
-    }
-
     pub fn toggle(&self, recall: Recall) -> Self {
+        let wanted = !self.recalls(recall);
         self.with(|next| {
-            let flag = match recall {
-                Recall::Instances => &mut next.restore_instances,
-                Recall::Tabs => &mut next.restore_tabs,
-                Recall::Text => &mut next.restore_text,
-            };
-            *flag = !*flag;
+            let flags = [
+                &mut next.restore_instances,
+                &mut next.restore_tabs,
+                &mut next.restore_text,
+            ];
+            for (flag, each) in flags.into_iter().zip(Recall::ALL) {
+                if each == recall || (wanted && (each as u8) < recall as u8) {
+                    *flag = wanted;
+                }
+            }
         })
     }
 
@@ -57,10 +54,12 @@ impl Preferences {
     }
 
     pub fn startup_line(&self) -> Option<String> {
-        self.startup_command
-            .as_ref()
-            .map(|command| format!("{command}{ENTER}"))
+        self.startup_command.as_deref().map(typed_line)
     }
+}
+
+pub fn typed_line(command: &str) -> String {
+    format!("{command}{ENTER}")
 }
 
 pub(super) fn instance_tabs() -> u8 {

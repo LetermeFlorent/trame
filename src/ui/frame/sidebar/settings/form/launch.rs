@@ -16,7 +16,7 @@ pub(super) fn recall_toggles(
             Recall::Tabs => strings.remember_tabs,
             Recall::Text => strings.restore_text,
         };
-        let state = [preferences.recalls(recall), preferences.can_recall(recall)];
+        let state = [preferences.recalls(recall), true];
         column.toggle_row(label, state, SettingControl::Recall(recall))
     })
 }

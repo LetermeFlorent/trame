@@ -31,7 +31,8 @@ A script or an AI running in a tab can change that tab with `trame tab`:
 
 - `--name "Fix the menu"` and `--color green` name and colour it, and `--fill on` colours its whole background;
 - `--icon server` gives it an icon: `grid`, `terminal`, `folder`, `code`, `server`, `globe`, `database`, `gear`, an emoji, or one or two letters;
-- `--ask "Which folder?"` marks it with a small question mark in the side bar and on the tab, with the question shown on hover. The mark goes away when you press Enter in that tab, or with `--ask ""`.
+- `--ask "Which folder?"` marks it with a small question mark in the side bar and on the tab, with the question shown on hover. The mark goes away when you press Enter in that tab, or with `--ask ""`;
+- `--rerun "npm start"` keeps one command line with the tab. Trame types it again when it opens that tab again: at the next launch, or when a closed tab is brought back. `--rerun ""` forgets it. Applying another folder to the tab forgets it too, and a tab whose shell is still running gets nothing typed.
 
 A program that reports its state itself, such as Claude Code, gets the same mark as soon as it waits for you.
 
@@ -63,11 +64,11 @@ Files dropped on a pane from the Explorer or another app are typed at its prompt
 
 ## What comes back at launch
 
-At launch, trame reopens the last layout with each shell in the folder it was in, and each tab shows again the text it held when trame closed. Only the text comes back. A program that was running in the tab is not started again, except an SSH connection, which asks for its password again.
+At launch, trame reopens the last layout with each shell in the folder it was in, and each tab shows again the text it held when trame closed. Only the text comes back. A program that was running in the tab is not started again, except an SSH connection, which asks for its password again, and a program that left its own command with `trame tab --rerun`.
 
 The folder is the last one the shell reported on this computer. trame ignores a network path such as `\\server\share`, or a folder reported by another machine, for example over SSH, and keeps the last local one.
 
-Three switches in the settings change that, all on by default. "Remember instances" off starts a single new instance. "Remember terminals" off brings the instances back with their name, colour, icon and folder but with fresh terminals, as many as a new instance gets. "Restore tab text" off brings the tabs back empty.
+Three switches in the settings change that, all on by default. "Remember instances" off starts a single new instance. "Remember terminals" off brings the instances back with their name, colour, icon and folder but with fresh terminals, as many as a new instance gets. "Restore tab text" off brings the tabs back empty. Turning one on also turns on the ones it needs. A shell that outlived a crash comes back with its name, colour and icon whatever these switches say.
 
 Opening trame while it already runs adds a window to the running trame instead of starting a second one. The new window starts with a single new instance. A tab can be dragged from its tab bar or from its row in the side panel. Dropped on another trame window, it moves there with its shell still running and its name and colour kept: on an instance of that window's side panel it joins that instance, on a tab bar it lands where it is dropped, and anywhere else it joins the open instance. An instance dragged from the side panel onto another window moves there with all its tabs and splits, at the place it is dropped in the list. A window left with nothing closes. Letting a tab go outside every window opens it in a new window under the pointer, except the last tab of a window, which stays where it is. Every window keeps and saves its own instances and tabs, while the settings are shared: a change made in one window shows in all of them. Closing a window forgets its layout, and closing the last one quits trame and keeps that window for the next launch. After an update, or when trame stops without its windows being closed, every window comes back. On Windows, the installer offers an "Open in trame" entry in the right-click menu of folders and of the empty space inside a folder, and the switch "Open in trame in the right-click menu of folders" in System adds or removes it later. That entry, like starting trame with a folder as its argument, opens a new instance in that folder, in a new window when trame already runs. A trame older than 0.3.26 cannot take the request, so a newer one opened next to it runs on its own, saves nothing, not even its settings, and its title bar says "unsaved session" after the name.
 
@@ -208,7 +209,7 @@ On Linux and macOS, trame keeps its folder closed to the other accounts of the m
 
 The terminal itself, from the escape sequence parser to the screen grid and the scrollback, is written from scratch in Rust. Drawing goes through the graphics card with [wgpu](https://wgpu.rs): Vulkan on Windows and Linux and Metal on macOS, with DirectX 12 on Windows and OpenGL on Linux when Vulkan is missing. Nothing is drawn while the window is hidden or minimized.
 
-On Windows, `trame.exe` weighs under 7 MB. With a couple of tabs open it holds around 95 MB of memory, and on a PC with integrated graphics about 60 MB of that belongs to the graphics driver.
+On Windows, `trame.exe` weighs under 9 MB. With a couple of tabs open it holds around 95 MB of memory, and on a PC with integrated graphics about 60 MB of that belongs to the graphics driver.
 
 ## Build from source
 

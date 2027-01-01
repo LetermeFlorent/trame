@@ -1,6 +1,7 @@
+use std::collections::HashMap;
 use std::time::Instant;
 
-use trame::workspace::Snapshot;
+use trame::workspace::{Snapshot, TabMark};
 
 use crate::app::running::Running;
 use crate::app::window;
@@ -20,8 +21,8 @@ impl Running {
         self.desk.end_sessions();
     }
 
-    pub fn adopt_live(&mut self) {
-        let effects = self.desk.adopt_live();
+    pub fn adopt_live(&mut self, marks: HashMap<String, TabMark>) {
+        let effects = self.desk.adopt_live(marks);
         self.apply(effects);
     }
 

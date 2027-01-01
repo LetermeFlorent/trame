@@ -6,6 +6,7 @@ use trame::theme::{Emblem, Swatch};
 use crate::tabs::opened;
 
 const QUESTION: &str = "Which port?";
+const AGAIN: &str = "npm start";
 
 fn shell_of(desk: &Desk, tab: SessionId) -> String {
     desk.sessions.get(tab).expect("the shell").tab().to_owned()
@@ -19,6 +20,7 @@ fn full_change(desk: &Desk, tab: SessionId) -> TabChange {
         fill: Some(true),
         icon: Some(Some(Emblem::Server)),
         ask: Some(Some(QUESTION.to_owned())),
+        rerun: Some(Some(AGAIN.to_owned())),
     }
 }
 
@@ -28,6 +30,7 @@ fn assert_changed(desk: &Desk, tab: SessionId) {
     assert_eq!(ws.tab_color(tab), Some(Swatch::Green));
     assert!(ws.tab_fill(tab));
     assert_eq!(ws.tab_emblem(tab), Some(Emblem::Server));
+    assert_eq!(ws.tab_rerun(tab), Some(AGAIN));
     assert!(desk.sessions.needs_answer(tab));
     assert_eq!(desk.sessions.question(tab).as_deref(), Some(QUESTION));
 }
@@ -38,6 +41,7 @@ fn assert_plain(desk: &Desk, tab: SessionId) {
     assert_eq!(ws.tab_color(tab), None);
     assert!(!ws.tab_fill(tab));
     assert_eq!(ws.tab_emblem(tab), None);
+    assert_eq!(ws.tab_rerun(tab), None);
     assert!(!desk.sessions.needs_answer(tab));
     assert_eq!(desk.sessions.question(tab), None);
 }
@@ -74,6 +78,7 @@ fn a_program_keeps_what_it_does_not_name_and_clears_what_it_empties() {
         fill: None,
         icon: None,
         ask: None,
+        rerun: None,
     };
     assert!(desk.change_tab(&nothing));
     assert_changed(&desk, tab);
@@ -92,6 +97,7 @@ fn a_program_keeps_what_it_does_not_name_and_clears_what_it_empties() {
         fill: Some(false),
         icon: Some(None),
         ask: Some(None),
+        rerun: Some(None),
         ..nothing
     };
     assert!(desk.change_tab(&emptied));

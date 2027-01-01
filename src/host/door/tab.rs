@@ -1,5 +1,6 @@
 use crate::session::pty::valid_tab;
 use crate::theme::{Emblem, Letters, Swatch};
+use crate::workspace::clean_rerun;
 
 const TAB: &str = "tab\n";
 const NAME: &str = "name";
@@ -7,6 +8,7 @@ const COLOR: &str = "color";
 const FILL: &str = "fill";
 const ICON: &str = "icon";
 const ASK: &str = "ask";
+const RERUN: &str = "rerun";
 const NOTHING: [&str; 3] = ["", "none", "auto"];
 const ANSWERED: [&str; 3] = ["", "none", "off"];
 pub const LONGEST_NAME: usize = 60;
@@ -20,6 +22,7 @@ pub struct TabChange {
     pub fill: Option<bool>,
     pub icon: Option<Option<Emblem>>,
     pub ask: Option<Option<String>>,
+    pub rerun: Option<Option<String>>,
 }
 
 impl TabChange {
@@ -41,6 +44,9 @@ impl TabChange {
         if let Some(ask) = &self.ask {
             line(ASK, ask.as_deref().unwrap_or_default());
         }
+        if let Some(rerun) = &self.rerun {
+            line(RERUN, rerun.as_deref().unwrap_or_default());
+        }
         message
     }
 
@@ -57,6 +63,7 @@ impl TabChange {
                 (FILL, fill) => change.fill = Some(shown_fill(fill)?),
                 (ICON, icon) => change.icon = Some(shown_icon(icon)?),
                 (ASK, ask) => change.ask = Some(shown_question(ask)),
+                (RERUN, line) => change.rerun = Some(typed_rerun(line)?),
                 _ => return None,
             }
         }
@@ -108,6 +115,13 @@ pub fn shown_fill(fill: &str) -> Option<bool> {
         "off" => Some(false),
         _ => None,
     }
+}
+
+pub fn typed_rerun(line: &str) -> Option<Option<String>> {
+    if line.is_empty() {
+        return Some(None);
+    }
+    clean_rerun(line).map(Some)
 }
 
 fn one_line(text: &str, longest: usize) -> String {

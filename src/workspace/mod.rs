@@ -11,7 +11,7 @@ mod transfer;
 mod tree;
 
 pub use instance::{Instance, InstanceId};
-pub use marks::{TabMark, clean_name};
+pub use marks::{TabMark, clean_name, clean_rerun};
 pub use moves::DropTarget;
 pub use numbers::Numbering;
 pub use pane::Pane;

@@ -15,7 +15,6 @@ fn everything_is_remembered_and_new_instances_open_one_terminal_by_default() {
     let base = Preferences::default();
     for recall in Recall::ALL {
         assert!(base.recalls(recall), "{recall:?}");
-        assert!(base.can_recall(recall), "{recall:?}");
     }
     assert_eq!(base.instance_tabs, 1);
     assert_eq!(base.startup_command, None);
@@ -41,16 +40,39 @@ fn each_switch_flips_only_itself() {
 #[test]
 fn a_switch_turned_off_turns_off_the_ones_that_need_it() {
     let no_instances = Preferences::default().toggle(Recall::Instances);
-    assert!(!no_instances.recalls(Recall::Tabs));
-    assert!(!no_instances.recalls(Recall::Text));
-    assert!(!no_instances.can_recall(Recall::Tabs));
-    assert!(!no_instances.can_recall(Recall::Text));
-    assert!(no_instances.can_recall(Recall::Instances));
+    assert_eq!(shown(&no_instances), [false, false, false]);
     let no_tabs = Preferences::default().toggle(Recall::Tabs);
-    assert!(no_tabs.recalls(Recall::Instances));
-    assert!(!no_tabs.recalls(Recall::Text));
-    assert!(no_tabs.can_recall(Recall::Tabs));
-    assert!(!no_tabs.can_recall(Recall::Text));
+    assert_eq!(shown(&no_tabs), [true, false, false]);
+}
+
+#[test]
+fn a_switch_turned_on_turns_on_the_ones_it_needs_and_a_second_click_undoes_only_it() {
+    for bits in 0..8 {
+        let flag = |at: usize| bits & (1 << at) != 0;
+        let start = Preferences {
+            restore_instances: flag(0),
+            restore_tabs: flag(1),
+            restore_text: flag(2),
+            ..Preferences::default()
+        };
+        for (at, recall) in Recall::ALL.into_iter().enumerate() {
+            let before = start.recalls(recall);
+            let clicked = start.toggle(recall);
+            assert_eq!(clicked.recalls(recall), !before, "{bits} {recall:?}");
+            if !before {
+                assert!(shown(&clicked)[..=at].iter().all(|on| *on), "{bits}");
+            }
+            let again = clicked.toggle(recall);
+            assert_eq!(again.recalls(recall), before, "{bits} {recall:?}");
+            if before {
+                assert_eq!(again, start, "{bits} {recall:?}");
+            }
+        }
+    }
+}
+
+fn shown(preferences: &Preferences) -> [bool; 3] {
+    Recall::ALL.map(|recall| preferences.recalls(recall))
 }
 
 #[test]

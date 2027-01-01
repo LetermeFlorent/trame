@@ -76,6 +76,7 @@ impl Desk {
             let new = self.sessions.reserve();
             if self.workspace.replace_tab(old, new) {
                 self.sessions.remove(old);
+                self.workspace.set_tab_rerun(new, None);
                 fresh.push(Starting::fresh(new, Some(folder.clone())));
             }
         }

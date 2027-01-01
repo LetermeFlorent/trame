@@ -15,6 +15,7 @@ mod quit;
 #[path = "../support/random.rs"]
 mod random;
 mod reopen;
+mod rerun;
 mod restarts;
 #[path = "../support/sandbox.rs"]
 mod sandbox;

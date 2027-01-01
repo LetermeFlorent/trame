@@ -5,6 +5,8 @@ use crate::preferences::SshHost;
 use crate::session::SessionId;
 use crate::theme::{Emblem, Swatch};
 
+const LONGEST_RERUN: usize = 1000;
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TabMark {
     pub name: Option<String>,
@@ -12,6 +14,7 @@ pub struct TabMark {
     pub host: Option<SshHost>,
     pub fill: bool,
     pub emblem: Option<Emblem>,
+    pub rerun: Option<String>,
 }
 
 impl TabMark {
@@ -23,6 +26,11 @@ impl TabMark {
 pub fn clean_name(name: &str) -> Option<String> {
     let trimmed = name.trim();
     (!trimmed.is_empty()).then(|| trimmed.to_owned())
+}
+
+pub fn clean_rerun(line: &str) -> Option<String> {
+    let typable = line.chars().count() <= LONGEST_RERUN && !line.chars().any(char::is_control);
+    clean_name(line).filter(|_| typable)
 }
 
 impl Workspace {
@@ -82,6 +90,15 @@ impl Workspace {
         self.edit_mark(tab, |mark| mark.host = host);
     }
 
+    pub fn tab_rerun(&self, tab: SessionId) -> Option<&str> {
+        self.marks.get(&tab)?.rerun.as_deref()
+    }
+
+    pub fn set_tab_rerun(&mut self, tab: SessionId, line: Option<&str>) {
+        let line = line.and_then(clean_rerun);
+        self.edit_mark(tab, |mark| mark.rerun = line);
+    }
+
     pub fn rename_tab(&mut self, tab: SessionId, name: &str) {
         let name = clean_name(name);
         self.edit_mark(tab, |mark| mark.name = name);
@@ -99,12 +116,6 @@ impl Workspace {
             .map(|instance| &mut instance.color);
         for color in colors.chain(instances).filter(|color| **color == Some(old)) {
             *color = Some(new);
-        }
-    }
-
-    pub(super) fn restore_mark(&mut self, tab: SessionId, mark: TabMark) {
-        if !mark.is_blank() {
-            self.marks.insert(tab, mark);
         }
     }
 

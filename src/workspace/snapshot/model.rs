@@ -90,6 +90,8 @@ pub struct TabSnapshot {
     pub transcript: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ssh: Option<SshHost>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rerun: Option<String>,
     #[serde(default, skip_serializing)]
     pub editor: Option<PathBuf>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -24,22 +24,18 @@ fn the_three_switches_follow_the_preferences_in_order() {
 }
 
 #[test]
-fn a_switch_that_depends_on_one_turned_off_is_greyed_and_ignores_clicks() {
-    let preferences = Preferences::default().toggle(Recall::Instances);
-    let layout = english(&preferences);
-    let [instances, tabs, text] = recalls(&layout);
-    assert!(!instances.on && instances.enabled);
-    for toggle in [tabs, text] {
-        assert!(!toggle.on && !toggle.enabled);
-        assert_eq!(
-            layout.hit(toggle.line.rect.center(), false),
-            Some(Hit::SettingsPanel)
-        );
+fn a_switch_that_depends_on_one_turned_off_shows_off_and_still_takes_clicks() {
+    for (off, shown) in [
+        (Recall::Instances, [false, false, false]),
+        (Recall::Tabs, [true, false, false]),
+        (Recall::Text, [true, true, false]),
+    ] {
+        let layout = english(&Preferences::default().toggle(off));
+        for (toggle, on) in recalls(&layout).into_iter().zip(shown) {
+            assert_eq!(toggle.on, on, "{off:?}");
+            assert!(toggle.enabled, "{off:?}");
+            let hit = layout.hit(toggle.line.rect.center(), false);
+            assert_eq!(hit, Some(Hit::Setting(toggle.control)), "{off:?}");
+        }
     }
-    let preferences = Preferences::default().toggle(Recall::Tabs);
-    let layout = english(&preferences);
-    let [instances, tabs, text] = recalls(&layout);
-    assert!(instances.on && instances.enabled);
-    assert!(!tabs.on && tabs.enabled);
-    assert!(!text.on && !text.enabled);
 }

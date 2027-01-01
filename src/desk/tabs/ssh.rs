@@ -3,7 +3,7 @@ use std::time::Instant;
 use crate::desk::{Desk, Effect, Effects, Outcome};
 use crate::host::persist;
 use crate::log_error;
-use crate::preferences::{HostEntry, SshHost, SshLogin, menu_hosts, vault};
+use crate::preferences::{HostEntry, SshHost, SshLogin, menu_hosts, typed_line, vault};
 use crate::session::SessionId;
 use crate::workspace::EditTarget;
 
@@ -39,7 +39,8 @@ impl Desk {
             self.dial(id, &host);
             return;
         }
-        let line = self.preferences.startup_line().filter(|_| fresh);
+        let rerun = self.workspace.tab_rerun(id).map(typed_line);
+        let line = rerun.or_else(|| self.preferences.startup_line().filter(|_| fresh));
         if let (Some(line), Some(session)) = (line, self.sessions.get(id)) {
             session.write(line);
         }
@@ -58,12 +59,14 @@ impl Desk {
         self.watch_host(id, host, entry);
     }
 
-    pub(in crate::desk) fn watch_host(
-        &mut self,
-        id: SessionId,
-        host: &SshHost,
-        entry: Option<HostEntry>,
-    ) {
+    pub(in crate::desk) fn watch_joined(&mut self, id: SessionId) {
+        if let Some(host) = self.workspace.tab_host(id).cloned() {
+            let entry = persist::ssh_entry(host.split().1);
+            self.watch_host(id, &host, entry);
+        }
+    }
+
+    fn watch_host(&mut self, id: SessionId, host: &SshHost, entry: Option<HostEntry>) {
         let entry = entry.unwrap_or_else(|| HostEntry::of(host));
         let port = host.port.or(entry.port).unwrap_or(SSH_PORT);
         self.sessions.watch_remote(id, entry.address, port);

@@ -5,7 +5,8 @@ use std::path::PathBuf;
 use winit::event_loop::ActiveEventLoop;
 use winit::window::WindowId;
 
-use trame::host::{door::TabChange, persist::free_slot, quit::Quit};
+use trame::host::persist::{free_slot, live_marks};
+use trame::host::{door::TabChange, quit::Quit};
 use trame::log_error;
 use trame::workspace::Snapshot;
 
@@ -15,6 +16,7 @@ use super::running::{Running, WindowSetup};
 impl App {
     pub(super) fn open_saved(&mut self, event_loop: &ActiveEventLoop) {
         let mut failure = None;
+        let marks = live_marks(&self.saved);
         for saved in mem::take(&mut self.saved) {
             let folder = self.opened.take();
             if let Err(error) = self.launch(event_loop, saved.slot, saved.snapshot, folder) {
@@ -25,7 +27,7 @@ impl App {
         if self.role.owns()
             && let Some(running) = self.windows.first_mut()
         {
-            running.adopt_live();
+            running.adopt_live(marks);
         }
         if self.windows.is_empty() {
             self.failure = failure;

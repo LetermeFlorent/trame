@@ -1,5 +1,6 @@
 #![cfg(any(unix, windows))]
 
+mod looks;
 mod process;
 mod roles;
 mod update;

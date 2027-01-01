@@ -1,10 +1,9 @@
 use std::collections::BTreeMap;
 
 use super::{InstanceSnapshot, NodeSnapshot, PaneSnapshot, Snapshot, SnapshotError, TabSnapshot};
-use crate::preferences::SshHost;
 use crate::session::SessionId;
 use crate::theme::Emblem;
-use crate::workspace::{Instance, InstanceId, Node, Pane, PaneId, TabMark, Workspace, clean_name};
+use crate::workspace::{Instance, InstanceId, Node, Pane, PaneId, Workspace, clean_name};
 
 type Reserve<'a> = &'a mut dyn FnMut(&TabSnapshot) -> SessionId;
 
@@ -119,14 +118,7 @@ impl Restorer<'_> {
                 active = tabs.len();
             }
             let id = (self.reserve)(tab);
-            let mark = TabMark {
-                name: tab.title.as_deref().and_then(clean_name),
-                color: tab.color,
-                host: tab.ssh.clone().filter(SshHost::is_valid),
-                fill: tab.fill,
-                emblem: tab.emblem,
-            };
-            self.workspace.restore_mark(id, mark);
+            self.workspace.mark_tab(id, tab.mark());
             tabs.push(id);
         }
         (!tabs.is_empty()).then_some(Pane {

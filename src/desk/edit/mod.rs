@@ -50,6 +50,9 @@ impl Desk {
         if let Some(icon) = change.icon {
             self.workspace.set_tab_emblem(id, icon);
         }
+        if let Some(rerun) = &change.rerun {
+            self.workspace.set_tab_rerun(id, rerun.as_deref());
+        }
         if let (Some(ask), Some(session)) = (&change.ask, self.sessions.get(id)) {
             session.terminal().screen_mut().ask(ask.clone());
         }

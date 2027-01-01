@@ -1,7 +1,9 @@
 use std::ffi::OsString;
 use std::path::Path;
 
-use super::tab::{TabChange, shown_color, shown_fill, shown_icon, shown_name, shown_question};
+use super::tab::{
+    TabChange, shown_color, shown_fill, shown_icon, shown_name, shown_question, typed_rerun,
+};
 use super::tell;
 use crate::host::persist;
 use crate::host::update::{INSTALL_FLAG, UPDATED_FLAG};
@@ -9,10 +11,11 @@ use crate::session::pty;
 
 pub const WORD: &str = "tab";
 
-const OPTIONS: [&str; 5] = ["--name", "--color", "--fill", "--icon", "--ask"];
+const OPTIONS: [&str; 6] = ["--name", "--color", "--fill", "--icon", "--ask", "--rerun"];
 
 const USAGE: &str = "\
 usage: trame tab [--name <text>] [--color <color>] [--fill on|off] [--icon <icon>] [--ask <question>]
+                 [--rerun <command>]
 
 Changes the Trame tab this command runs in.
 
@@ -21,7 +24,10 @@ Changes the Trame tab this command runs in.
   --fill on|off    colours the whole terminal background with the tab colour, or not
   --icon <icon>    grid, terminal, folder, code, server, globe, database, gear, an emoji,
                    one or two letters, or none
-  --ask <question> marks the tab as waiting for an answer, until Enter is typed in it, or \"\"";
+  --ask <question> marks the tab as waiting for an answer, until Enter is typed in it, or \"\"
+  --rerun <command>
+                   command typed in the tab when Trame opens it again, one line of 1000
+                   characters at most, \"\" for none";
 
 pub fn unknown_word(mut args: impl Iterator<Item = OsString>) -> Option<OsString> {
     args.find(|arg| arg != INSTALL_FLAG && arg != UPDATED_FLAG && !Path::new(arg).exists())
@@ -68,6 +74,10 @@ pub fn asked(words: &[String], tab: Option<String>) -> Result<TabChange, String>
             "--ask" => change.ask = Some(shown_question(value)),
             "--fill" => {
                 change.fill = Some(shown_fill(value).ok_or_else(|| wrong("on or off"))?);
+            }
+            "--rerun" => {
+                let line = typed_rerun(value).ok_or_else(|| wrong("a command of one line"))?;
+                change.rerun = Some(line);
             }
             "--icon" => change.icon = Some(shown_icon(value).ok_or_else(|| wrong("an icon"))?),
             _ => change.color = Some(shown_color(value).ok_or_else(|| wrong("a color"))?),

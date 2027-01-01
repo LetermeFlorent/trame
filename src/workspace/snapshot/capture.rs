@@ -102,6 +102,7 @@ fn capture_tab(workspace: &Workspace, id: SessionId, describe: DescribeTab) -> T
         color: workspace.tab_color(id),
         fill: workspace.tab_fill(id),
         emblem: workspace.tab_emblem(id),
+        rerun: workspace.tab_rerun(id).map(str::to_owned),
         transcript: described.transcript,
         ssh: workspace.tab_host(id).cloned(),
         editor: None,

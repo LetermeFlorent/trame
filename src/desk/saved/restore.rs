@@ -4,12 +4,11 @@ use std::path::PathBuf;
 
 use crate::desk::{Desk, Effect, Effects, ShellStart, Waiting};
 use crate::files::home_dir;
-use crate::host::persist;
 use crate::log_error;
 use crate::preferences::Recall;
 use crate::session::SessionId;
 use crate::session::pty::kept_names;
-use crate::workspace::{Snapshot, TabSnapshot, Workspace};
+use crate::workspace::{Snapshot, TabMark, TabSnapshot, Workspace};
 
 type SavedTabs = HashMap<SessionId, TabSnapshot>;
 
@@ -63,7 +62,7 @@ impl Desk {
         }
     }
 
-    pub fn adopt_live(&mut self) -> Effects {
+    pub fn adopt_live(&mut self, mut marks: HashMap<String, TabMark>) -> Effects {
         let mut adopted = false;
         for name in kept_names() {
             if self.sessions.holds_live(&name) {
@@ -73,6 +72,9 @@ impl Desk {
             let start = self.live_start(&[]);
             if self.sessions.attach(id, &name, &start).is_ok() {
                 self.workspace.add_tab(id);
+                self.workspace
+                    .mark_tab(id, marks.remove(&name).unwrap_or_default());
+                self.watch_joined(id);
                 adopted = true;
             }
         }
@@ -91,10 +93,7 @@ impl Desk {
             }
             return false;
         }
-        if let Some(host) = self.workspace.tab_host(id).cloned() {
-            let entry = persist::ssh_entry(host.split().1);
-            self.watch_host(id, &host, entry);
-        }
+        self.watch_joined(id);
         true
     }
 

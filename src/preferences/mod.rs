@@ -22,7 +22,7 @@ pub use colors::MAX_CUSTOM_COLORS;
 use colors::sanitized_colors;
 pub use history::{DEFAULT_HISTORY_LINES, MAX_HISTORY_LINES, MIN_HISTORY_LINES};
 use history::{history_lines, sanitized_history};
-pub use launch::{MAX_INSTANCE_TABS, MIN_INSTANCE_TABS, Recall};
+pub use launch::{MAX_INSTANCE_TABS, MIN_INSTANCE_TABS, Recall, typed_line};
 use launch::{clamp_instance_tabs, instance_tabs, sanitized_command};
 pub use sizes::{MAX_INTERFACE_SIZE, MIN_INTERFACE_SIZE};
 use sizes::{clamp_font_size, clamp_interface_size, interface_size};

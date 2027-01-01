@@ -52,6 +52,30 @@ fn a_session_without_marks_writes_no_extra_keys() {
     assert!(!text.contains("color"));
     assert!(!text.contains("title"));
     assert!(!text.contains("fill"));
+    assert!(!text.contains("rerun"));
+}
+
+#[test]
+fn a_saved_command_that_cannot_be_typed_is_dropped_alone() {
+    let long = "x".repeat(1001);
+    for (written, kept) in [
+        ("npm start", Some("npm start")),
+        ("  npm start ", Some("npm start")),
+        ("", None),
+        ("  ", None),
+        ("ls\\nrm x", None),
+        ("ls\\r", None),
+        ("\\u001b[2J", None),
+        (long.as_str(), None),
+    ] {
+        let tab = format!(r#"{{"title":"web","rerun":"{written}"}}]"#);
+        let text = OLD_FILE.replace("{}]", &tab);
+        let snapshot = Snapshot::from_json(&text).expect("parses");
+        let (workspace, _) = restore(&snapshot);
+        assert_eq!(workspace.tab_rerun(restored_id(2)), kept, "{written}");
+        assert_eq!(workspace.tab_name(restored_id(2)), Some("web"));
+        assert_eq!(workspace.tab_rerun(restored_id(1)), None);
+    }
 }
 
 #[test]

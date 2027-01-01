@@ -11,7 +11,7 @@ use trame::desk::{MovedInstance, TornTab};
 use trame::host::door::TabChange;
 use trame::host::key::WindowKey;
 use trame::host::pending::{Offer, PendingOffer, ShowsOffer};
-use trame::host::persist::{Role, Saved, Slot, free_slot};
+use trame::host::persist::{Role, Saved, Slot, free_slot, live_marks};
 use trame::host::power::Process;
 use trame::host::update::UpdateStatus;
 use trame::log_error;
@@ -89,6 +89,7 @@ impl Fleet {
     }
 
     pub fn open_saved(&mut self, app: &adw::Application) {
+        let marks = live_marks(&self.saved);
         for item in mem::take(&mut self.saved) {
             let folder = self.opened.take();
             let spec = OpenSpec::Normal(item.snapshot, folder);
@@ -98,7 +99,7 @@ impl Fleet {
         }
         if let Some(w) = self.windows.first().filter(|_| self.role.owns()) {
             let mut s = w.state.borrow_mut();
-            let effects = s.desk.adopt_live();
+            let effects = s.desk.adopt_live(marks);
             s.apply(effects);
             drop(s);
             (w.refresh)();

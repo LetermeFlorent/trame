@@ -1,5 +1,6 @@
 mod capture;
 mod error;
+mod live;
 mod model;
 mod recall;
 mod restore;
