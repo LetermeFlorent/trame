@@ -1,10 +1,11 @@
+use std::collections::BTreeMap;
 use std::env;
 use std::fs::{self, File};
 use std::io::{self, ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{self, Child, Command};
-use std::sync::Once;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Mutex, MutexGuard, Once, PoisonError};
 use std::thread;
 use std::time::Duration;
 
@@ -48,12 +49,28 @@ pub fn folder() -> PathBuf {
     env::temp_dir().join(FOLDER)
 }
 
+fn waits() -> MutexGuard<'static, BTreeMap<String, String>> {
+    static WAITS: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
+    WAITS.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn waiting(what: Option<String>) {
+    let test = thread::current().name().unwrap_or("a thread").to_owned();
+    match what {
+        Some(what) => waits().insert(test, what),
+        None => waits().remove(&test),
+    };
+}
+
 pub fn keep() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
         thread::spawn(|| {
             thread::sleep(HANG);
             eprintln!("a kept shell never answered");
+            for (test, waiting) in &*waits() {
+                eprintln!("{test} {waiting}");
+            }
             process::abort();
         });
         #[cfg(unix)]
@@ -145,6 +162,7 @@ impl Window {
         let mut bytes = Vec::new();
         let before = self.seen.clone();
         while !self.seen.contains(needle) {
+            waiting(Some(format!("waits for {needle:?} after {:?}", self.seen)));
             let count = self
                 .spawned
                 .reader
@@ -160,6 +178,7 @@ impl Window {
                     .expect("answered");
             }
         }
+        waiting(None);
     }
 
     pub fn exit(&mut self, code: i32) {
