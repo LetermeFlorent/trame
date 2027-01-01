@@ -70,6 +70,9 @@ fn wait_for_the_kill() {
     let shown = || screen_shows(&session, &told).then_some(());
     eventually(shown).expect("the shell answers");
     session.write(format!("{}\r", later(&sum(LATE.0, LATE.1).0)));
+    let typed = format!("{}*{}", LATE.0, LATE.1);
+    let shown = || screen_shows(&session, &typed).then_some(());
+    eventually(shown).expect("the late line is typed");
     let tab = session.live().expect("a kept shell");
     let shell = session.shell_id().expect("a shell");
     tell(&format!("{tab} {shell}"));

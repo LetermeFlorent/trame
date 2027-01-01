@@ -71,7 +71,11 @@ fn a_closed_tab_comes_back_with_its_folder_its_look_and_its_place() {
     assert_eq!(desk.workspace.tab_color(new), Some(red));
     assert!(desk.workspace.tab_fill(new));
     assert_eq!(desk.workspace.tab_emblem(new), Some(Emblem::Server));
-    assert_eq!(desk.sessions.cwd(new), Some(folder));
+    let cwd = desk
+        .sessions
+        .cwd(new)
+        .and_then(|cwd| cwd.canonicalize().ok());
+    assert_eq!(cwd, Some(folder));
 }
 
 #[test]
@@ -179,5 +183,9 @@ fn a_tab_whose_folder_was_deleted_comes_back_at_home() {
     let new = reopen(&mut desk);
     let home = home_dir().and_then(|home| home.canonicalize().ok());
     assert!(home.is_some());
-    assert_eq!(desk.sessions.cwd(new), home);
+    let cwd = desk
+        .sessions
+        .cwd(new)
+        .and_then(|cwd| cwd.canonicalize().ok());
+    assert_eq!(cwd, home);
 }

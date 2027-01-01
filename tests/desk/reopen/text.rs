@@ -1,7 +1,6 @@
 use std::fs;
 use std::path::Path;
-use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use trame::desk::{Desk, Grids, Placement};
 use trame::host::persist::{Role, load_from};
@@ -11,10 +10,10 @@ use trame::session::{SessionId, TRANSCRIPT_SAVE_INTERVAL};
 use super::{add, reopen};
 use crate::sandbox::Sandbox;
 use crate::saved::desk_in;
+use crate::support::{screen, wait_for};
 use crate::tabs::opened;
 
 const WORDS: &str = "words-to-keep";
-const TIMEOUT: Duration = Duration::from_secs(40);
 
 fn print(desk: &Desk, id: SessionId) {
     let session = desk.sessions.get(id).expect("the shell");
@@ -23,11 +22,7 @@ fn print(desk: &Desk, id: SessionId) {
 }
 
 fn shows(desk: &Desk, id: SessionId, words: &str) -> bool {
-    let terminal = desk.sessions.get(id).expect("the shell").terminal();
-    let grid = terminal.screen().grid();
-    (grid.first_line()..grid.end_line())
-        .filter_map(|line| grid.line(line))
-        .any(|row| row.text().contains(words))
+    screen(desk, id).contains(words)
 }
 
 fn set_text_recall(desk: &mut Desk, restore_text: bool) {
@@ -113,14 +108,6 @@ fn a_restored_tab_closed_before_it_was_shown_keeps_its_text() {
     save_texts(&mut second);
     let id = reopen(&mut second);
     assert!(shows(&second, id, WORDS));
-}
-
-fn wait_for(desk: &Desk, id: SessionId, words: &str) {
-    let give_up = Instant::now() + TIMEOUT;
-    while !shows(desk, id, words) {
-        assert!(Instant::now() < give_up, "{words} never came");
-        thread::sleep(Duration::from_millis(20));
-    }
 }
 
 #[test]
