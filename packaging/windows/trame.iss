@@ -44,11 +44,11 @@ Source: "LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversi
 Source: "assets\lucide\LICENSE"; DestDir: "{app}"; DestName: "LICENSE-lucide.txt"; Flags: ignoreversion
 
 [InstallDelete]
-Type: files; Name: "{app}\trame.exe.old"
+Type: files; Name: "{app}\trame.exe*.old"
 Type: files; Name: "{app}\trame.exe.new"
 
 [UninstallDelete]
-Type: files; Name: "{app}\trame.exe.old"
+Type: files; Name: "{app}\trame.exe*.old"
 Type: files; Name: "{app}\trame.exe.new"
 
 [Registry]
@@ -76,7 +76,113 @@ Filename: "{app}\trame.exe"; Description: "{cm:LaunchProgram,trame}"; Flags: now
 Filename: "{app}\trame.exe"; Parameters: "--updated"; Flags: nowait runasoriginaluser; Check: Relaunching
 
 [Code]
+const
+  ProgramName = 'trame.exe';
+  KeeperFlag = '--keep-session';
+  OldPlaces = 20;
+  EndWaits = 50;
+  EndPause = 100;
+
+var
+  MovedTo: String;
+
 function Relaunching: Boolean;
 begin
   Result := ExpandConstant('{param:relaunch|no}') = 'yes';
+end;
+
+function Installed: String;
+begin
+  Result := ExpandConstant('{app}\') + ProgramName;
+end;
+
+function InUse(Name: String): Boolean;
+var
+  Opened: TFileStream;
+begin
+  Result := False;
+  if not FileExists(Name) then
+    Exit;
+  try
+    Opened := TFileStream.Create(Name, fmOpenReadWrite or fmShareExclusive);
+    Opened.Free;
+  except
+    Result := True;
+  end;
+end;
+
+function OldPlace(Count: Integer): String;
+begin
+  Result := Installed + '.old';
+  if Count > 1 then
+    Result := Installed + '.' + IntToStr(Count) + '.old';
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Count: Integer;
+begin
+  Result := '';
+  if not InUse(Installed) then
+    Exit;
+  for Count := 1 to OldPlaces do
+  begin
+    DeleteFile(OldPlace(Count));
+    if RenameFile(Installed, OldPlace(Count)) then
+    begin
+      MovedTo := OldPlace(Count);
+      Exit;
+    end;
+  end;
+end;
+
+procedure DeinitializeSetup;
+begin
+  if (MovedTo <> '') and not FileExists(Installed) then
+    RenameFile(MovedTo, Installed);
+end;
+
+function Running(Kept: String): Variant;
+var
+  Finder: Variant;
+  Path: String;
+begin
+  Path := Installed;
+  StringChangeEx(Path, '\', '\\', True);
+  StringChangeEx(Path, '''', '\''', True);
+  StringChangeEx(Path, '[', '[[]', True);
+  StringChangeEx(Path, '_', '[_]', True);
+  StringChangeEx(Path, '%', '[%]', True);
+  Finder := CreateOleObject('WbemScripting.SWbemLocator');
+  Result := Finder.ConnectServer('.', 'root\cimv2').ExecQuery(
+    'SELECT * FROM Win32_Process WHERE ExecutablePath LIKE ''' + Path +
+    '%'' AND ' + Kept + ' CommandLine LIKE ''%' + KeeperFlag + '%''');
+end;
+
+procedure EndKeptShells;
+var
+  Keepers: Variant;
+  Index: Integer;
+begin
+  if Running('NOT').Count > 0 then
+    Exit;
+  Keepers := Running('');
+  for Index := 0 to Keepers.Count - 1 do
+    Keepers.ItemIndex(Index).Terminate(0);
+  Index := 0;
+  while (Index < EndWaits) and (Running('').Count > 0) do
+  begin
+    Sleep(EndPause);
+    Index := Index + 1;
+  end;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+    try
+      EndKeptShells;
+    except
+      Log('The kept shells could not be ended: ' + GetExceptionMessage);
+    end;
 end;

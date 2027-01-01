@@ -56,6 +56,14 @@ impl Family {
         }
     }
 
+    #[cfg(target_os = "macos")]
+    pub fn wake(shell: u32) {
+        os::slow(shell, false);
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    pub fn wake(_shell: u32) {}
+
     pub fn retry_at(&self) -> Option<Instant> {
         self.retry
     }

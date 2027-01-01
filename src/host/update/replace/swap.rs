@@ -7,6 +7,7 @@ use std::time::Duration;
 use crate::log_error;
 
 pub const OLD_SUFFIX: &str = ".old";
+const OLD_PLACES: u32 = 20;
 const LEFTOVER_ATTEMPTS: u32 = 20;
 const LEFTOVER_PAUSE: Duration = Duration::from_millis(500);
 
@@ -17,15 +18,16 @@ pub fn sibling(path: &Path, suffix: &str) -> PathBuf {
 }
 
 pub fn remove_leftover(target: &Path) {
-    let old = sibling(target, OLD_SUFFIX);
-    if !old.exists() {
+    let mut left: Vec<PathBuf> = old_places(target).filter(|old| old.exists()).collect();
+    if left.is_empty() {
         return;
     }
     let spawned = thread::Builder::new()
         .name("trame-cleanup".into())
         .spawn(move || {
             for _ in 0..LEFTOVER_ATTEMPTS {
-                if remove(&old).is_ok() || !old.exists() {
+                left.retain(|old| remove(old).is_err() && old.exists());
+                if left.is_empty() {
                     return;
                 }
                 thread::sleep(LEFTOVER_PAUSE);
@@ -34,6 +36,25 @@ pub fn remove_leftover(target: &Path) {
     if let Err(error) = spawned {
         log_error!("the previous version stays on disk: {error}");
     }
+}
+
+fn old_places(target: &Path) -> impl Iterator<Item = PathBuf> {
+    let more = (2..=OLD_PLACES).map(|count| format!(".{count}{OLD_SUFFIX}"));
+    [OLD_SUFFIX.to_owned()]
+        .into_iter()
+        .chain(more)
+        .map(|suffix| sibling(target, &suffix))
+}
+
+fn free_place(target: &Path) -> io::Result<PathBuf> {
+    let mut refused = io::Error::from(ErrorKind::AlreadyExists);
+    for old in old_places(target) {
+        match remove(&old) {
+            Err(error) if error.kind() != ErrorKind::NotFound => refused = error,
+            _ => return Ok(old),
+        }
+    }
+    Err(refused)
 }
 
 pub fn remove(path: &Path) -> io::Result<()> {
@@ -52,11 +73,7 @@ pub fn discard_partial(path: &Path, what: &str) {
 }
 
 pub fn replace(target: &Path, fresh: &Path) -> io::Result<()> {
-    let old = sibling(target, OLD_SUFFIX);
-    match remove(&old) {
-        Err(error) if error.kind() != ErrorKind::NotFound => return Err(error),
-        _ => {}
-    }
+    let old = free_place(target)?;
     fs::rename(target, &old)?;
     let Err(error) = fs::rename(fresh, target) else {
         return Ok(());

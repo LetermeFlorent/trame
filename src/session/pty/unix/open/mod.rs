@@ -139,7 +139,7 @@ pub(super) fn open_pty(size: PtySize) -> io::Result<(OwnedFd, OwnedFd)> {
     Ok((master, slave))
 }
 
-fn set_close_on_exec(fd: &OwnedFd) -> io::Result<()> {
+pub(super) fn set_close_on_exec(fd: &OwnedFd) -> io::Result<()> {
     let fd = fd.as_raw_fd();
     let flags = unsafe { libc::fcntl(fd, libc::F_GETFD) };
     if flags == -1 || unsafe { libc::fcntl(fd, libc::F_SETFD, flags | libc::FD_CLOEXEC) } == -1 {

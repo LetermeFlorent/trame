@@ -128,6 +128,10 @@ impl Power {
     }
 }
 
+pub(crate) fn wake(shell: u32) {
+    Family::wake(shell);
+}
+
 impl Drop for Power {
     fn drop(&mut self) {
         self.enabled = false;

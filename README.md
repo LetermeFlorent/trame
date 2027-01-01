@@ -27,7 +27,7 @@ Every project gets an instance: a named group of shells with its own tabs and it
 
 Close trame tonight and open it tomorrow. Each shell reopens in its folder, each tab shows the text it held, with its colours, and SSH tabs reconnect.
 
-On Linux, if trame crashes, is killed or loses the desktop, its shells keep running. Open it again and every tab picks up the same shell, with what it printed in the meantime.
+If trame crashes or is killed, its shells keep running. Open it again and every tab picks up the same shell, with what it printed in the meantime. On Linux they also outlive the desktop itself.
 
 ## What you get
 

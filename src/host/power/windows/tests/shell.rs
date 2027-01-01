@@ -108,16 +108,20 @@ pub(super) fn class_of(process: HANDLE) -> u32 {
 }
 
 pub(super) fn first_child_of(parent: u32) -> Member {
+    child_of(parent, is_ping)
+}
+
+pub(super) fn child_of(parent: u32, wanted: fn(HANDLE) -> bool) -> Member {
     let deadline = Instant::now() + CHILD_WAIT;
     loop {
-        if let Some(child) = descendants([])
+        if let Some(child) = descendants(&[], [])
             .1
             .into_iter()
-            .find(|member| member.parent == parent && is_ping(member.handle.as_raw_handle()))
+            .find(|member| member.parent == parent && wanted(member.handle.as_raw_handle()))
         {
             return child;
         }
-        assert!(Instant::now() < deadline, "{parent} started no ping");
+        assert!(Instant::now() < deadline, "{parent} started nothing");
         sleep(CHILD_POLL);
     }
 }

@@ -4,11 +4,13 @@ use std::os::windows::io::AsRawHandle;
 
 use windows_sys::Win32::System::Threading::{
     BELOW_NORMAL_PRIORITY_CLASS, GetCurrentProcess, GetPriorityClass, IDLE_PRIORITY_CLASS,
+    NORMAL_PRIORITY_CLASS,
 };
 
 use super::{Family, eco, throttle};
 use shell::{
-    ECO, Orphan, SHELL_PINGS, SLOWED, Shell, class_of, first_child_of, state_of, unsupported,
+    ECO, Orphan, SHELL_PINGS, SLOWED, Shell, child_of, class_of, first_child_of, state_of,
+    unsupported,
 };
 
 const PINNED: &str = "a job pins the priority class of the processes started here";
@@ -134,6 +136,50 @@ fn a_shell_that_chose_idle_after_the_first_slow_keeps_it() {
     window.apply(false, &own);
     let back = [first.class(), chose_idle.class()];
     assert_eq!(back, [BELOW_NORMAL_PRIORITY_CLASS, IDLE_PRIORITY_CLASS]);
+}
+
+fn kept_by_a_lost_window() -> (Orphan, Orphan) {
+    let mut lost = Shell::reading_commands();
+    lost.run(&format!(
+        "start /b cmd /c \"ping -n {SHELL_PINGS} 127.0.0.1 >nul & exit\""
+    ));
+    let keeper = Orphan(child_of(lost.id(), |_| true));
+    let shell = Orphan(first_child_of(keeper.0.id));
+    drop(lost);
+    (keeper, shell)
+}
+
+#[test]
+fn a_shell_joined_again_after_a_crash_is_slowed_and_restored_too() {
+    if unsupported() || class_pinned() {
+        return;
+    }
+    let (keeper, shell) = kept_by_a_lost_window();
+    let before = [keeper.state(), shell.state()];
+    let own = [(shell.0.id, false)];
+    let mut window = Family::default();
+    window.apply(true, &own);
+    assert_eq!([keeper.state(), shell.state()], [before[0], SLOWED]);
+    window.apply(false, &own);
+    assert_eq!([keeper.state(), shell.state()], before);
+}
+
+#[test]
+fn a_shell_left_slow_by_a_crash_wakes_when_it_is_joined() {
+    if unsupported() || class_pinned() {
+        return;
+    }
+    let (_keeper, shell) = kept_by_a_lost_window();
+    let other = Shell::start();
+    let own = [(shell.0.id, false), (other.id(), false)];
+    let mut crashed = Family::default();
+    crashed.apply(true, &own);
+    std::mem::forget(crashed);
+    assert_eq!([shell.state(), other.state()], [SLOWED; 2]);
+    Family::wake(shell.0.id);
+    assert_eq!([shell.state(), other.state()], [(0, 0), SLOWED]);
+    let class = class_of(shell.0.handle.as_raw_handle());
+    assert_eq!(class, NORMAL_PRIORITY_CLASS);
 }
 
 fn class_pinned() -> bool {

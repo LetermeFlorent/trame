@@ -1,3 +1,4 @@
+#[cfg(target_os = "linux")]
 mod around;
 mod keeper;
 mod wire;
@@ -13,18 +14,19 @@ use std::os::unix::net::UnixStream;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
+#[cfg(target_os = "linux")]
 pub use around::around;
-use keeper::Order;
 pub use keeper::run;
 
-use super::{Child, Pty, TERM, Waited, window_size};
+use super::{Child, Pty, TERM, Waited};
 use crate::log_error;
 use crate::session::journal::Journal;
+use crate::session::pty::keeping::{Keeping, Order, keeping};
 use crate::session::pty::{
     Attached, DUMP_VARIABLE, KEEP_FLAG, PtyOptions, PtySize, Spawned, terminal_env, valid_tab,
 };
@@ -34,35 +36,10 @@ const MAX_SOCKET_PATH: usize = 100;
 const HELLO_WAIT: Duration = Duration::from_secs(5);
 const BUSY_WAIT: Duration = Duration::from_secs(4);
 const BUSY_STEP: Duration = Duration::from_millis(100);
-const NUDGE_DELAY: Duration = Duration::from_millis(300);
-const NUDGE_HOLD: Duration = Duration::from_millis(200);
 const FALLBACK_SIZE: PtySize = PtySize { rows: 24, cols: 80 };
 
-struct Keeping {
-    program: PathBuf,
-    folder: PathBuf,
-    since: Instant,
-}
-
-static KEEPING: OnceLock<Keeping> = OnceLock::new();
-
-pub fn enable(program: PathBuf, folder: PathBuf) {
-    if !program.is_file() {
-        return;
-    }
-    if let Err(error) = crate::files::private_folder(&folder) {
-        log_error!("the live session folder could not be made: {error}");
-        return;
-    }
-    let _ = KEEPING.set(Keeping {
-        program,
-        folder,
-        since: Instant::now(),
-    });
-}
-
 pub fn names() -> Vec<String> {
-    let Some(keeping) = KEEPING.get() else {
+    let Some(keeping) = keeping() else {
         return Vec::new();
     };
     let mut names: Vec<String> = fs::read_dir(&keeping.folder)
@@ -128,8 +105,12 @@ impl Watch {
 }
 
 pub(super) fn spawn(options: &PtyOptions, name: &str) -> Option<Spawned> {
-    let keeping = KEEPING.get()?;
-    let socket = keeping.socket(name)?;
+    let keeping = keeping()?;
+    let Some(socket) = keeping.socket(name) else {
+        let folder = keeping.folder.display();
+        log_error!("the session keeper could not start: {folder} is too long a path");
+        return None;
+    };
     let (ours, theirs) = UnixStream::pair().ok()?;
     let mut keeper = keeper_command(&keeping.program, options, name, socket, theirs)
         .spawn()
@@ -159,7 +140,7 @@ fn keeper_command(
     first: UnixStream,
 ) -> Command {
     let order = Order {
-        socket,
+        address: socket,
         size: options.size,
         program: options.shell.program.clone().into_os_string(),
         args: options.shell.args.clone(),
@@ -183,7 +164,7 @@ fn keeper_command(
 }
 
 pub fn attach(name: &str) -> io::Result<Attached> {
-    let keeping = KEEPING.get().ok_or(ErrorKind::Unsupported)?;
+    let keeping = keeping().ok_or(ErrorKind::Unsupported)?;
     let socket = keeping
         .socket(name)
         .filter(|_| valid_tab(name))
@@ -214,26 +195,6 @@ pub fn attach(name: &str) -> io::Result<Attached> {
             }
         }
     }
-}
-
-pub(super) fn nudge(master: &OwnedFd, wanted: Arc<Mutex<PtySize>>) {
-    let Ok(master) = master.try_clone() else {
-        return;
-    };
-    let _ = thread::Builder::new()
-        .name("trame-nudge".into())
-        .spawn(move || {
-            thread::sleep(NUDGE_DELAY);
-            let size = *wanted.lock().unwrap_or_else(PoisonError::into_inner);
-            let off = match size.rows {
-                0 | 1 => PtySize::new(1, usize::from(size.cols) + 1),
-                rows => PtySize::new(usize::from(rows) - 1, usize::from(size.cols)),
-            };
-            set_size(&master, off);
-            thread::sleep(NUDGE_HOLD);
-            let size = wanted.lock().unwrap_or_else(PoisonError::into_inner);
-            set_size(&master, *size);
-        });
 }
 
 impl Keeping {
@@ -312,11 +273,6 @@ fn size_of(master: &OwnedFd) -> PtySize {
         rows: size.ws_row,
         cols: size.ws_col,
     }
-}
-
-fn set_size(master: &OwnedFd, size: PtySize) {
-    let size = window_size(size);
-    unsafe { libc::ioctl(master.as_raw_fd(), libc::TIOCSWINSZ as _, &raw const size) };
 }
 
 fn leave_session() -> io::Result<()> {

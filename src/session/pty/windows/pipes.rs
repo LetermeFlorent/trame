@@ -25,6 +25,10 @@ pub(super) fn create_pipe() -> io::Result<Pipe> {
 }
 
 pub(in crate::session::pty) fn waiting_bytes(pipe: &File) -> usize {
+    peek(pipe).unwrap_or(0)
+}
+
+pub(super) fn peek(pipe: &File) -> io::Result<usize> {
     let mut waiting = 0u32;
     let peeked = unsafe {
         PeekNamedPipe(
@@ -36,5 +40,8 @@ pub(in crate::session::pty) fn waiting_bytes(pipe: &File) -> usize {
             null_mut(),
         )
     };
-    if peeked == 0 { 0 } else { waiting as usize }
+    if peeked == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(waiting as usize)
 }
