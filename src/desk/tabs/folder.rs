@@ -4,7 +4,7 @@ use crate::desk::{Desk, Effects};
 use crate::session::SessionId;
 use crate::workspace::{EditTarget, Instance, InstanceId};
 
-use super::Placement;
+use super::{Placement, Starting};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FolderTarget {
@@ -76,7 +76,7 @@ impl Desk {
             let new = self.sessions.reserve();
             if self.workspace.replace_tab(old, new) {
                 self.sessions.remove(old);
-                fresh.push((new, Some(folder.clone())));
+                fresh.push(Starting::fresh(new, Some(folder.clone())));
             }
         }
         self.queue_starts(fresh)

@@ -15,7 +15,10 @@ impl Desk {
             self.sessions.set_keeps_recent(keeps_text);
             match keeps_text {
                 true => self.transcripts.hurry(),
-                false => self.transcripts.clear(),
+                false => {
+                    self.transcripts.clear();
+                    self.closed.forget_texts();
+                }
             }
         }
         if previous.history_lines != current.history_lines {

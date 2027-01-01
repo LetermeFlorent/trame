@@ -13,6 +13,7 @@ const CONTROL_ONLY: [bool; 4] = [true, false, false, false];
 pub const NAMES: [&str; ACTIONS.len()] = [
     "new-tab",
     "close-tab",
+    "reopen-tab",
     "next-tab",
     "previous-tab",
     "new-instance",

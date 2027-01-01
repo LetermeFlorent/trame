@@ -7,7 +7,7 @@ use trame::theme::Appearance;
 
 use crate::sandbox::Sandbox;
 
-fn desk_in(sandbox: &Sandbox) -> Desk {
+pub fn desk_in(sandbox: &Sandbox) -> Desk {
     Desk::new(DeskSetup {
         preferences: Preferences::default(),
         slot: Slot::new(Some(sandbox.root.as_path()), 0),

@@ -17,6 +17,6 @@ pub struct KeyStrings {
     pub typing: &'static str,
     pub unsupported: &'static str,
     pub shift: &'static str,
-    pub actions: [&'static str; 24],
+    pub actions: [&'static str; 25],
     pub named: [&'static str; 15],
 }

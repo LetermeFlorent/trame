@@ -14,6 +14,7 @@ mod programs;
 mod quit;
 #[path = "../support/random.rs"]
 mod random;
+mod reopen;
 mod restarts;
 #[path = "../support/sandbox.rs"]
 mod sandbox;

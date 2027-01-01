@@ -36,6 +36,13 @@ pub struct TabLocation {
     pub index: usize,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TabPlace {
+    pub instance: InstanceId,
+    pub pane: PaneId,
+    pub index: usize,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Workspace {
     pub instances: Vec<Instance>,

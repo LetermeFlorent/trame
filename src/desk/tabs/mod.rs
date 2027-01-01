@@ -1,5 +1,6 @@
 mod exits;
 mod folder;
+mod reopen;
 mod ssh;
 mod start;
 
@@ -12,6 +13,7 @@ use crate::workspace::{Edge, InstanceId, PaneId};
 
 use super::{Desk, Effect, Effects, Grids, Outcome};
 pub use folder::FolderTarget;
+pub(super) use reopen::ClosedTabs;
 pub(super) use start::Starting;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -64,7 +66,7 @@ impl Desk {
         }
         Outcome {
             value: id,
-            effects: self.queue_starts(vec![(id, cwd)]),
+            effects: self.queue_starts(vec![Starting::fresh(id, cwd)]),
         }
     }
 
@@ -72,6 +74,9 @@ impl Desk {
         let mut effects = Effects::default();
         if self.workspace.is_only_tab(id) && !exiting && !self.quitting() {
             effects.append(self.replace_last_tab());
+        }
+        if !exiting {
+            self.remember_closed(&[id]);
         }
         if self.workspace.close_tab(id) {
             self.sessions.remove(id);
@@ -84,6 +89,9 @@ impl Desk {
         let Some(index) = self.workspace.instance_index(instance) else {
             return Effects::default();
         };
+        if self.workspace.instances.len() > 1 {
+            self.remember_closed(&self.workspace.instances[index].tabs());
+        }
         for id in self.workspace.remove_instance(index) {
             self.sessions.remove(id);
         }

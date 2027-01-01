@@ -4,6 +4,7 @@ use crate::workspace::Edge;
 pub enum Command {
     NewTab,
     CloseTab,
+    ReopenTab,
     NewInstance,
     SplitRight,
     SplitDown,

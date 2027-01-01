@@ -73,6 +73,8 @@ Opening trame while it already runs adds a window to the running trame instead o
 
 Closing the window, or an instance from its cross in the side bar, while it holds two tabs or more first asks to confirm, with the number of tabs that will close. Enter or Close confirms; Escape, Cancel, the cross or a click outside keeps everything open. The switch "Ask before closing several tabs", on by default, turns the question off.
 
+A tab closed by mistake comes back with `Ctrl+Shift+Alt+T` (`Cmd+Shift+T` on macOS). It takes its place again with its folder, name, colour, icon and text, and becomes the active tab. Its shell is a new one, and an SSH tab connects again. Each press brings back the tab closed before that one, up to ten. The tabs of a closed instance come back one by one in the open instance. A tab whose shell ended, after `exit` for example, counts as closed too. Each window remembers its own closed tabs, in memory only, and forgets them when it closes. Turning off "Restore tab text" drops the text they held.
+
 Pasting text that holds a line break asks first, because a shell runs each line as soon as it arrives. The question shows the first three lines and how many there are in all. It does not come up when the program in the tab has turned on bracketed paste, which marks the pasted text so the program does not run it on its own. trame removes control characters from every paste, keeping tabs and line breaks, and asks as well when the clipboard held some. Enter or Paste sends the text; Escape, Cancel, the cross or a click outside drops it. The switch "Ask before pasting several lines", on by default, turns the question off. Ctrl+V in a terminal also pastes the paths of files copied in a file manager, separated by a space and in double quotes when they hold one, and, when the clipboard holds only a picture such as a screenshot, the path of a PNG that trame saves in the temporary folder under trame/captures and clears after 7 days.
 
 ## Find a word
@@ -169,6 +171,7 @@ These are the Windows and Linux bindings, as they come out of the box.
 | --- | --- |
 | New tab | `Ctrl+Shift+T` |
 | Close tab | `Ctrl+Shift+W` |
+| Reopen the closed tab | `Ctrl+Shift+Alt+T` |
 | New instance | `Ctrl+Shift+N` |
 | Split right | `Ctrl+Shift+D` |
 | Split down | `Ctrl+Shift+Alt+D` |

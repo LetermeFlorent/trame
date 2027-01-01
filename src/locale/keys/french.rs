@@ -15,6 +15,7 @@ pub const FRENCH_KEYS: KeyStrings = KeyStrings {
     actions: [
         "Nouvel onglet",
         "Fermer l'onglet",
+        "Rouvrir l'onglet fermé",
         "Onglet suivant",
         "Onglet précédent",
         "Nouvelle instance",

@@ -3,7 +3,7 @@ mod combos;
 mod custom;
 mod navigation;
 
-use trame::input::{Command, ShortcutInput, shortcut};
+use trame::input::{Command, ShortcutInput, default_keys, shortcut};
 use trame::ui::Platform;
 use winit::keyboard::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey};
 
@@ -60,6 +60,27 @@ fn opens_and_closes_tabs_with_the_platform_modifier() {
     assert_eq!(linux, Some(Command::CloseTab));
     let mac = press(Platform::Mac, LOGO, character("t"), KeyCode::KeyT);
     assert_eq!(mac, Some(Command::NewTab));
+}
+
+#[test]
+fn reopens_a_closed_tab_next_to_the_new_tab_key() {
+    let key = || character("t");
+    for platform in [Platform::Linux, Platform::Windows] {
+        let pressed = press(platform, CONTROL | SHIFT | ALT, key(), KeyCode::KeyT);
+        assert_eq!(pressed, Some(Command::ReopenTab));
+    }
+    let mac = press(Platform::Mac, LOGO | SHIFT, key(), KeyCode::KeyT);
+    assert_eq!(mac, Some(Command::ReopenTab));
+}
+
+#[test]
+fn no_original_key_belongs_to_two_actions() {
+    for platform in [Platform::Linux, Platform::Windows, Platform::Mac] {
+        let keys = default_keys(platform).concat();
+        for (index, key) in keys.iter().enumerate() {
+            assert!(!keys[..index].contains(key), "{}", key.text());
+        }
+    }
 }
 
 #[test]

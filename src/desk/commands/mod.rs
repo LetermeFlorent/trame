@@ -27,6 +27,7 @@ impl Desk {
             Command::SplitRight => self.open(Placement::Split(Edge::Right)),
             Command::SplitDown => self.open(Placement::Split(Edge::Bottom)),
             Command::CloseTab => self.close_active(exiting),
+            Command::ReopenTab => self.reopen_tab(),
             Command::ToggleSidebar => {
                 self.workspace.sidebar = self.workspace.sidebar.next();
                 Effects::default()

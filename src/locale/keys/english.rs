@@ -15,6 +15,7 @@ pub const ENGLISH_KEYS: KeyStrings = KeyStrings {
     actions: [
         "New tab",
         "Close tab",
+        "Reopen closed tab",
         "Next tab",
         "Previous tab",
         "New instance",

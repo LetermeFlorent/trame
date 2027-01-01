@@ -1,6 +1,6 @@
 use super::instance::Instance;
 use super::tree::Edge;
-use super::{TabLocation, TabMark, Workspace};
+use super::{TabLocation, TabMark, TabPlace, Workspace};
 use crate::session::SessionId;
 
 impl Workspace {
@@ -74,6 +74,28 @@ impl Workspace {
         let mark = self.marks.remove(&tab).unwrap_or_default();
         self.detach(tab, location);
         Some(mark)
+    }
+
+    pub fn place_of(&self, tab: SessionId) -> Option<TabPlace> {
+        let location = self.locate(tab)?;
+        Some(TabPlace {
+            instance: self.instances[location.instance].id,
+            pane: location.pane,
+            index: location.index,
+        })
+    }
+
+    pub fn put_back(&mut self, tab: SessionId, place: TabPlace) {
+        if let Some(index) = self.instance_index(place.instance) {
+            self.active = index;
+        }
+        let Some(instance) = self.active_instance_mut() else {
+            self.add_instance(None, tab);
+            return;
+        };
+        if !instance.insert(place.pane, tab, Some(place.index)) {
+            instance.insert_active(tab);
+        }
     }
 
     pub fn mark_tab(&mut self, tab: SessionId, mark: TabMark) {

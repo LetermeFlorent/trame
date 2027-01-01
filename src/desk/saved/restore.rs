@@ -108,7 +108,7 @@ impl Desk {
     }
 }
 
-fn existing_or_home(saved: Option<PathBuf>) -> Option<PathBuf> {
+pub(in crate::desk) fn existing_or_home(saved: Option<PathBuf>) -> Option<PathBuf> {
     match saved {
         Some(path) if path.is_dir() => Some(path),
         Some(_) => home_dir(),

@@ -14,7 +14,7 @@ const LOGO_ALT: Chord = Chord::new(false, false, true, true);
 
 struct Layout {
     primary: Chord,
-    split_down: Chord,
+    secondary: Chord,
     focus_pane: Chord,
     font: Chord,
     clipboard: bool,
@@ -26,7 +26,7 @@ impl Layout {
         let pick = |on_mac, elsewhere| if mac { on_mac } else { elsewhere };
         Self {
             primary: pick(LOGO, CONTROL_SHIFT),
-            split_down: pick(LOGO_SHIFT, CONTROL_SHIFT_ALT),
+            secondary: pick(LOGO_SHIFT, CONTROL_SHIFT_ALT),
             focus_pane: pick(LOGO_ALT, CONTROL_ALT),
             font: pick(LOGO, CONTROL),
             clipboard: platform == Platform::Windows,
@@ -37,10 +37,12 @@ impl Layout {
 pub fn default_keys(platform: Platform) -> Vec<Vec<Combo>> {
     let layout = Layout::of(platform);
     let primary = |letter| vec![char(layout.primary, letter)];
+    let secondary = |letter| vec![char(layout.secondary, letter)];
     let focus = |edge| vec![named(layout.focus_pane, edge)];
     let mut keys = vec![
         primary('t'),
         primary('w'),
+        secondary('t'),
         vec![
             named(CONTROL, NamedKey::Tab),
             named(CONTROL, NamedKey::PageDown),
@@ -55,7 +57,7 @@ pub fn default_keys(platform: Platform) -> Vec<Vec<Combo>> {
         vec![named(CONTROL_SHIFT, NamedKey::PageDown)],
         vec![named(CONTROL_SHIFT, NamedKey::PageUp)],
         primary('d'),
-        vec![char(layout.split_down, 'd')],
+        secondary('d'),
         focus(NamedKey::ArrowLeft),
         focus(NamedKey::ArrowRight),
         focus(NamedKey::ArrowUp),

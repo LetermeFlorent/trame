@@ -1,11 +1,12 @@
 use crate::input::Command;
 use crate::workspace::Edge;
 
-const ACTION_COUNT: usize = 24;
+const ACTION_COUNT: usize = 25;
 
 const TABLE: [(Command, &str); ACTION_COUNT] = [
     (Command::NewTab, "new_tab"),
     (Command::CloseTab, "close_tab"),
+    (Command::ReopenTab, "reopen_tab"),
     (Command::NextTab, "next_tab"),
     (Command::PreviousTab, "previous_tab"),
     (Command::NewInstance, "new_instance"),

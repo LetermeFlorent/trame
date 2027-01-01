@@ -7,8 +7,19 @@ use crate::log_error;
 use crate::session::SessionId;
 
 pub struct Starting {
-    id: SessionId,
-    cwd: Option<PathBuf>,
+    pub(super) id: SessionId,
+    pub(super) cwd: Option<PathBuf>,
+    pub(super) text: Option<Vec<u8>>,
+}
+
+impl Starting {
+    pub(super) fn fresh(id: SessionId, cwd: Option<PathBuf>) -> Self {
+        Self {
+            id,
+            cwd,
+            text: None,
+        }
+    }
 }
 
 struct Revival<'a> {
@@ -18,17 +29,16 @@ struct Revival<'a> {
 }
 
 impl Desk {
-    pub(super) fn queue_starts(&mut self, starts: Vec<(SessionId, Option<PathBuf>)>) -> Effects {
-        let queued = starts.into_iter().map(|(id, cwd)| Starting { id, cwd });
-        self.starting.extend(queued);
+    pub(super) fn queue_starts(&mut self, starts: Vec<Starting>) -> Effects {
+        self.starting.extend(starts);
         Effects::from([Effect::Relayout, Effect::StartQueued, Effect::Changed])
     }
 
     pub fn start_queued(&mut self, grids: &Grids) {
-        for Starting { id, cwd } in std::mem::take(&mut self.starting) {
+        for Starting { id, cwd, text } in std::mem::take(&mut self.starting) {
             let revival = Revival {
                 cwd,
-                transcript: None,
+                transcript: text.as_deref(),
                 size: grids.size_of(id),
             };
             if let Err(error) = self.start_shell(id, &revival) {

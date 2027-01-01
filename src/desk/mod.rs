@@ -40,7 +40,7 @@ pub use restarts::Restarts;
 pub use search::Finder;
 pub use sessions::{Leaving, Sessions, ShellStart, Waiting};
 pub use setup::DeskSetup;
-use tabs::Starting;
+use tabs::{ClosedTabs, Starting};
 pub use tabs::{FolderTarget, Placement};
 pub use transfer::{MovedInstance, TornTab};
 pub use update::UpdateState;
@@ -60,6 +60,7 @@ pub struct Desk {
     pub closing: Option<Closing>,
     pub finder: Finder,
     alerts: Alerts,
+    closed: ClosedTabs,
     quit: Option<Quit>,
     starting: Vec<Starting>,
 }

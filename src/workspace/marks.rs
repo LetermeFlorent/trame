@@ -26,6 +26,10 @@ pub fn clean_name(name: &str) -> Option<String> {
 }
 
 impl Workspace {
+    pub fn tab_mark(&self, tab: SessionId) -> TabMark {
+        self.marks.get(&tab).cloned().unwrap_or_default()
+    }
+
     pub fn tab_name(&self, tab: SessionId) -> Option<&str> {
         self.marks.get(&tab)?.name.as_deref()
     }

@@ -8,6 +8,7 @@ use crate::session::SessionId;
 use crate::workspace::{Snapshot, TabSnapshot, WindowSnapshot};
 
 use super::{Desk, Effect, Effects, Outcome};
+pub(super) use restore::existing_or_home;
 
 impl Desk {
     pub fn save_deadline(
