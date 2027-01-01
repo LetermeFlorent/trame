@@ -77,7 +77,7 @@ Filename: "{app}\trame.exe"; Parameters: "--updated"; Flags: nowait runasorigina
 
 [Code]
 const
-  Program = 'trame.exe';
+  ProgramName = 'trame.exe';
   KeeperFlag = '--keep-session';
   OldPlaces = 20;
   EndWaits = 50;
@@ -93,7 +93,7 @@ end;
 
 function Installed: String;
 begin
-  Result := ExpandConstant('{app}\') + Program;
+  Result := ExpandConstant('{app}\') + ProgramName;
 end;
 
 function InUse(Name: String): Boolean;
