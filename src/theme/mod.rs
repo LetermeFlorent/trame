@@ -20,6 +20,9 @@ pub enum Appearance {
     Light,
 }
 
+const YELLOW: usize = 3;
+const FOUND_ALPHA: f32 = 0.3;
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Theme {
     pub appearance: Appearance,
@@ -46,6 +49,13 @@ impl Theme {
         match appearance {
             Appearance::Dark => palettes::dark(),
             Appearance::Light => palettes::light(),
+        }
+    }
+
+    pub fn found(&self, current: bool) -> Rgba {
+        match current {
+            true => self.ansi[YELLOW],
+            false => self.ansi[YELLOW].with_alpha(FOUND_ALPHA),
         }
     }
 

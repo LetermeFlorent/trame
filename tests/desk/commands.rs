@@ -26,6 +26,7 @@ fn view_commands_stay_with_the_front_end() {
     for command in [
         Command::Copy,
         Command::Paste,
+        Command::Find,
         Command::ScrollPageUp,
         Command::ScrollPageDown,
         Command::ScrollTop,

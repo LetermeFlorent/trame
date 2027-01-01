@@ -20,6 +20,7 @@ pub enum CaptureOutcome {
     Consumed,
     Copy,
     Paste,
+    Find,
     ClosePicture,
 }
 
@@ -61,6 +62,7 @@ pub fn run_shortcut(state: &mut WindowState, exiting: bool, cmd: Command) -> Cap
     match cmd {
         Command::Copy => CaptureOutcome::Copy,
         Command::Paste => CaptureOutcome::Paste,
+        Command::Find => CaptureOutcome::Find,
         Command::ScrollPageUp => scroll_active(state, Scroll::Pages(1)),
         Command::ScrollPageDown => scroll_active(state, Scroll::Pages(-1)),
         Command::ScrollTop => scroll_active(state, Scroll::Top),

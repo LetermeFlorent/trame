@@ -29,7 +29,8 @@ impl Running {
             && self.menu.is_none()
             && self.editing.is_none()
             && self.setting_field.is_none()
-            && self.settings.is_none();
+            && self.settings.is_none()
+            && !self.typing_search();
         if !wanted {
             if self.ime.take().is_some() {
                 self.window.set_ime_allowed(false);

@@ -19,7 +19,8 @@ pub(super) fn backgrounds(paint: &Paint, screen: &Screen, item: &RowCells) {
     };
     for (col, cell) in item.cells.iter().enumerate() {
         let selected = screen.grid().is_selected_in_view(item.row, col);
-        let background = cell_bg(paint, cell, selected);
+        let found = paint.found.at(item.row, col);
+        let background = cell_bg(paint, cell, selected, found);
         match (run, background) {
             (Some((start, end, color)), Some(next)) if end == col && color == next => {
                 run = Some((start, col + 1, color));
@@ -33,10 +34,13 @@ pub(super) fn backgrounds(paint: &Paint, screen: &Screen, item: &RowCells) {
     flush(run);
 }
 
-fn cell_bg(paint: &Paint, cell: &Cell, selected: bool) -> Option<Rgba> {
+fn cell_bg(paint: &Paint, cell: &Cell, selected: bool, found: Option<bool>) -> Option<Rgba> {
     let (foreground, background) = shown_colors(paint, cell);
     if selected {
         return Some(foreground);
+    }
+    if let Some(current) = found {
+        return Some(paint.theme.found(current));
     }
     (background != paint.theme.terminal).then_some(background)
 }

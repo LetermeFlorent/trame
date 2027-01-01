@@ -9,6 +9,7 @@ mod paste;
 mod quit;
 mod restarts;
 mod saved;
+mod search;
 pub mod sessions;
 mod settings;
 mod setup;
@@ -36,6 +37,7 @@ pub use grids::{FALLBACK_GRID, Grids};
 pub use hosts::{HostForm, written_by_hand};
 pub use paste::PendingPaste;
 pub use restarts::Restarts;
+pub use search::Finder;
 pub use sessions::{Leaving, Sessions, ShellStart, Waiting};
 pub use setup::DeskSetup;
 use tabs::Starting;
@@ -56,6 +58,7 @@ pub struct Desk {
     pub update: UpdateState,
     pub restarts: Restarts,
     pub closing: Option<Closing>,
+    pub finder: Finder,
     alerts: Alerts,
     quit: Option<Quit>,
     starting: Vec<Starting>,

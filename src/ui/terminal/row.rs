@@ -28,6 +28,8 @@ pub(super) fn draw_backgrounds(scene: &mut Scene, grid: &GridPaint, row: &RowPai
     for (col, cell) in row.cells.iter().enumerate() {
         let background = if (paint.selected)(row.row, col) {
             Some(theme.selection)
+        } else if let Some(current) = paint.screen.found.at(row.row, col) {
+            Some(theme.found(current))
         } else {
             let (_, background) = style::colors(theme, cell);
             (background != theme.terminal).then_some(background)
@@ -113,8 +115,11 @@ fn glyph_color(grid: &GridPaint, row: &RowPaint, col: usize, cell: &Cell) -> Rgb
         row_index.is_some_and(|index| cursor.covers(index, col))
             && cursor.fills_cell(grid.paint.focused)
     });
+    let found = || grid.paint.screen.found.at(row.row, col) == Some(true);
     if under_cursor {
         grid.theme.terminal
+    } else if !(grid.paint.selected)(row.row, col) && found() {
+        grid.theme.found(true).ink()
     } else {
         style::colors(grid.theme, cell).0
     }

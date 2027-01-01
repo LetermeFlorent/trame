@@ -18,6 +18,7 @@ mod restarts;
 #[path = "../support/sandbox.rs"]
 mod sandbox;
 mod saved;
+mod search;
 mod sessions;
 mod settings;
 mod support;

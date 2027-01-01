@@ -14,7 +14,7 @@ use crate::theme::{Emblem, Swatch};
 pub use crate::workspace::EditTarget;
 use anchor::AnchorSpot;
 pub use anchor::EditAnchor;
-pub use entry::MenuEntry;
+pub use entry::{MenuEntry, command_name};
 pub use field::FieldFrame;
 pub(in crate::ui::frame) use field::place_field;
 use field::place_inline;

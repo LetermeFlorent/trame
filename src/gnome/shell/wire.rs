@@ -24,6 +24,7 @@ pub fn wire(ctx: &Rc<WindowCtx>) {
     wire_stats(ctx);
     watch_outside(ctx);
     wire_notices(ctx);
+    super::finder::wire(ctx);
 }
 
 fn wire_rows(ctx: &Rc<WindowCtx>) {

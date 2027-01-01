@@ -29,6 +29,7 @@ pub const ENGLISH_KEYS: KeyStrings = KeyStrings {
         "Show the side panel",
         "Copy",
         "Paste",
+        "Find",
         "Bigger text",
         "Smaller text",
         "Normal text size",

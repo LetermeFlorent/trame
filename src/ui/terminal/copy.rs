@@ -2,13 +2,14 @@ use std::sync::Arc;
 
 use super::{CursorPlace, drawn_rows};
 use crate::term::grid::{Row, Selection};
-use crate::term::{Screen, StoredImage};
+use crate::term::{Highlights, Screen, StoredImage};
 
 pub struct ScreenCopy {
     pub(super) rows: Vec<(isize, Row)>,
     pub(super) cols: usize,
     pub(super) cursor: Option<CursorPlace>,
     pub(super) caret: Option<CursorPlace>,
+    pub(super) found: Highlights,
     selection: Option<Selection>,
     first_line: u64,
     images: Vec<(u32, Arc<StoredImage>)>,
@@ -36,6 +37,7 @@ impl ScreenCopy {
             cols: grid.cols(),
             cursor: CursorPlace::locate(screen),
             caret: CursorPlace::caret(screen),
+            found: Highlights::of(screen, drawn_rows(screen, scroll)),
             selection: grid.selection().cloned(),
             first_line: grid.first_visible_line(),
             images,

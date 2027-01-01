@@ -119,6 +119,7 @@ impl Running {
             drag: None,
             editing: None,
             setting_field: None,
+            finding: Default::default(),
             menu: None,
             peek: false,
             settings: None,

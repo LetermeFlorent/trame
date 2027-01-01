@@ -15,6 +15,7 @@ const SIDEBAR_ICON: &str = "sidebar-show-symbolic";
 impl Shell {
     pub(super) fn label(&self, strings: &'static Strings) {
         self.strings.set(strings);
+        self.finder.label(strings);
         self.menu.set_menu_model(Some(&primary_menu(strings)));
         let named = |command| command_label(strings, command);
         self.toggle.set_tooltip_text(named(Command::ToggleSidebar));
@@ -51,6 +52,7 @@ pub fn command_label(strings: &Strings, command: Command) -> Option<&'static str
 pub fn primary_menu(strings: &Strings) -> gio::Menu {
     let windows = gio::Menu::new();
     windows.append(Some(strings.new_window), Some("app.new-window"));
+    windows.append(command_label(strings, Command::Find), Some("win.find"));
     let app = gio::Menu::new();
     app.append(Some(strings.settings), Some("app.preferences"));
     app.append(Some(strings.keys.tab), Some("app.shortcuts"));

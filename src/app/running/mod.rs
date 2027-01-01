@@ -1,5 +1,6 @@
 mod editing;
 mod effects;
+mod finding;
 mod frame;
 mod keys;
 mod lifecycle;
@@ -31,6 +32,7 @@ use super::notice::Notifier;
 use super::visibility::Visibility;
 use super::{AppEvent, window};
 use editing::{Editing, Menu};
+use finding::Finding;
 use frame::Loader;
 use keys::Memo;
 pub use lifecycle::WindowSetup;
@@ -58,6 +60,7 @@ pub struct Running {
     drag: Option<Drag>,
     editing: Option<Editing>,
     setting_field: Option<SettingField>,
+    finding: Finding,
     menu: Option<Menu>,
     peek: bool,
     settings: Option<SettingsState>,

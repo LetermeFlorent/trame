@@ -29,6 +29,8 @@ pub enum Icon {
     Window,
     Info,
     Fold { folded: bool },
+    Up,
+    Down,
     Emblem(Emblem),
 }
 
@@ -57,7 +59,8 @@ fn glyph(icon: Icon) -> Glyph {
         Icon::Window => Glyph::AppWindow,
         Icon::Info => Glyph::Info,
         Icon::Fold { folded: true } => Glyph::ChevronRight,
-        Icon::Fold { folded: false } => Glyph::ChevronDown,
+        Icon::Fold { folded: false } | Icon::Down => Glyph::ChevronDown,
+        Icon::Up => Glyph::ChevronUp,
         Icon::Emblem(emblem) => match emblem {
             Emblem::Grid | Emblem::Letters(_) | Emblem::Image(_) => Glyph::LayoutGrid,
             Emblem::Terminal => Glyph::Terminal,

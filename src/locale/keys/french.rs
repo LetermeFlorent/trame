@@ -29,6 +29,7 @@ pub const FRENCH_KEYS: KeyStrings = KeyStrings {
         "Afficher le panneau",
         "Copier",
         "Coller",
+        "Chercher",
         "Agrandir le texte",
         "Réduire le texte",
         "Texte à la taille normale",

@@ -119,6 +119,10 @@ impl PaneViews {
         }
     }
 
+    pub fn take_focus_back(&mut self) {
+        self.focused = None;
+    }
+
     fn focus(&mut self, active: Option<SessionId>) {
         if self.focused == active {
             return;

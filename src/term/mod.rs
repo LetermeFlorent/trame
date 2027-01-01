@@ -5,6 +5,7 @@ pub mod grid;
 pub mod images;
 pub mod modes;
 pub mod screen;
+pub mod search;
 pub mod vt;
 
 use std::time::Instant;
@@ -18,6 +19,7 @@ pub use grid::SelectionKind;
 pub use images::StoredImage;
 pub use modes::Modes;
 pub use screen::{ReportedColors, Screen};
+pub use search::{Found, Highlights, Step, Tally};
 
 pub const DEFAULT_HISTORY: usize = 10_000;
 pub const MAX_CLIPBOARD_BYTES: usize = 256 * 1024;

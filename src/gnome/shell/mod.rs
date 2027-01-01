@@ -1,4 +1,5 @@
 mod edge;
+pub mod finder;
 mod header;
 mod loader;
 mod notices;
@@ -13,6 +14,7 @@ use adw::prelude::*;
 use trame::locale::Strings;
 use trame::ui::PanelSide;
 
+pub use finder::FindBar;
 pub use header::command_label;
 pub use notices::{Notices, sentence};
 pub use scaled::zoom_of;
@@ -32,6 +34,7 @@ pub struct Shell {
     pub toggle: gtk::ToggleButton,
     pub syncing: Cell<bool>,
     pub notices: Notices,
+    pub finder: FindBar,
     pub confirm: RefCell<Option<adw::AlertDialog>>,
     pub edge: gtk::Box,
     loader: loader::Loader,
@@ -57,6 +60,8 @@ impl Shell {
         } = header::header_bar();
         let notices = Notices::new(content, notice);
         let view = notices.view(&bar);
+        let finder = FindBar::new();
+        view.add_top_bar(&finder.bar);
         let sidebar = Sidebar::new(env!("CARGO_PKG_NAME"));
         let split = edge::side_split(&sidebar, &view);
         let edge = edge::edge();
@@ -74,6 +79,7 @@ impl Shell {
             toggle,
             syncing: Cell::new(false),
             notices,
+            finder,
             confirm: RefCell::new(None),
             edge,
             loader,
@@ -98,6 +104,7 @@ impl Shell {
         self.sync_width(&desk.workspace);
         self.notices
             .sync(desk, &self.sidebar.notice, self.toggle.is_active());
+        self.finder.sync(desk);
         self.sidebar.sync(s);
         self.syncing.set(false);
         self.loader.ready();

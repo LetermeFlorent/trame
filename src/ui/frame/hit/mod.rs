@@ -6,7 +6,7 @@ use crate::preferences::FormField;
 use crate::session::SessionId;
 use crate::theme::{Emblem, Swatch};
 use crate::ui::frame::{
-    BarPart, FormAction, FrameLayout, ListControl, MenuEntry, PickerPart, SettingControl,
+    BarPart, FindPart, FormAction, FrameLayout, ListControl, MenuEntry, PickerPart, SettingControl,
     SidebarItem,
 };
 use crate::ui::metrics::UiMetrics;
@@ -52,6 +52,7 @@ pub enum Hit {
     SplitDown(PaneId),
     Divider(usize),
     Terminal(PaneId),
+    Find(FindPart),
     Disconnect(SessionId),
     EditField,
     EditStrip,
@@ -136,10 +137,11 @@ impl FrameLayout {
         if let Some(index) = self.divider_at(point) {
             return Some(Hit::Divider(index));
         }
-        self.panes
-            .iter()
-            .find(|pane| pane.rect.contains(point))
-            .map(|pane| hit_pane(pane, point))
+        let finder = self.finder.as_ref().and_then(|finder| finder.hit(point));
+        finder.or_else(|| {
+            let pane = self.panes.iter().find(|pane| pane.rect.contains(point))?;
+            Some(hit_pane(pane, point))
+        })
     }
 
     pub fn divider_at(&self, point: Point) -> Option<usize> {

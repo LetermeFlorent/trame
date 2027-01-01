@@ -84,6 +84,7 @@ fn draw_overlays(
     sources: &FrameSources,
 ) {
     let frame = sources.frame;
+    chrome::draw_finder(scene, text, input);
     chrome::draw_editor(scene, text, input);
     chrome::draw_settings(scene, text, input);
     chrome::draw_menu(scene, text, input);

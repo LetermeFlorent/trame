@@ -87,6 +87,9 @@ impl Running {
 
     pub(super) fn mouse_button(&mut self, exiting: bool, state: ElementState, button: MouseButton) {
         self.fold_peek(state);
+        if state == ElementState::Pressed {
+            self.find_press(self.hit_under_pointer());
+        }
         if self.closing_button(state)
             || self.picture_button(state, button)
             || self.menu_button(exiting, state, button)

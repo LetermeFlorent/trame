@@ -27,6 +27,7 @@ pub const NAMES: [&str; ACTIONS.len()] = [
     "toggle-sidebar",
     "copy",
     "paste",
+    "find",
     "font-bigger",
     "font-smaller",
     "font-reset",

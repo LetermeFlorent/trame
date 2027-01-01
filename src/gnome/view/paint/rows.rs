@@ -5,8 +5,8 @@ use std::mem;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use gtk::{graphene, gsk};
-use trame::term::Screen;
 use trame::term::grid::Grid;
+use trame::term::{Highlights, Screen};
 use trame::theme::Theme;
 use trame::ui::terminal::CursorPlace;
 use trame::ui::terminal::links::LinkSpan;
@@ -78,7 +78,10 @@ pub fn drawn(
 ) -> Vec<Drawn> {
     let keys: Vec<u64> = rows
         .iter()
-        .map(|item| key(screen.grid(), item, row_links(paint, item.row), block))
+        .map(|item| {
+            let links = row_links(paint, item.row);
+            key(screen.grid(), item, links, paint.found, block)
+        })
         .collect();
     let mut cache = paint.view.imp().rows.borrow_mut();
     cache.frame(&keys, |index| {
@@ -112,7 +115,13 @@ fn node(paint: &Paint, draw: impl FnOnce(&Paint)) -> Option<gsk::RenderNode> {
     snapshot.to_node()
 }
 
-fn key(grid: &Grid, item: &RowCells, links: &[LinkSpan], block: Option<CursorPlace>) -> u64 {
+fn key(
+    grid: &Grid,
+    item: &RowCells,
+    links: &[LinkSpan],
+    found: &Highlights,
+    block: Option<CursorPlace>,
+) -> u64 {
     let mut hasher = DefaultHasher::new();
     item.cells.hash(&mut hasher);
     if let Some(line) = grid.view_row(item.row) {
@@ -125,6 +134,11 @@ fn key(grid: &Grid, item: &RowCells, links: &[LinkSpan], block: Option<CursorPla
         (0..item.cells.len())
             .filter(|col| grid.is_selected_in_view(item.row, *col))
             .for_each(|col| (SELECTED, col).hash(&mut hasher));
+    }
+    if !found.is_empty() {
+        (0..item.cells.len())
+            .filter_map(|col| Some((col, found.at(item.row, col)?)))
+            .for_each(|place| place.hash(&mut hasher));
     }
     let covered = |place: &CursorPlace| isize::try_from(place.row) == Ok(item.row);
     let under = block.filter(covered);

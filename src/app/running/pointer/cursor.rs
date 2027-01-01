@@ -1,7 +1,7 @@
 use winit::window::CursorIcon;
 
 use trame::ui::Hit;
-use trame::ui::frame::PickerPart;
+use trame::ui::frame::{FindPart, PickerPart};
 use trame::workspace::{Axis, Divider};
 
 use crate::app::window;
@@ -26,13 +26,18 @@ fn cursor_for(hit: Option<Hit>, dividers: &[Divider]) -> CursorIcon {
             .map_or(CursorIcon::Default, |divider| divider_cursor(divider.axis)),
         Some(Hit::SidebarEdge) => CursorIcon::ColResize,
         Some(
-            Hit::Terminal(_) | Hit::EditField | Hit::FormField(_) | Hit::Picker(PickerPart::Field),
+            Hit::Terminal(_)
+            | Hit::EditField
+            | Hit::FormField(_)
+            | Hit::Find(FindPart::Field)
+            | Hit::Picker(PickerPart::Field),
         ) => CursorIcon::Text,
         None
         | Some(
             Hit::TitleBar
             | Hit::Sidebar
             | Hit::TabBar(_)
+            | Hit::Find(FindPart::Bar)
             | Hit::EditStrip
             | Hit::SettingsPanel
             | Hit::Menu

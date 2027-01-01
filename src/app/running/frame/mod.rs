@@ -107,6 +107,7 @@ impl Running {
         self.frame = compute(&mut self.text, &layout, &mut self.motion, &title);
         self.mark_sessions();
         self.frame.blocked = self.loader.is_some();
+        self.place_finder();
         self.place_editor();
         self.place_menu();
         self.place_settings();

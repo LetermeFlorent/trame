@@ -54,14 +54,14 @@ impl MenuEntry {
             MenuEntry::Folder => strings.change_folder,
             MenuEntry::Ssh => strings.ssh_connection,
             MenuEntry::NewTab => strings.new_tab,
-            MenuEntry::SplitRight => action_label(strings, Command::SplitRight),
-            MenuEntry::SplitDown => action_label(strings, Command::SplitDown),
+            MenuEntry::SplitRight => command_name(strings, Command::SplitRight),
+            MenuEntry::SplitDown => command_name(strings, Command::SplitDown),
             MenuEntry::Close => strings.close,
         }
     }
 }
 
-fn action_label(strings: &Strings, command: Command) -> &'static str {
+pub fn command_name(strings: &Strings, command: Command) -> &'static str {
     ACTIONS
         .iter()
         .position(|known| *known == command)

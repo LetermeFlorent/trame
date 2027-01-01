@@ -1,7 +1,7 @@
 use crate::input::Command;
 use crate::workspace::Edge;
 
-const ACTION_COUNT: usize = 23;
+const ACTION_COUNT: usize = 24;
 
 const TABLE: [(Command, &str); ACTION_COUNT] = [
     (Command::NewTab, "new_tab"),
@@ -20,6 +20,7 @@ const TABLE: [(Command, &str); ACTION_COUNT] = [
     (Command::ToggleSidebar, "toggle_sidebar"),
     (Command::Copy, "copy"),
     (Command::Paste, "paste"),
+    (Command::Find, "find"),
     (Command::FontBigger, "font_bigger"),
     (Command::FontSmaller, "font_smaller"),
     (Command::FontReset, "font_reset"),

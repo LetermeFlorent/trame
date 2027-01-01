@@ -1,5 +1,6 @@
 mod connect;
 mod editor;
+mod finder;
 mod loader;
 mod menu;
 mod offline;
@@ -10,6 +11,7 @@ mod settings;
 mod tooltip;
 
 pub use editor::draw_editor;
+pub use finder::draw_finder;
 pub use loader::{LoaderProgress, LoaderView, draw_loader};
 pub use menu::draw_menu;
 pub use offline::draw_offline;

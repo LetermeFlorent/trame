@@ -75,6 +75,10 @@ Closing the window, or an instance from its cross in the side bar, while it hold
 
 Pasting text that holds a line break asks first, because a shell runs each line as soon as it arrives. The question shows the first three lines and how many there are in all. It does not come up when the program in the tab has turned on bracketed paste, which marks the pasted text so the program does not run it on its own. trame removes control characters from every paste, keeping tabs and line breaks, and asks as well when the clipboard held some. Enter or Paste sends the text; Escape, Cancel, the cross or a click outside drops it. The switch "Ask before pasting several lines", on by default, turns the question off. Ctrl+V in a terminal also pastes the paths of files copied in a file manager, separated by a space and in double quotes when they hold one, and, when the clipboard holds only a picture such as a screenshot, the path of a PNG that trame saves in the temporary folder under trame/captures and clears after 7 days.
 
+## Find a word
+
+`Ctrl+Shift+F` (`Cmd+F` on macOS) opens a search field over the active tab. Type a word and trame marks it everywhere in the text the tab still holds, above the screen included, then goes to the lowest one. The count next to the field says which one you are on and how many there are. Enter or the up arrow climbs to the one before, Shift+Enter or the down arrow comes back down, and the two buttons do the same. Capital letters and accents make no difference: "ete" finds "Été". A word cut in two by the edge of the pane is found too. Escape or the cross closes the field and gives the keys back to the shell.
+
 ## Settings
 
 The Settings button at the bottom of the side bar (a gear with a tooltip when the bar is folded) opens the settings window in the middle of the screen. It has five tabs, and Escape, the cross or a click outside closes it.
@@ -171,6 +175,7 @@ These are the Windows and Linux bindings, as they come out of the box.
 | Show or hide the side bar | `Ctrl+Shift+B` |
 | Copy | `Ctrl+Shift+C`, and `Ctrl+C` on Windows |
 | Paste | `Ctrl+Shift+V` or `Shift+Insert`, and `Ctrl+V` on Windows |
+| Find a word | `Ctrl+Shift+F` |
 | Next and previous tab | `Ctrl+Tab` and `Ctrl+Shift+Tab`, or `Ctrl+PageDown` and `Ctrl+PageUp` |
 | Next and previous instance | `Ctrl+Shift+PageDown` and `Ctrl+Shift+PageUp` |
 | Move to the pane on that side | `Ctrl+Alt+Arrow` |

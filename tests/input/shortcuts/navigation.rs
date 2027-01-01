@@ -110,6 +110,16 @@ fn cycles_tabs_and_instances() {
 }
 
 #[test]
+fn finds_with_shift_and_leaves_the_plain_control_key_to_the_shell() {
+    let find = |platform, modifiers| press(platform, modifiers, character("f"), KeyCode::KeyF);
+    for platform in [Platform::Windows, Platform::Linux] {
+        assert_eq!(find(platform, CONTROL | SHIFT), Some(Command::Find));
+        assert_eq!(find(platform, CONTROL), None);
+    }
+    assert_eq!(find(Platform::Mac, LOGO), Some(Command::Find));
+}
+
+#[test]
 fn scrolls_and_pastes_from_the_keyboard() {
     let windows = Platform::Windows;
     assert_eq!(

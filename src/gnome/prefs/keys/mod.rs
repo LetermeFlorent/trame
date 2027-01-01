@@ -17,7 +17,7 @@ use super::rows::RowSync;
 use super::{group, icon_button, page};
 use crate::gnome::window::WindowCtx;
 
-const GROUPS: [Range<usize>; 6] = [0..4, 4..7, 7..14, 14..16, 16..19, 19..ACTIONS.len()];
+const GROUPS: [Range<usize>; 6] = [0..4, 4..7, 7..14, 14..17, 17..20, 20..ACTIONS.len()];
 const PAGE_NAME: &str = "shortcuts";
 const ICON: &str = "preferences-desktop-keyboard-shortcuts-symbolic";
 

@@ -8,6 +8,7 @@ use super::{WindowCtx, pointer};
 use crate::gnome::input::clipboard::{copy_active, paste_into_terminal};
 use crate::gnome::input::keys::DecodedKey;
 use crate::gnome::input::{CaptureOutcome, handle_capture_key, update_modifiers};
+use crate::gnome::shell::finder;
 
 pub fn attach(ctx: &Rc<WindowCtx>) {
     attach_keys(ctx);
@@ -55,6 +56,16 @@ pub fn handle_outcome(ctx: &Rc<WindowCtx>, outcome: CaptureOutcome) -> glib::Pro
         }
         CaptureOutcome::ClosePicture => {
             ctx.picture.close();
+            glib::Propagation::Stop
+        }
+        CaptureOutcome::Find => {
+            finder::open(ctx);
+            glib::Propagation::Stop
+        }
+        CaptureOutcome::Copy if ctx.shell.finder.edits(&ctx.window, "clipboard.copy") => {
+            glib::Propagation::Stop
+        }
+        CaptureOutcome::Paste if ctx.shell.finder.edits(&ctx.window, "clipboard.paste") => {
             glib::Propagation::Stop
         }
         CaptureOutcome::Copy => {

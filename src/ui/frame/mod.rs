@@ -1,4 +1,5 @@
 mod editor;
+mod finder;
 pub mod hit;
 mod label;
 mod marks;
@@ -9,8 +10,9 @@ mod titlebar;
 pub use editor::{
     ColorsView, EditAnchor, EditKind, EditTarget, EditorFrame, EditorRequest, EmblemSlot,
     EmblemView, FieldFrame, FormAction, FormButton, FormFrame, FormRow, MenuEntry, MenuFrame,
-    MenuRequest, PickerFrame, PickerPart, PickerView, SECRET_MASK, SwatchSlot,
+    MenuRequest, PickerFrame, PickerPart, PickerView, SECRET_MASK, SwatchSlot, command_name,
 };
+pub use finder::{FindPart, FinderFrame, FinderRequest};
 pub use label::{fit_label, fit_label_start, fit_text_start};
 pub use panes::{HostBadge, PaneFrame, TabFrame};
 pub use sidebar::{
@@ -63,6 +65,7 @@ pub struct FrameLayout {
     pub content: Rect,
     pub panes: Vec<PaneFrame>,
     pub dividers: Vec<Divider>,
+    pub finder: Option<FinderFrame>,
     pub editor: Option<EditorFrame>,
     pub menu: Option<MenuFrame>,
     pub settings: Option<SettingsFrame>,
@@ -109,6 +112,7 @@ impl FrameLayout {
             content,
             panes,
             dividers,
+            finder: None,
             editor: None,
             menu: None,
             settings: None,

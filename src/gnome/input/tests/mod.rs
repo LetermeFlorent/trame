@@ -72,7 +72,14 @@ fn keymap_combos_become_gdk_accels() {
         Some((gdk::Key::t, ctrl_shift))
     );
     let page_up = (gdk::Key::Page_Up, gdk::ModifierType::SHIFT_MASK);
-    assert_eq!(accel_of(&keymap.keys(19)[0]), Some(page_up));
+    let keys_of = |command| {
+        let action = ACTIONS.iter().position(|known| *known == command);
+        keymap.keys(action.expect("a known command"))
+    };
+    let page = keys_of(Command::ScrollPageUp);
+    assert_eq!(accel_of(&page[0]), Some(page_up));
+    let find = keys_of(Command::Find);
+    assert_eq!(accel_of(&find[0]), Some((gdk::Key::f, ctrl_shift)));
     let all = (0..ACTIONS.len()).flat_map(|action| keymap.keys(action));
     assert!(all.into_iter().all(|combo| accel_of(&combo).is_some()));
 }

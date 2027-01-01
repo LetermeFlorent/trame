@@ -17,6 +17,7 @@ impl Desk {
         effects.append(match command {
             Command::Copy
             | Command::Paste
+            | Command::Find
             | Command::ScrollPageUp
             | Command::ScrollPageDown
             | Command::ScrollTop

@@ -106,6 +106,9 @@ impl Row {
     }
 
     pub fn trim(&mut self) {
+        if self.wrapped {
+            return;
+        }
         let kept = self.marked_width();
         while self.cells.len() > kept && self.cells.last() == Some(&Cell::default()) {
             self.cells.pop();

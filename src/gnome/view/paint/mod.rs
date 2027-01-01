@@ -15,7 +15,7 @@ use gtk::graphene;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use trame::geometry::Rect;
-use trame::term::{CursorShape, Screen};
+use trame::term::{CursorShape, Highlights, Screen};
 use trame::theme::Theme;
 use trame::ui::terminal::drawn_rows;
 use trame::ui::terminal::links::LinkSpan;
@@ -34,6 +34,7 @@ pub struct Paint<'a> {
     pub theme: &'a Theme,
     pub metrics: &'a Metrics,
     pub links: &'a [LinkSpan],
+    pub found: &'a Highlights,
     pub session_id: u64,
     pub bounds: Rect,
     pub bold_is_bright: bool,
@@ -74,12 +75,14 @@ pub fn draw(view: &TermView, snapshot: &gtk::Snapshot) {
         } else {
             &[]
         };
+        let found = Highlights::of(terminal.screen(), range.clone());
         let paint = Paint {
             view,
             snapshot,
             theme: &theme,
             metrics: &metrics,
             links,
+            found: &found,
             session_id: id.0,
             bounds: pixels,
             bold_is_bright,

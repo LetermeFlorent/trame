@@ -9,7 +9,7 @@ use crate::theme::{Appearance, Theme};
 use crate::workspace::Workspace;
 
 use super::alerts::Alerts;
-use super::{Desk, Restarts, Sessions, UpdateState};
+use super::{Desk, Finder, Restarts, Sessions, UpdateState};
 
 pub struct DeskSetup {
     pub preferences: Preferences,
@@ -44,6 +44,7 @@ impl Desk {
             update: UpdateState::default(),
             restarts: Restarts::default(),
             closing: None,
+            finder: Finder::default(),
             alerts: Alerts::default(),
             quit: None,
             starting: Vec::new(),

@@ -13,6 +13,7 @@ use super::dispatch::status::ProgramStatus;
 use super::grid::Grid;
 use super::images::ImageStore;
 use super::modes::Modes;
+use super::search::Search;
 
 pub use view::{CursorView, ReportedColors};
 
@@ -44,6 +45,7 @@ pub struct Screen {
     pub(crate) links: Links,
     pub(crate) images: ImageStore,
     pub(crate) replaying: bool,
+    pub(crate) search: Option<Search>,
 }
 
 impl Screen {
@@ -75,6 +77,7 @@ impl Screen {
             links: Links::default(),
             images: ImageStore::default(),
             replaying: false,
+            search: None,
         }
     }
 
@@ -115,6 +118,7 @@ impl Screen {
         fresh.clipboard_writes = self.clipboard_writes;
         fresh.responses = std::mem::take(&mut self.responses);
         fresh.replaying = self.replaying;
+        fresh.search = self.search.take();
         *self = fresh;
     }
 

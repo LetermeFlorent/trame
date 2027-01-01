@@ -30,6 +30,7 @@ impl Running {
         match command {
             Command::Copy => self.copy_shortcut(),
             Command::Paste => self.paste(),
+            Command::Find => self.open_find(),
             Command::ScrollPageUp => self.scroll_active(Scroll::Pages(1)),
             Command::ScrollPageDown => self.scroll_active(Scroll::Pages(-1)),
             Command::ScrollTop => self.scroll_active(Scroll::Top),

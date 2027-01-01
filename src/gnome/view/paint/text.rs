@@ -16,7 +16,7 @@ use super::Paint;
 use super::boxes::{SnapshotPen, light_width};
 use super::strips::RowCells;
 use glyphs::draw_text;
-use style::{Style, decorate, style};
+use style::{Over, Style, decorate, style};
 
 const NUL_CHAR: char = '\0';
 
@@ -40,12 +40,9 @@ pub fn draw_row(paint: &Paint, screen: &Screen, item: &RowCells, block: Option<C
             flush(paint, item.y, run.take());
             continue;
         }
-        let under = usize::try_from(item.row)
-            .ok()
-            .is_some_and(|r| block.is_some_and(|place| place.covers(r, col)));
         let linked = links.iter().any(|span| span.covers(col));
-        let selected = screen.grid().is_selected_in_view(item.row, col);
-        let next_style = style(paint, cell, under, linked, selected);
+        let over = over_cell(paint, screen, (item.row, col), block);
+        let next_style = style(paint, cell, over, linked);
         let columns = usize::from(cell.columns());
         if is_drawn(cell.ch) && !cell.flags.contains(Flags::HIDDEN) {
             flush(paint, item.y, run.take());
@@ -66,6 +63,26 @@ pub fn draw_row(paint: &Paint, screen: &Screen, item: &RowCells, block: Option<C
         place(paint, item.y, &mut run, next);
     }
     flush(paint, item.y, run);
+}
+
+fn over_cell(
+    paint: &Paint,
+    screen: &Screen,
+    at: (isize, usize),
+    block: Option<CursorPlace>,
+) -> Over {
+    let (row, col) = at;
+    let under =
+        usize::try_from(row).is_ok_and(|row| block.is_some_and(|place| place.covers(row, col)));
+    if under {
+        Over::Cursor
+    } else if screen.grid().is_selected_in_view(row, col) {
+        Over::Selection
+    } else if paint.found.at(row, col) == Some(true) {
+        Over::Found
+    } else {
+        Over::Nothing
+    }
 }
 
 fn draw_box(paint: &Paint, area: graphene::Rect, ch: char, color: Rgba) -> bool {

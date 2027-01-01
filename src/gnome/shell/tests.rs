@@ -1,13 +1,16 @@
 use adw::prelude::*;
+use gtk::gdk;
 use trame::display::Density;
 use trame::host::pending::Offer;
 use trame::host::update::UpdateStatus;
 use trame::input::ACTIONS;
 use trame::locale::Language;
+use trame::term::Step;
 use trame::ui::{SidebarMode, UiMetrics};
 
 use super::Shell;
 use super::edge::resize;
+use super::finder::direction;
 use super::header::{command_label, header_bar, primary_menu};
 use super::notices::{news, progress, sentence};
 use super::scaled::{inner, outer, surface_css};
@@ -29,10 +32,27 @@ fn primary_menu_follows_gnome_order() {
         .map(|s| actions_of(&s))
         .collect();
     let expected = [
-        vec!["app.new-window"],
+        vec!["app.new-window", "win.find"],
         vec!["app.preferences", "app.shortcuts", "app.about"],
     ];
     assert_eq!(sections, expected);
+}
+
+#[test]
+fn the_keys_of_the_search_bar_climb_or_come_down() {
+    let none = gdk::ModifierType::empty();
+    let shift = gdk::ModifierType::SHIFT_MASK;
+    for (key, held, towards) in [
+        (gdk::Key::Return, none, Some(Step::Older)),
+        (gdk::Key::KP_Enter, none, Some(Step::Older)),
+        (gdk::Key::Return, shift, Some(Step::Newer)),
+        (gdk::Key::Up, none, Some(Step::Older)),
+        (gdk::Key::Down, none, Some(Step::Newer)),
+        (gdk::Key::a, none, None),
+        (gdk::Key::Left, none, None),
+    ] {
+        assert_eq!(direction(key, held), towards, "{key:?}");
+    }
 }
 
 #[test]

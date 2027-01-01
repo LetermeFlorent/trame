@@ -38,10 +38,11 @@ pub(super) enum Glyph {
     Cog,
     ChevronDown,
     ChevronRight,
+    ChevronUp,
 }
 
 impl Glyph {
-    pub(super) const ALL: [Glyph; 26] = [
+    pub(super) const ALL: [Glyph; 27] = [
         Glyph::PanelLeftClose,
         Glyph::PanelLeftOpen,
         Glyph::Plus,
@@ -68,6 +69,7 @@ impl Glyph {
         Glyph::Cog,
         Glyph::ChevronDown,
         Glyph::ChevronRight,
+        Glyph::ChevronUp,
     ];
 
     pub(super) fn source(self) -> &'static [Element] {

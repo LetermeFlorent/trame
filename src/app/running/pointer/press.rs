@@ -103,6 +103,7 @@ impl Running {
                 self.split_pane(exiting, pane, shift);
             }
             Hit::SplitDown(pane) => self.split_pane(exiting, pane, true),
+            Hit::Find(part) => self.find_click(part),
             _ => {}
         }
     }

@@ -35,6 +35,7 @@ fn update(ctx: &Rc<WindowCtx>, redraw: bool) {
     ctx.updated.set(Instant::now());
     sync_geometry(ctx);
     raise_if_asked(ctx);
+    ctx.state.borrow_mut().desk.follow_search();
     sync_panes_and_chrome(ctx, redraw);
     confirm::sync(ctx);
     weaving::follow(ctx);

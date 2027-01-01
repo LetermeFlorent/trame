@@ -63,6 +63,7 @@ pub fn default_keys(platform: Platform) -> Vec<Vec<Combo>> {
         primary('b'),
     ]);
     keys.extend(clipboard(&layout));
+    keys.push(primary('f'));
     keys.extend(font(layout.font));
     keys.extend([
         vec![named(SHIFT, NamedKey::PageUp)],

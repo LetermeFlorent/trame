@@ -26,6 +26,7 @@ impl Desk {
     }
 
     pub fn tear_tab(&mut self, tab: SessionId) -> Outcome<Option<TornTab>> {
+        self.release_search();
         let Some(mark) = self.workspace.take_tab(tab) else {
             return Outcome {
                 value: None,
@@ -45,6 +46,7 @@ impl Desk {
     }
 
     pub fn give_instance(&mut self, id: InstanceId) -> Outcome<Option<MovedInstance>> {
+        self.release_search();
         let Some(moving) = self.workspace.take_instance(id) else {
             return Outcome {
                 value: None,

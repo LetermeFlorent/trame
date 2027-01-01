@@ -10,6 +10,14 @@ use crate::gnome::view::theme::fill;
 const BRIGHT_OFFSET: u8 = 8;
 const DOUBLE_GAP: f32 = 2.0;
 
+#[derive(Clone, Copy)]
+pub enum Over {
+    Cursor,
+    Selection,
+    Found,
+    Nothing,
+}
+
 #[derive(Clone, Copy, PartialEq)]
 pub struct Style {
     pub color: Rgba,
@@ -45,19 +53,14 @@ pub fn shown_colors(paint: &Paint, cell: &Cell) -> (Rgba, Rgba) {
     colors(paint.theme, &shown)
 }
 
-pub fn style(
-    paint: &Paint,
-    cell: &Cell,
-    under_cursor: bool,
-    linked: bool,
-    selected: bool,
-) -> Style {
+pub fn style(paint: &Paint, cell: &Cell, over: Over, linked: bool) -> Style {
     let (fg, bg) = shown_colors(paint, cell);
     Style {
-        color: match (under_cursor, selected) {
-            (true, _) => paint.theme.terminal.with_alpha(1.0),
-            (false, true) => bg.with_alpha(1.0),
-            (false, false) => fg,
+        color: match over {
+            Over::Cursor => paint.theme.terminal.with_alpha(1.0),
+            Over::Selection => bg.with_alpha(1.0),
+            Over::Found => paint.theme.found(true).ink(),
+            Over::Nothing => fg,
         },
         bold: cell.flags.contains(Flags::BOLD),
         italic: cell.flags.contains(Flags::ITALIC),

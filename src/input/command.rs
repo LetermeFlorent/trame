@@ -10,6 +10,7 @@ pub enum Command {
     ToggleSidebar,
     Copy,
     Paste,
+    Find,
     NextTab,
     PreviousTab,
     NextInstance,

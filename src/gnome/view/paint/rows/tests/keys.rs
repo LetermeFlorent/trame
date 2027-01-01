@@ -1,4 +1,4 @@
-use trame::term::{CursorShape, SelectionKind, Terminal};
+use trame::term::{CursorShape, Highlights, SelectionKind, Step, Terminal};
 use trame::ui::terminal::CursorPlace;
 use trame::ui::terminal::links::{LinkKind, LinkSpan};
 
@@ -36,6 +36,7 @@ fn showing(text: &str) -> Terminal {
 
 fn keys(terminal: &Terminal, links: &[LinkSpan], block: Option<CursorPlace>) -> Vec<u64> {
     let grid = terminal.screen().grid();
+    let found = Highlights::of(terminal.screen(), 0..ROWS as isize);
     let rows = (0..ROWS as isize).map(|row| {
         let item = RowCells {
             row,
@@ -43,7 +44,7 @@ fn keys(terminal: &Terminal, links: &[LinkSpan], block: Option<CursorPlace>) -> 
             cells: grid.view_row(row).expect("a row").cells(),
         };
         let links: Vec<LinkSpan> = links.iter().filter(|l| l.row == row).cloned().collect();
-        key(grid, &item, &links, block)
+        key(grid, &item, &links, &found, block)
     });
     rows.collect()
 }
@@ -137,4 +138,19 @@ fn a_selection_draws_only_its_row_again() {
         let selected = keys(&selected, &[], None);
         assert_eq!(changed(&case.plain, &selected), wanted, "{}", case.seed);
     });
+}
+
+#[test]
+fn a_found_word_draws_its_rows_again_and_a_step_only_the_two_it_touches() {
+    let text = "one\r\ntwo\r\none\r\ntwo\r\none";
+    let plain = keys(&showing(text), &[], None);
+    let mut searched = showing(text);
+    searched.screen_mut().search("one");
+    let found = keys(&searched, &[], None);
+    assert_eq!(changed(&plain, &found), [0, 2, 4]);
+    searched.screen_mut().step_search(Step::Older);
+    let stepped = keys(&searched, &[], None);
+    assert_eq!(changed(&found, &stepped), [2, 4]);
+    searched.screen_mut().stop_search();
+    assert_eq!(keys(&searched, &[], None), plain);
 }

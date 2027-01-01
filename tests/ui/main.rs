@@ -2,6 +2,7 @@ mod bars;
 mod boxes;
 mod drop;
 mod editor;
+mod finder;
 mod logo;
 mod motion;
 mod overlay;

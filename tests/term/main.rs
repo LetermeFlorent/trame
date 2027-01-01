@@ -6,7 +6,10 @@ mod marks;
 #[cfg(unix)]
 #[path = "../support/private_state.rs"]
 mod private_state;
+#[path = "../support/random.rs"]
+mod random;
 mod scrolling;
+mod searching;
 mod selection;
 mod vt;
 

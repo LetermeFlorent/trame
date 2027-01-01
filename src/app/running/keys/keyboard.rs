@@ -23,6 +23,7 @@ impl Running {
             || self.menu_key(exiting, event)
             || self.editing_key(event)
             || self.settings_key(event)
+            || self.find_key(event)
         {
             return;
         }
