@@ -3,6 +3,14 @@ mod slot;
 
 use std::fs;
 use std::io;
+#[cfg(unix)]
+use std::{
+    os::unix::process::CommandExt,
+    process::Command,
+    sync::atomic::{AtomicBool, Ordering},
+    thread,
+    time::Duration,
+};
 
 use trame::host::persist::{Role, load_from};
 use trame::preferences::Preferences;
@@ -10,6 +18,9 @@ use trame::session::Transcripts;
 use trame::workspace::{Snapshot, TabSnapshot, Workspace};
 
 use crate::scratch::Scratch;
+
+#[cfg(unix)]
+const ROUNDS: usize = 200;
 
 fn claim(scratch: &Scratch) -> Role {
     Role::claim(Some(scratch.path().to_owned()))
@@ -67,6 +78,42 @@ fn a_restart_that_does_not_start_keeps_the_session_files() {
     assert!(started.is_err());
     assert!(role.owns());
     assert!(!claim(&scratch).owns());
+}
+
+#[test]
+#[cfg(unix)]
+fn a_program_starting_at_the_same_time_never_keeps_the_session_files() {
+    let scratch = Scratch::new("persist-busy");
+    let done = AtomicBool::new(false);
+    let lost = thread::scope(|scope| {
+        for _ in 0..4 {
+            scope.spawn(|| {
+                while !done.load(Ordering::Relaxed) {
+                    let mut program = Command::new("/bin/sh");
+                    unsafe { program.args(["-c", ":"]).pre_exec(slow) };
+                    assert!(program.status().expect("a program").success());
+                }
+            });
+        }
+        let lost = (0..ROUNDS)
+            .filter(|_| {
+                let mut role = claim(&scratch);
+                let owned = role.owns();
+                let _ = role.hand_over(|| Err(io::Error::other("no next process")));
+                thread::sleep(Duration::from_millis(1));
+                !owned || !role.owns()
+            })
+            .count();
+        done.store(true, Ordering::Relaxed);
+        lost
+    });
+    assert_eq!(lost, 0, "of {ROUNDS}");
+}
+
+#[cfg(unix)]
+fn slow() -> io::Result<()> {
+    thread::sleep(Duration::from_millis(5));
+    Ok(())
 }
 
 #[test]

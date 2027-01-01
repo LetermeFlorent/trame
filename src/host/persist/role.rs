@@ -13,7 +13,7 @@ const LOCK_NAME: &str = "trame.lock";
 pub enum Role {
     Owner {
         folder: PathBuf,
-        _lock: Option<File>,
+        _lock: Option<Lock>,
     },
     Guest,
 }
@@ -67,7 +67,17 @@ impl Role {
     }
 }
 
-fn lock(folder: &Path) -> io::Result<File> {
+pub struct Lock(File);
+
+impl Drop for Lock {
+    fn drop(&mut self) {
+        if let Err(error) = self.0.unlock() {
+            log_error!("the session files could not be unlocked: {error}");
+        }
+    }
+}
+
+fn lock(folder: &Path) -> io::Result<Lock> {
     private_folder(folder)?;
     let file = OpenOptions::new()
         .read(true)
@@ -76,5 +86,5 @@ fn lock(folder: &Path) -> io::Result<File> {
         .truncate(false)
         .open(folder.join(LOCK_NAME))?;
     file.try_lock()?;
-    Ok(file)
+    Ok(Lock(file))
 }
