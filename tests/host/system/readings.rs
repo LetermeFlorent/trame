@@ -11,7 +11,7 @@ const LATER: Duration = Duration::from_secs(2);
 
 fn read(reader: &mut Reader, stat: Stat, now: Instant) -> Reading {
     let mut found = reader.read(&[stat], &WORDS, now);
-    assert_eq!(found.len(), 1, "{stat:?}");
+    assert!(!found.is_empty(), "{stat:?}");
     found.remove(0)
 }
 

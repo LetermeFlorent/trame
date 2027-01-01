@@ -11,9 +11,23 @@ pub struct Times {
     pub total: u64,
 }
 
-pub fn processor_times(stat: &str) -> Vec<Times> {
+impl Times {
+    pub fn with(self, more: Self) -> Self {
+        Self {
+            busy: self.busy.saturating_add(more.busy),
+            total: self.total.saturating_add(more.total),
+        }
+    }
+}
+
+pub fn processor_times(stat: &str) -> Vec<(Option<usize>, Times)> {
     let lines = stat.lines().take_while(|line| line.starts_with("cpu"));
-    lines.map(times).collect()
+    lines.map(|line| (core(line), times(line))).collect()
+}
+
+fn core(line: &str) -> Option<usize> {
+    let name = line.split_whitespace().next()?;
+    name.strip_prefix("cpu")?.parse().ok()
 }
 
 fn times(line: &str) -> Times {
@@ -71,20 +85,17 @@ pub fn network_bytes(devices: &str, only: Option<&str>) -> Option<[u64; 2]> {
     total
 }
 
-pub fn disk_bytes(diskstats: &str, real: impl Fn(&str) -> bool) -> Option<[u64; 2]> {
-    let mut total = None;
-    for line in diskstats.lines() {
-        let fields: Vec<&str> = line.split_whitespace().collect();
-        let count = |index: usize| fields.get(index)?.parse::<u64>().ok();
-        if !fields.get(2).is_some_and(|name| real(name)) {
-            continue;
-        }
-        if let (Some(read), Some(written)) = (count(5), count(9)) {
-            let bytes = [read, written].map(|sectors| sectors.saturating_mul(SECTOR));
-            add(&mut total, bytes);
-        }
-    }
-    total
+pub fn disk_bytes(diskstats: &str) -> impl Iterator<Item = (&str, [u64; 2])> {
+    diskstats.lines().filter_map(|line| {
+        let mut fields = line.split_whitespace().skip(2);
+        let name = fields.next()?;
+        let read: u64 = fields.nth(2)?.parse().ok()?;
+        let written: u64 = fields.nth(3)?.parse().ok()?;
+        Some((
+            name,
+            [read, written].map(|count| count.saturating_mul(SECTOR)),
+        ))
+    })
 }
 
 fn add(total: &mut Option<[u64; 2]>, more: [u64; 2]) {

@@ -1,6 +1,7 @@
-use std::path::Path;
+use std::path::PathBuf;
 use std::time::Instant;
 
+use super::pieces::Piece;
 use super::sources::number;
 use super::{Strain, Wording, share};
 
@@ -12,6 +13,7 @@ pub struct Found {
     pub text: String,
     pub levels: Vec<f32>,
     pub strain: Strain,
+    pub piece: Option<Piece>,
 }
 
 impl Found {
@@ -20,6 +22,7 @@ impl Found {
             text,
             levels: Vec::new(),
             strain: Strain::Calm,
+            piece: None,
         }
     }
 
@@ -28,6 +31,14 @@ impl Found {
             text,
             levels: vec![level],
             strain: Strain::of(level),
+            piece: None,
+        }
+    }
+
+    pub fn of(self, piece: &Option<Piece>) -> Self {
+        Self {
+            piece: piece.clone(),
+            ..self
         }
     }
 }
@@ -49,14 +60,21 @@ pub fn part(words: &Wording, used: f64, total: f64) -> Option<Found> {
     (total > 0.0).then(|| Found::level(text, share(used, total)))
 }
 
-pub fn heat(sensor: &Path, words: &Wording) -> Option<Found> {
-    let degrees = number(sensor)? / MILLI;
+pub fn heat(sensors: &[PathBuf], words: &Wording) -> Option<Found> {
+    let heats = sensors.iter().filter_map(|sensor| number(sensor));
+    let degrees = heats.reduce(f64::max)? / MILLI;
     let text = format!("{} °C", words.number(degrees, 0));
     Some(Found::level(text, share(degrees, HOTTEST)))
 }
 
+pub fn resting(words: &Wording) -> Found {
+    Found::level(words.resting.to_owned(), 0.0)
+}
+
+pub type Sample = ([u64; 2], Instant);
+
 pub fn traffic(
-    before: &mut Option<([u64; 2], Instant)>,
+    before: &mut Option<Sample>,
     bytes: [u64; 2],
     words: &Wording,
     now: Instant,

@@ -32,6 +32,7 @@ pub const ENGLISH_STATS: StatStrings = StatStrings {
         decimal: '.',
         units: ["B", "KB", "MB", "GB", "TB"],
         day: "d",
+        resting: "asleep",
     },
 };
 
@@ -60,5 +61,6 @@ pub const FRENCH_STATS: StatStrings = StatStrings {
         decimal: ',',
         units: ["o", "Ko", "Mo", "Go", "To"],
         day: "j",
+        resting: "en veille",
     },
 };
