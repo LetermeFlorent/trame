@@ -47,6 +47,25 @@ fn a_job_that_lets_nothing_out_still_gets_its_shell() {
     assert!(forgotten(&killed.tab));
 }
 
+fn widen(window: &mut Window) {
+    let size = if cfg!(windows) {
+        "mode con &"
+    } else {
+        "stty size;"
+    };
+    let told = (2..7).any(|round| {
+        let (question, answer) = sum(round, 1013);
+        window.spawned.pty.resize(WIDER).expect("resized");
+        window.seen.clear();
+        window.enter(&format!("{size} {question}"));
+        window.read_until(&answer);
+        [WIDER.rows, WIDER.cols]
+            .iter()
+            .all(|side| window.seen.contains(&side.to_string()))
+    });
+    assert!(told, "the shell kept its old size: {:?}", window.seen);
+}
+
 fn check_the_shell_goes_on(role: &str) {
     let killed = kill_a_window(role);
     assert!(is_alive(killed.shell), "the shell died with its window");
@@ -55,14 +74,7 @@ fn check_the_shell_goes_on(role: &str) {
     assert_eq!(window.shell(), killed.shell);
     assert!(window.seen.contains(&sum(SEEN.0, SEEN.1).1));
     window.compute(77, 1013);
-    window.spawned.pty.resize(WIDER).expect("resized");
-    window.enter(if cfg!(windows) {
-        "mode con"
-    } else {
-        "stty size"
-    });
-    window.read_until("37");
-    window.read_until("111");
+    widen(&mut window);
     window.spawned.pty.detach();
     drop(window);
     let mut again = rejoin_until(&killed.tab, "");

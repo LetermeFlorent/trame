@@ -67,9 +67,10 @@ pub fn keep() {
     ONCE.call_once(|| {
         thread::spawn(|| {
             thread::sleep(HANG);
-            eprintln!("a kept shell never answered");
+            let mut errors = io::stderr();
+            let _ = writeln!(errors, "a kept shell never answered");
             for (test, waiting) in &*waits() {
-                eprintln!("{test} {waiting}");
+                let _ = writeln!(errors, "{test} {waiting}");
             }
             process::abort();
         });
