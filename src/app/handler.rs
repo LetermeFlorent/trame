@@ -20,6 +20,7 @@ impl ApplicationHandler<AppEvent> for App {
             UserEvent::Update(status) => self.updated(event_loop, status),
             UserEvent::Call(Call::Open(folder)) => self.open_another(event_loop, folder),
             UserEvent::Call(Call::Tab(change)) => self.change_tab(&change),
+            UserEvent::ShowTab(tab) => self.show_tab(&tab),
             UserEvent::Session(id, event) => {
                 self.on(event_loop, id, |running| {
                     running.session_event(event_loop.exiting(), event)

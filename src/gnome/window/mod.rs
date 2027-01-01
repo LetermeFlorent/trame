@@ -19,7 +19,7 @@ use trame::session::SessionId;
 use trame::workspace::WindowSnapshot;
 
 use super::fleet::{Fleet, OpenSpec, WindowHandle};
-use super::notify::GnomeNotices;
+use super::notify::Popups;
 use super::panes::PaneViews;
 use super::picture::PictureOverlay;
 use super::pixels;
@@ -35,7 +35,7 @@ pub struct WindowCtx {
     pub panes: RefCell<PaneViews>,
     pub picture: PictureOverlay,
     pub shell: Shell,
-    pub notices: RefCell<GnomeNotices>,
+    pub popups: Popups,
     pub stack: gtk::Overlay,
     pub wake: RefCell<Option<timer::Wake>>,
     pub updated: Cell<Instant>,

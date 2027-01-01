@@ -6,6 +6,7 @@ use gtk::{gdk, glib};
 use super::WindowCtx;
 use super::setup::current_appearance;
 use super::timer::{refresh, settle_now};
+use crate::gnome::notify;
 
 pub fn wire_picture(ctx: &Rc<WindowCtx>) {
     let weak = Rc::downgrade(ctx);
@@ -28,14 +29,9 @@ pub fn window_signals(ctx: &Rc<WindowCtx>) {
         glib::Propagation::Stop
     });
     let weak = Rc::downgrade(ctx);
-    ctx.window.connect_is_active_notify(move |win| {
+    ctx.window.connect_is_active_notify(move |_| {
         if let Some(c) = weak.upgrade() {
-            let focused = win.is_active();
-            c.state.borrow_mut().focused = focused;
-            if focused {
-                c.notices.borrow_mut().clear(Some(&c.app));
-            }
-            refresh(&c);
+            sync_focus(&c);
         }
     });
     theme_and_maximize_signals(ctx);
@@ -52,6 +48,7 @@ fn visibility_signals(ctx: &Rc<WindowCtx>) {
         surface.connect_state_notify(move |_| {
             if let Some(c) = weak.upgrade() {
                 sync_shown(&c);
+                sync_focus(&c);
             }
         });
     });
@@ -63,9 +60,26 @@ fn visibility_signals(ctx: &Rc<WindowCtx>) {
     });
 }
 
-fn sync_shown(c: &Rc<WindowCtx>) {
+fn surface_state(c: &WindowCtx) -> gdk::ToplevelState {
     let surface = c.window.surface().and_downcast::<gdk::Toplevel>();
-    let state = surface.map_or(gdk::ToplevelState::empty(), |s| s.state());
+    surface.map_or(gdk::ToplevelState::empty(), |s| s.state())
+}
+
+fn sync_focus(c: &Rc<WindowCtx>) {
+    let in_front = surface_state(c).contains(gdk::ToplevelState::FOCUSED);
+    let focused = in_front || c.window.is_active();
+    let before = std::mem::replace(&mut c.state.borrow_mut().focused, focused);
+    if before == focused {
+        return;
+    }
+    if focused {
+        notify::seen(c);
+    }
+    refresh(c);
+}
+
+fn sync_shown(c: &Rc<WindowCtx>) {
+    let state = surface_state(c);
     if c.state.borrow_mut().set_shown(c.window.is_visible(), state) {
         refresh(c);
         settle_now(c);

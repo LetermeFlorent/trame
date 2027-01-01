@@ -83,6 +83,7 @@ impl Running {
         self.view.window_focused = focused;
         if focused {
             self.notifier.clear();
+            self.desk.alerts_seen();
             self.set_appearance(window::appearance(&self.window));
         } else {
             self.cancel_drag();

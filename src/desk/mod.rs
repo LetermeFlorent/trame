@@ -1,3 +1,4 @@
+mod alerts;
 mod closing;
 mod commands;
 mod edit;
@@ -26,6 +27,8 @@ use crate::session::Transcripts;
 use crate::theme::Theme;
 use crate::workspace::Workspace;
 
+pub use alerts::Alert;
+use alerts::Alerts;
 pub use closing::{Closing, Confirm, Question};
 pub use edit::Edit;
 pub use effect::{Effect, Effects, Outcome};
@@ -53,6 +56,7 @@ pub struct Desk {
     pub update: UpdateState,
     pub restarts: Restarts,
     pub closing: Option<Closing>,
+    alerts: Alerts,
     quit: Option<Quit>,
     starting: Vec<Starting>,
 }

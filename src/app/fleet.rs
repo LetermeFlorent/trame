@@ -54,6 +54,12 @@ impl App {
             .any(|running| running.change_tab(change));
     }
 
+    pub(super) fn show_tab(&mut self, tab: &str) {
+        self.windows
+            .iter_mut()
+            .any(|running| running.bring_tab(tab));
+    }
+
     pub(super) fn on(
         &mut self,
         event_loop: &ActiveEventLoop,

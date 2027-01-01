@@ -1,3 +1,4 @@
+mod alerts;
 mod closing;
 mod commands;
 mod desk;
@@ -11,6 +12,8 @@ mod paste;
 mod private_state;
 mod programs;
 mod quit;
+#[path = "../support/random.rs"]
+mod random;
 mod restarts;
 #[path = "../support/sandbox.rs"]
 mod sandbox;

@@ -1,4 +1,5 @@
 use std::cell::RefCell;
+use std::time::Instant;
 
 use trame::log_error;
 use trame::session::SessionId;
@@ -39,22 +40,10 @@ impl Running {
     }
 
     pub(in crate::app::running) fn forward_attention(&mut self, id: SessionId) {
-        let Some(session) = self.desk.sessions.get(id) else {
-            return;
-        };
-        let Some(message) = session.terminal().screen_mut().take_attention() else {
-            return;
-        };
         let seen = self.view.window_focused && self.pane_showing(id).is_some();
-        if seen || !self.desk.preferences.notify_waiting {
-            return;
+        if let Some(alert) = self.desk.take_alert(id, seen, Instant::now()) {
+            self.notifier.show(&self.window, alert);
         }
-        let body = match message.is_empty() {
-            true => self.desk.strings.waiting_notice,
-            false => &message,
-        };
-        let title = session.label();
-        self.notifier.show(&self.window, &title, body);
     }
 }
 

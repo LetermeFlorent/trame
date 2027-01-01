@@ -65,6 +65,16 @@ impl Running {
         found
     }
 
+    pub fn bring_tab(&mut self, tab: &str) -> bool {
+        let found = self.desk.show_tab(tab);
+        if found {
+            self.changed();
+            self.window.set_minimized(false);
+            self.bring_forward();
+        }
+        found
+    }
+
     pub(in crate::app::running) fn connect_listed(&mut self, index: usize) {
         let Some(editing) = self.editing.take() else {
             return;

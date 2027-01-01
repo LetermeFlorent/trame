@@ -129,6 +129,21 @@ impl Fleet {
         }
     }
 
+    pub fn show_tab(&self, tab: &str, token: Option<&str>) {
+        for window in &self.windows {
+            let mut state = window.state.borrow_mut();
+            if state.desk.show_tab(tab) {
+                state.relayout();
+                drop(state);
+                if let Some(token) = token {
+                    window.window.set_startup_id(token);
+                }
+                window.window.present();
+                return (window.refresh)();
+            }
+        }
+    }
+
     pub(super) fn free_window_slot(&self) -> usize {
         free_slot(
             self.windows

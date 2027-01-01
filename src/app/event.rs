@@ -15,4 +15,6 @@ pub enum UserEvent<K> {
     Icon(K, InstanceId, u64),
     Picture(K),
     Call(Call),
+    #[cfg_attr(not(windows), allow(dead_code))]
+    ShowTab(String),
 }

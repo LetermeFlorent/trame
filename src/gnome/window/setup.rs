@@ -17,7 +17,7 @@ use trame::workspace::WindowSnapshot;
 use super::{WindowCtx, layers, timer};
 use crate::gnome::events::unbounded_listen;
 use crate::gnome::fleet::{Fleet, OpenSpec};
-use crate::gnome::notify::GnomeNotices;
+use crate::gnome::notify::Popups;
 use crate::gnome::panes::PaneViews;
 use crate::gnome::picture::PictureOverlay;
 use crate::gnome::shell::{self, Shell};
@@ -102,7 +102,7 @@ pub(super) fn assemble_ctx(parts: CtxParts<'_>) -> Rc<WindowCtx> {
         panes,
         picture,
         shell,
-        notices: RefCell::new(GnomeNotices::default()),
+        popups: Popups::default(),
         stack,
         wake: RefCell::new(None),
         updated: Cell::new(Instant::now()),

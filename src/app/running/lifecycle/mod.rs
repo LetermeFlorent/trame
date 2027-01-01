@@ -101,7 +101,7 @@ impl Running {
         let first = first_frame(&mut surface, &desk);
         Self {
             desk,
-            notifier: Notifier::default(),
+            notifier: Notifier::new(proxy.clone()),
             window: surface.window,
             graphics: surface.graphics,
             text: surface.text,

@@ -11,6 +11,7 @@ use super::WindowCtx;
 use super::actions::configure_pane;
 use super::input::raise_if_asked;
 use crate::gnome::dialogs::confirm;
+use crate::gnome::notify;
 use crate::gnome::pixels;
 use crate::gnome::prefs::density;
 use crate::gnome::sidebar::stats;
@@ -70,11 +71,7 @@ pub fn on_session_event(ctx: &Rc<WindowCtx>, event: SessionEvent) {
     let exiting = ctx.exiting();
     let output_id = ctx.state.borrow_mut().session_event(exiting, event);
     if let Some(id) = output_id {
-        let s = ctx.state.borrow();
-        let display = gtk::prelude::WidgetExt::display(&ctx.window);
-        ctx.notices
-            .borrow_mut()
-            .forward(&s, id, Some(&ctx.app), Some(&display));
+        notify::forward(ctx, id);
     }
     match output {
         Some(id) => follow_output(ctx, id),

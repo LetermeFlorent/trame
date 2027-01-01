@@ -8,6 +8,7 @@ use crate::session::{Notifier, Transcripts};
 use crate::theme::{Appearance, Theme};
 use crate::workspace::Workspace;
 
+use super::alerts::Alerts;
 use super::{Desk, Restarts, Sessions, UpdateState};
 
 pub struct DeskSetup {
@@ -43,6 +44,7 @@ impl Desk {
             update: UpdateState::default(),
             restarts: Restarts::default(),
             closing: None,
+            alerts: Alerts::default(),
             quit: None,
             starting: Vec::new(),
         }
