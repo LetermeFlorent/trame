@@ -85,6 +85,9 @@ fn each_tab_types_its_own_command_again_after_a_restart() {
         assert_eq!(new.len(), 3);
         wait_for(&second, new[0], "first-talk");
         wait_for(&second, new[1], "second-talk");
+        if !restore_text {
+            wait_for(&second, new[2], "startup-line");
+        }
         let [one, two, three] = [0, 1, 2].map(|at| settled(&second, new[at]));
         assert!(!one.contains("second-talk") && !one.contains("startup-line"));
         assert!(!two.contains("first-talk") && !two.contains("startup-line"));
