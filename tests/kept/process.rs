@@ -10,7 +10,23 @@ pub struct Seen {
     pub parent: u32,
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
+pub fn running() -> Vec<Seen> {
+    std::fs::read_dir("/proc")
+        .expect("the processes are listed")
+        .flatten()
+        .filter_map(|entry| {
+            let id = entry.file_name().to_str()?.parse().ok()?;
+            let stat = std::fs::read_to_string(entry.path().join("stat")).ok()?;
+            let mut words = stat.rsplit_once(')')?.1.split_whitespace();
+            let ended = words.next()? == "Z";
+            let parent = words.next()?.parse().ok()?;
+            (!ended).then_some(Seen { id, parent })
+        })
+        .collect()
+}
+
+#[cfg(all(unix, not(target_os = "linux")))]
 pub fn running() -> Vec<Seen> {
     let told = std::process::Command::new("ps")
         .args(["-A", "-o", "pid=,ppid=,stat="])
