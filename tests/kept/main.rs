@@ -66,7 +66,7 @@ fn check_the_shell_goes_on(role: &str) {
     drop(window);
     let mut again = rejoin_until(&killed.tab, "");
     assert_eq!(again.shell(), killed.shell);
-    again.enter("exit 3");
+    again.exit(3);
     assert_eq!(again.spawned.child.wait(), Some(3));
     assert!(forgotten(&killed.tab));
     assert!(ends(keeper), "the keeper stayed");
@@ -102,7 +102,7 @@ fn a_shell_that_ends_gives_its_code_and_leaves_nothing() {
         window.compute(41, 1021);
         let (tab, shell) = (window.live(), window.shell());
         let keeper = parent_of(shell).expect("a keeper");
-        window.enter(&format!("exit {code}"));
+        window.exit(code);
         assert_eq!(window.spawned.child.wait(), Some(code));
         assert!(forgotten(&tab));
         assert!(ends(keeper), "the keeper stayed");

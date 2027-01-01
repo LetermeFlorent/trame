@@ -1,6 +1,6 @@
 use std::env;
 use std::fs::{self, File};
-use std::io::{ErrorKind, Read, Write};
+use std::io::{self, ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{self, Child, Command};
 use std::sync::Once;
@@ -160,6 +160,12 @@ impl Window {
                     .expect("answered");
             }
         }
+    }
+
+    pub fn exit(&mut self, code: i32) {
+        self.enter(&format!("exit {code}"));
+        let mut reader = self.spawned.reader.try_clone().expect("a reader");
+        thread::spawn(move || io::copy(&mut reader, &mut io::sink()));
     }
 
     pub fn start_a_job(&mut self) -> u32 {
