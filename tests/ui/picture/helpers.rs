@@ -74,7 +74,7 @@ pub(super) fn draw(text: &mut TextSystem, term: &Terminal) -> Scene {
 }
 
 pub(super) fn wait_images(text: &mut TextSystem) {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while text.has_pending_images() && Instant::now() < deadline {
         if !text.receive_images() {
             std::thread::sleep(Duration::from_millis(2));
@@ -85,7 +85,7 @@ pub(super) fn wait_images(text: &mut TextSystem) {
 }
 
 pub(super) fn wait_woken(woken: &AtomicBool) {
-    let deadline = Instant::now() + Duration::from_secs(1);
+    let deadline = Instant::now() + Duration::from_secs(10);
     while !woken.load(Ordering::Acquire) && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(1));
     }

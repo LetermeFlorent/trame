@@ -115,7 +115,10 @@ fn find(place: &Path) {
         assert_eq!(desk.workspace.tab_mark(id), *mark);
         let session = desk.sessions.get(id).expect("the shell");
         let (command, told) = sum(67, 1031);
-        session.write(format!("{command}\r"));
+        session.write(match cfg!(windows) {
+            true => format!("cmd /c \"{command}\"\r"),
+            false => format!("{command}\r"),
+        });
         let text = || {
             let terminal = session.terminal();
             let grid = terminal.screen().grid();
