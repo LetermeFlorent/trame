@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/trame-dark-960x540.webp" srcset="assets/screenshots/trame-dark-960x540.webp 1x, assets/screenshots/trame-dark-1920x1080.webp 2x" width="960" height="540" alt="trame in dark mode: two instances in the side bar, two tabs and a split showing git output">
+  <img src="assets/screenshots/trame-dark-960x540.webp" srcset="assets/screenshots/trame-dark-960x540.webp 1x, assets/screenshots/trame-dark-1920x1080.webp 2x" width="960" height="540" alt="trame in dark mode: three instances with coloured tabs in the side bar, the figures of the computer below them, and a split showing git output">
 </p>
 
 ## One window per project, without the windows
