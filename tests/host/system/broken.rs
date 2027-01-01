@@ -57,8 +57,13 @@ fn broken_files_never_break_the_reader() {
             reader = Reader::new(scratch.path());
         }
         let now = start + Duration::from_millis(random.below(9_000) as u64);
-        for reading in reader.read(&Stat::ALL, &WORDS, now) {
-            assert_sane(&reading, random.seed);
+        let readings = reader.read(&Stat::ALL, &WORDS, now);
+        for reading in &readings {
+            assert_sane(reading, random.seed);
+        }
+        for pair in readings.windows(2).filter(|p| p[0].stat == p[1].stat) {
+            let numbers = [0, 1].map(|side| pair[side].piece.as_ref().map(|piece| piece.number));
+            assert!(numbers[0] < numbers[1], "seed {} {pair:?}", random.seed);
         }
     }
 }

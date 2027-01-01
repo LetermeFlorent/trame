@@ -1,11 +1,13 @@
 mod amounts;
 mod found;
 mod parse;
+mod pieces;
 mod reader;
 mod shown;
 mod sources;
 
 pub use amounts::Wording;
+pub use pieces::Piece;
 pub use reader::Reader;
 pub use shown::{Shown, Stat};
 
@@ -32,6 +34,7 @@ impl Strain {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Reading {
     pub stat: Stat,
+    pub piece: Option<Piece>,
     pub text: String,
     pub levels: Vec<f32>,
     pub strain: Strain,

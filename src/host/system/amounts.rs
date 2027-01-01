@@ -11,6 +11,7 @@ pub struct Wording {
     pub decimal: char,
     pub units: [&'static str; 5],
     pub day: &'static str,
+    pub resting: &'static str,
 }
 
 impl Wording {

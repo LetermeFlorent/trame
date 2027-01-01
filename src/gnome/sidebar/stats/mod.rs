@@ -1,6 +1,8 @@
 mod gauge;
 mod line;
 mod order;
+#[cfg(test)]
+mod tests;
 
 use std::cell::{Cell, RefCell};
 use std::path::Path;
@@ -9,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use adw::prelude::*;
 use gtk::glib;
-use trame::host::system::{Reader, Shown};
+use trame::host::system::{Piece, Reader, Reading, Shown, Stat};
 use trame::locale::Strings;
 use trame::ui::SidebarMode;
 
@@ -52,16 +54,34 @@ impl Stats {
         }
         self.strings.set(Some(strings));
         self.shown.replace(shown.clone());
+        self.lay(shown.list().iter().map(|&stat| (stat, None)), strings);
+        true
+    }
+
+    fn lay<'a>(&self, figures: impl Iterator<Item = (Stat, Option<&'a Piece>)>, strings: &Strings) {
         let mut lines = self.lines.borrow_mut();
         for line in lines.drain(..) {
             self.widget.remove(&line.widget);
         }
-        for &stat in shown.list() {
-            let line = Line::new(stat, strings.stats.names[stat as usize]);
+        for (stat, piece) in figures {
+            let line = Line::new(stat, piece, strings.stats.names[stat as usize]);
             self.widget.append(&line.widget);
             lines.push(line);
         }
-        true
+    }
+
+    fn fill(&self, readings: &[Reading], strings: &Strings) {
+        let pairs = |lines: &[Line]| {
+            let mut pairs = lines.iter().zip(readings);
+            lines.len() == readings.len() && pairs.all(|(line, reading)| line.holds(reading))
+        };
+        if !pairs(&self.lines.borrow()) {
+            let figures = readings.iter();
+            self.lay(figures.map(|r| (r.stat, r.piece.as_ref())), strings);
+        }
+        for (line, reading) in self.lines.borrow().iter().zip(readings) {
+            line.show(reading);
+        }
     }
 
     fn look(&self) {
@@ -71,9 +91,7 @@ impl Stats {
         let shown = self.shown.borrow();
         let mut reader = self.reader.borrow_mut();
         let readings = reader.read(shown.list(), &strings.stats.words, Instant::now());
-        for line in self.lines.borrow().iter() {
-            line.show(readings.iter().find(|reading| reading.stat == line.stat));
-        }
+        self.fill(&readings, strings);
     }
 }
 

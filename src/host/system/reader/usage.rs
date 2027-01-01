@@ -1,26 +1,15 @@
+use std::path::Path;
 use std::time::Instant;
 
 use super::Reader;
 use crate::host::system::found::{Found, UNKNOWN, part};
-use crate::host::system::parse::{self, Times};
-use crate::host::system::sources::{number, text};
+use crate::host::system::parse;
+use crate::host::system::sources::{batteries, number, text};
 use crate::host::system::{Strain, Wording, share};
 
 const TICKS_A_SECOND: f64 = 100.0;
 
 impl Reader {
-    pub(super) fn processor(&mut self) -> Option<(f32, Vec<f32>)> {
-        let mut times = parse::processor_times(&self.proc("stat")?);
-        if times.is_empty() {
-            return None;
-        }
-        let cores = times.split_off(1);
-        self.cores.resize(cores.len(), Times::default());
-        let whole = spent(&mut self.whole, times[0]);
-        let before = self.cores.iter_mut().zip(cores);
-        Some((whole, before.map(|(old, new)| spent(old, new)).collect()))
-    }
-
     pub(super) fn load(&self, words: &Wording) -> Option<Found> {
         let load = self.proc("loadavg")?;
         let loads = load.split_whitespace().take(3);
@@ -43,17 +32,11 @@ impl Reader {
         part(words, total.saturating_sub(free) as f64, total as f64)
     }
 
-    pub(super) fn battery(&self, words: &Wording) -> Option<Found> {
-        let battery = self.sources.battery.as_ref()?;
-        let level = share(number(&battery.join("capacity"))?, 100.0);
-        let filling = text(&battery.join("status")).as_deref() != Some("Discharging");
-        let mark = if filling { "↑ " } else { "" };
-        let strain = if filling { 0.0 } else { 1.0 - level };
-        Some(Found {
-            text: format!("{mark}{}", words.percent(level)),
-            levels: vec![level],
-            strain: Strain::of(strain),
-        })
+    pub(super) fn batteries(&mut self, words: &Wording, now: Instant) -> Vec<Found> {
+        let find = |_| batteries(&self.root);
+        let list = self.sources.batteries.look(now, find).iter();
+        list.filter_map(|battery| Some(charge(&battery.folder, words)?.of(&battery.piece)))
+            .collect()
     }
 
     pub(super) fn own(&mut self, words: &Wording, now: Instant) -> Option<Found> {
@@ -73,9 +56,14 @@ impl Reader {
     }
 }
 
-fn spent(before: &mut Times, now: Times) -> f32 {
-    let old = std::mem::replace(before, now);
-    let busy = now.busy.saturating_sub(old.busy);
-    let total = now.total.saturating_sub(old.total);
-    share(busy as f64, total as f64)
+fn charge(battery: &Path, words: &Wording) -> Option<Found> {
+    let level = share(number(&battery.join("capacity"))?, 100.0);
+    let filling = text(&battery.join("status")).as_deref() != Some("Discharging");
+    let mark = if filling { "↑ " } else { "" };
+    let strain = if filling { 0.0 } else { 1.0 - level };
+    Some(Found {
+        text: format!("{mark}{}", words.percent(level)),
+        strain: Strain::of(strain),
+        ..Found::level(String::new(), level)
+    })
 }

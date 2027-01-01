@@ -1,59 +1,50 @@
-use std::cmp::Reverse;
-use std::fs;
-use std::path::{Path, PathBuf};
+mod batteries;
+mod cards;
+mod disks;
+mod mounts;
+mod moves;
+mod names;
+mod sensors;
+mod sockets;
+mod watched;
 
-const CPU_SENSORS: [&str; 5] = ["k10temp", "coretemp", "zenpower", "cpu_thermal", "acpitz"];
-const FIRST_HEAT: &str = "temp1_input";
+use std::fs::{self, File};
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+use crate::files::home_dir;
+
+pub use batteries::{Battery, batteries};
+pub use cards::{Card, cards};
+pub use disks::Disk;
+use disks::disks;
+use moves::Moves;
+pub use sensors::processor_sensors;
+pub use sockets::{Sockets, sockets};
+pub use watched::Watched;
+
+const SHORT: usize = 64;
+const SOON: u64 = 30;
+const LATER: u64 = 300;
 
 #[derive(Default)]
 pub struct Sources {
-    pub cpu_heat: Option<PathBuf>,
-    pub gpu: Option<PathBuf>,
-    pub gpu_heat: Option<PathBuf>,
-    pub battery: Option<PathBuf>,
+    pub cards: Watched<Vec<Card>, SOON>,
+    disks: Watched<Vec<Disk>, LATER>,
+    pub batteries: Watched<Vec<Battery>, SOON>,
+    pub sensors: Watched<Vec<PathBuf>, LATER>,
+    moves: Moves,
 }
 
 impl Sources {
-    pub fn find(root: &Path) -> Self {
-        let sensors = entries(&root.join("sys/class/hwmon"));
-        let named = |name: &&str| {
-            let heat = |sensor: &PathBuf| text(&sensor.join("name")).as_deref() == Some(*name);
-            sensors.iter().find(|sensor| heat(sensor))
-        };
-        let gpu = graphics_card(root);
-        let gpu_heat = gpu.as_ref().and_then(|gpu| {
-            let sensors = entries(&gpu.join("hwmon")).into_iter();
-            sensors
-                .map(|sensor| sensor.join(FIRST_HEAT))
-                .find(|heat| heat.exists())
-        });
-        let batteries = entries(&root.join("sys/class/power_supply"));
-        Self {
-            cpu_heat: CPU_SENSORS
-                .iter()
-                .find_map(named)
-                .map(|sensor| sensor.join(FIRST_HEAT)),
-            gpu,
-            gpu_heat,
-            battery: batteries.into_iter().find(|supply| is_battery(supply)),
+    pub fn disks(&mut self, root: &Path, now: Instant, blocks: Option<usize>) -> &[Disk] {
+        let mounted = self.moves.mounted(root);
+        if blocks.is_some_and(|count| self.moves.plugged(count)) || mounted {
+            self.disks.forget();
         }
+        self.disks.look(now, |_| disks(root, home_dir()))
     }
-}
-
-fn graphics_card(root: &Path) -> Option<PathBuf> {
-    let cards = entries(&root.join("sys/class/drm")).into_iter();
-    let devices = cards.map(|card| card.join("device"));
-    devices
-        .filter(|device| device.join("gpu_busy_percent").exists())
-        .min_by_key(|device| {
-            let memory = number(&device.join("mem_info_vram_total"));
-            Reverse(memory.unwrap_or_default() as u64)
-        })
-}
-
-fn is_battery(supply: &Path) -> bool {
-    text(&supply.join("type")).as_deref() == Some("Battery")
-        && text(&supply.join("scope")).as_deref() != Some("Device")
 }
 
 fn entries(folder: &Path) -> Vec<PathBuf> {
@@ -65,13 +56,27 @@ fn entries(folder: &Path) -> Vec<PathBuf> {
     paths
 }
 
+fn named(path: &Path) -> Option<&str> {
+    path.file_name()?.to_str()
+}
+
+fn real(path: PathBuf) -> PathBuf {
+    fs::canonicalize(&path).unwrap_or(path)
+}
+
 pub fn text(file: &Path) -> Option<String> {
     let text = fs::read_to_string(file).ok()?;
     Some(text.trim().to_owned())
 }
 
+fn short<'a>(file: &Path, bytes: &'a mut [u8; SHORT]) -> Option<&'a str> {
+    let count = File::open(file).ok()?.read(bytes).ok()?;
+    Some(std::str::from_utf8(&bytes[..count]).ok()?.trim())
+}
+
 pub fn number(file: &Path) -> Option<f64> {
-    let number: f64 = text(file)?.parse().ok()?;
+    let mut bytes = [0; SHORT];
+    let number: f64 = short(file, &mut bytes)?.parse().ok()?;
     (number.is_finite() && number >= 0.0).then_some(number)
 }
 
